@@ -21,8 +21,16 @@ public class InstallOptions
 public static class InstallerService
 {
     private const string UninstallKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\FlowZip";
-    private const string ProgId = "FlowZip.Archive";
-    private static readonly string[] DefaultArchiveExts = { ".zip", ".7z", ".rar", ".tar", ".gz", ".cbz" };
+    private const string CapabilitiesKeyPath = @"Software\FlowZip\Capabilities";
+    private const string ProgIdArchive = "FlowZip.Archive";
+    private const string ProgIdImage = "FlowZip.Image";
+    private const string ProgIdVideo = "FlowZip.Video";
+    private const string ProgIdAudio = "FlowZip.Audio";
+
+    private static readonly string[] ArchiveExts = { ".zip", ".7z", ".rar", ".tar", ".gz", ".cbz" };
+    private static readonly string[] ImageExts = { ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".ico", ".tif", ".tiff" };
+    private static readonly string[] VideoExts = { ".mp4", ".mkv", ".avi", ".mov", ".wmv", ".webm", ".m4v" };
+    private static readonly string[] AudioExts = { ".mp3", ".wav", ".flac", ".aac", ".ogg", ".m4a" };
 
     public static string Install(InstallOptions opts)
     {
@@ -97,35 +105,100 @@ public static class InstallerService
         try { Registry.CurrentUser.DeleteSubKeyTree(UninstallKeyPath, false); } catch { }
     }
 
-    public static void RegisterArchiveAssociations(string exePath)
+    public static void RegisterArchiveAssociations(string exePath) =>
+        RegisterSystemDefaultHandlers(exePath, archives: true, images: true, videos: true, audio: true);
+
+    /// <summary>
+    /// Registers FlowZip into Windows 10/11 RegisteredApplications & Capabilities so users can set it as the
+    /// official system default Image Viewer, Video Player, Audio Player, and Archiver.
+    /// </summary>
+    public static void RegisterSystemDefaultHandlers(string exePath, bool archives, bool images, bool videos, bool audio)
     {
-        using (var prog = Registry.CurrentUser.CreateSubKey($@"Software\Classes\{ProgId}"))
+        if (string.IsNullOrWhiteSpace(exePath)) return;
+
+        using (var cap = Registry.CurrentUser.CreateSubKey(CapabilitiesKeyPath))
         {
-            prog.SetValue(string.Empty, "顺压 FlowZip 压缩包");
+            cap.SetValue("ApplicationName", "顺压 FlowZip");
+            cap.SetValue("ApplicationDescription", "Windows 全能压缩解压、图片查看器、视频播放器与多格式文件终端");
+        }
+
+        using (var regApps = Registry.CurrentUser.CreateSubKey(@"Software\RegisteredApplications"))
+        {
+            regApps.SetValue("FlowZip", CapabilitiesKeyPath);
+        }
+
+        RegisterProgIdGroup(exePath, ProgIdArchive, "顺压 FlowZip 压缩包", ArchiveExts, archives);
+        RegisterProgIdGroup(exePath, ProgIdImage, "顺压看图 (图片)", ImageExts, images);
+        RegisterProgIdGroup(exePath, ProgIdVideo, "顺压播放器 (视频)", VideoExts, videos);
+        RegisterProgIdGroup(exePath, ProgIdAudio, "顺压播放器 (音频)", AudioExts, audio);
+    }
+
+    private static void RegisterProgIdGroup(string exePath, string progId, string friendlyName, string[] exts, bool enabled)
+    {
+        if (!enabled)
+        {
+            UnregisterProgIdGroup(progId, exts);
+            return;
+        }
+
+        using (var prog = Registry.CurrentUser.CreateSubKey($@"Software\Classes\{progId}"))
+        {
+            prog.SetValue(string.Empty, friendlyName);
             using var icon = prog.CreateSubKey("DefaultIcon");
             icon.SetValue(string.Empty, $"\"{exePath}\",0");
             using var cmd = prog.CreateSubKey(@"shell\open\command");
             cmd.SetValue(string.Empty, $"\"{exePath}\" \"%1\"");
         }
 
-        foreach (string ext in DefaultArchiveExts)
+        using var assoc = Registry.CurrentUser.CreateSubKey($@"{CapabilitiesKeyPath}\FileAssociations");
+        foreach (string ext in exts)
         {
+            assoc.SetValue(ext, progId);
             using var extKey = Registry.CurrentUser.CreateSubKey($@"Software\Classes\{ext}\OpenWithProgids");
-            extKey.SetValue(ProgId, string.Empty);
+            extKey.SetValue(progId, string.Empty);
         }
+    }
+
+    private static void UnregisterProgIdGroup(string progId, string[] exts)
+    {
+        try { Registry.CurrentUser.DeleteSubKeyTree($@"Software\Classes\{progId}", false); } catch { }
+        try
+        {
+            using var assoc = Registry.CurrentUser.OpenSubKey($@"{CapabilitiesKeyPath}\FileAssociations", true);
+            foreach (string ext in exts)
+            {
+                assoc?.DeleteValue(ext, false);
+                using var extKey = Registry.CurrentUser.OpenSubKey($@"Software\Classes\{ext}\OpenWithProgids", true);
+                extKey?.DeleteValue(progId, false);
+            }
+        }
+        catch { }
     }
 
     public static void UnregisterArchiveAssociations()
     {
-        try { Registry.CurrentUser.DeleteSubKeyTree($@"Software\Classes\{ProgId}", false); } catch { }
-        foreach (string ext in DefaultArchiveExts)
+        UnregisterProgIdGroup(ProgIdArchive, ArchiveExts);
+        UnregisterProgIdGroup(ProgIdImage, ImageExts);
+        UnregisterProgIdGroup(ProgIdVideo, VideoExts);
+        UnregisterProgIdGroup(ProgIdAudio, AudioExts);
+        try
         {
-            try
-            {
-                using var extKey = Registry.CurrentUser.OpenSubKey($@"Software\Classes\{ext}\OpenWithProgids", true);
-                extKey?.DeleteValue(ProgId, false);
-            }
-            catch { }
+            using var regApps = Registry.CurrentUser.OpenSubKey(@"Software\RegisteredApplications", true);
+            regApps?.DeleteValue("FlowZip", false);
+            Registry.CurrentUser.DeleteSubKeyTree(CapabilitiesKeyPath, false);
+        }
+        catch { }
+    }
+
+    public static void OpenWindowsDefaultAppsSettings()
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:defaultapps?registeredAppUser=FlowZip") { UseShellExecute = true });
+        }
+        catch
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:defaultapps") { UseShellExecute = true });
         }
     }
 

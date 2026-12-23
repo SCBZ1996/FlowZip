@@ -67,12 +67,12 @@
             <!-- Main Layout -->
             <Grid>
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="48"/>
+                    <RowDefinition x:Name="TitleBarRow" Height="48"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
                 <!-- Liquid Glass Title Bar + Floating Pill Tabs -->
-                <Border Grid.Row="0" Background="#550A101E" BorderBrush="#1FFFFFFF" BorderThickness="0,0,0,1">
+                <Border x:Name="TitleBarBorder" Grid.Row="0" Background="#550A101E" BorderBrush="#1FFFFFFF" BorderThickness="0,0,0,1">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>

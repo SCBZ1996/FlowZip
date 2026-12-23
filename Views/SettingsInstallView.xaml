@@ -62,6 +62,30 @@
                 </StackPanel>
             </Border>
 
+            <!-- 2.5 System Default App Takeover Card -->
+            <Border Background="{StaticResource GlassSurfaceBrush}" BorderBrush="{StaticResource GlassBorderBrush}" BorderThickness="1" CornerRadius="16" Padding="20,16" Margin="0,0,0,16">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,10">
+                        <StackPanel DockPanel.Dock="Left">
+                            <TextBlock Text="⭐ 接管 Windows 系统默认程序（看图 / 视频 / 音乐 / 压缩包）" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock Text="将顺压注册为 Windows 10/11 官方可选默认应用，点击右侧按钮直达系统「默认应用」页一键设为默认" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,3,0,0"/>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <UniformGrid Columns="2" Margin="0,0,0,12">
+                        <CheckBox x:Name="DefArchiveCheck" Content="🗜️ 接管默认压缩软件 (.zip/.7z/.rar/.tar)" IsChecked="True" Margin="0,4"/>
+                        <CheckBox x:Name="DefImageCheck" Content="🖼️ 接管默认图片查看器 (.jpg/.png/.webp/.gif)" IsChecked="True" Margin="0,4"/>
+                        <CheckBox x:Name="DefVideoCheck" Content="🎬 接管默认视频播放器 (.mp4/.mkv/.avi/.mov)" IsChecked="True" Margin="0,4"/>
+                        <CheckBox x:Name="DefAudioCheck" Content="🎵 接管默认音乐播放器 (.mp3/.flac/.wav)" IsChecked="True" Margin="0,4"/>
+                    </UniformGrid>
+
+                    <StackPanel Orientation="Horizontal">
+                        <Button Style="{StaticResource AccentButton}" Content="✅ 注册为系统默认程序并打开设置页" Click="OnRegisterDefaultAppsClick" Margin="0,0,10,0"/>
+                        <Button Style="{StaticResource ModernButton}" Content="⚙️ 仅打开 Windows 默认应用页" Click="OnOpenDefaultAppsPageClick"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
             <!-- 3. Bandizip-Style One-Click Installer Card -->
             <Border Background="{StaticResource GlassSurfaceBrush}" BorderBrush="{StaticResource GlassBorderBrush}" BorderThickness="1" CornerRadius="16" Padding="20,16" Margin="0,0,0,16">
                 <StackPanel>

@@ -45,6 +45,7 @@
                     <Button Style="{StaticResource GhostButton}" Content="🔄 转换" Click="OnSaveAsClick" Margin="0,0,4,0"/>
                     <Button Style="{StaticResource GhostButton}" Content="📦 压缩" Click="OnQuickCompressClick" Margin="0,0,4,0"/>
                     <Button Style="{StaticResource GhostButton}" Content="📋 复制" Click="OnCopyImageClick" Margin="0,0,4,0"/>
+                    <Button Style="{StaticResource GhostButton}" Content="🖼️ 设为壁纸" Click="OnSetWallpaperClick" Margin="0,0,4,0" ToolTip="一键设为 Windows 桌面壁纸"/>
                     <Button Style="{StaticResource GhostButton}" Content="🗑 删除" Click="OnDeleteImageClick" Margin="0,0,8,0"/>
                 </StackPanel>
 

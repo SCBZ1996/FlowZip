@@ -62,6 +62,28 @@ public partial class MainWindow : Window
         catch { }
     }
 
+    private WindowState _stateBeforeFullscreen = WindowState.Normal;
+    public bool IsTrueFullscreen { get; private set; }
+
+    public void SetTrueFullscreen(bool enable)
+    {
+        if (IsTrueFullscreen == enable) return;
+        IsTrueFullscreen = enable;
+        if (enable)
+        {
+            _stateBeforeFullscreen = WindowState;
+            TitleBarBorder.Visibility = Visibility.Collapsed;
+            TitleBarRow.Height = new GridLength(0);
+            WindowState = WindowState.Maximized;
+        }
+        else
+        {
+            TitleBarRow.Height = new GridLength(48);
+            TitleBarBorder.Visibility = Visibility.Visible;
+            WindowState = _stateBeforeFullscreen;
+        }
+    }
+
     private void ApplyWin11RoundedCorners()
     {
         try

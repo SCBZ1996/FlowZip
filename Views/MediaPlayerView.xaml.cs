@@ -1,7 +1,10 @@
 using System.IO;
+using System.Text;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using FlowZip.Services;
 
@@ -9,14 +12,28 @@ namespace FlowZip.Views;
 
 public partial class MediaPlayerView : UserControl, IDisposable
 {
+    private record SubtitleCue(TimeSpan Start, TimeSpan End, string Text);
+
     private readonly List<string> _playlist;
     private int _currentIndex;
     private readonly DispatcherTimer _timer;
+    private readonly DispatcherTimer _osdTimer;
+    private readonly DispatcherTimer _idleHideTimer;
+    private readonly DispatcherTimer _clickTimer;
+
     private bool _isPlaying;
     private bool _isSeeking;
     private bool _isMuted;
-    private readonly double[] _speeds = { 0.5, 1.0, 1.25, 1.5, 2.0 };
-    private int _speedIndex = 1;
+    private bool _isFullscreen;
+
+    private readonly double[] _speeds = { 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0 };
+    private int _speedIndex = 2;
+    private int _aspectMode; // 0=Uniform, 1=UniformToFill, 2=Fill
+    private int _loopMode;   // 0=Playlist, 1=Single, 2=Stop
+
+    private TimeSpan? _abPointA;
+    private TimeSpan? _abPointB;
+    private List<SubtitleCue> _subtitles = new();
 
     public event Action<string>? TitleChanged;
 
@@ -26,8 +43,33 @@ public partial class MediaPlayerView : UserControl, IDisposable
         _playlist = BuildSiblingMediaList(filePath);
         _currentIndex = Math.Max(0, _playlist.FindIndex(p => string.Equals(p, filePath, StringComparison.OrdinalIgnoreCase)));
 
-        _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+        PlaylistBox.ItemsSource = _playlist.Select(Path.GetFileName).ToList();
+        PlaylistCountText.Text = $"{_playlist.Count} 项";
+
+        _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
         _timer.Tick += OnTimerTick;
+
+        _osdTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1300) };
+        _osdTimer.Tick += (_, _) => { _osdTimer.Stop(); OsdBanner.Visibility = Visibility.Collapsed; };
+
+        _idleHideTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2.5) };
+        _idleHideTimer.Tick += (_, _) =>
+        {
+            _idleHideTimer.Stop();
+            if (_isFullscreen && _isPlaying && !ControlDock.IsMouseOver)
+            {
+                ControlDock.Visibility = Visibility.Collapsed;
+                StageGrid.Cursor = System.Windows.Input.Cursors.None;
+            }
+        };
+
+        // Distinguish single-click (play/pause) vs double-click (toggle true fullscreen)
+        _clickTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(220) };
+        _clickTimer.Tick += (_, _) =>
+        {
+            _clickTimer.Stop();
+            TogglePlayPause();
+        };
 
         Loaded += (_, _) => Focus();
         LoadCurrentMedia();
@@ -51,17 +93,33 @@ public partial class MediaPlayerView : UserControl, IDisposable
         return new List<string> { filePath };
     }
 
+    private void ShowOsd(string message)
+    {
+        OsdText.Text = message;
+        OsdBanner.Visibility = Visibility.Visible;
+        _osdTimer.Stop();
+        _osdTimer.Start();
+    }
+
     private void LoadCurrentMedia()
     {
         if (_playlist.Count == 0) return;
         string path = _playlist[_currentIndex];
         string name = Path.GetFileName(path);
 
+        _abPointA = null;
+        _abPointB = null;
+        AbLoopBtn.Content = "A-B";
+        _subtitles.Clear();
+        SubtitleBorder.Visibility = Visibility.Collapsed;
+        TryAutoLoadSubtitle(path);
+
         ErrorText.Visibility = Visibility.Collapsed;
         bool isAudio = FileClassifier.IsAudio(path);
         AudioOverlay.Visibility = isAudio ? Visibility.Visible : Visibility.Collapsed;
         AudioTitleText.Text = name;
-        FileInfoText.Text = $"{name}  ({_currentIndex + 1}/{_playlist.Count})";
+        FileInfoText.Text = $"{name} ({_currentIndex + 1}/{_playlist.Count})";
+        PlaylistBox.SelectedIndex = _currentIndex;
         TitleChanged?.Invoke(name);
 
         try
@@ -72,7 +130,7 @@ public partial class MediaPlayerView : UserControl, IDisposable
             Player.SpeedRatio = _speeds[_speedIndex];
             Player.Play();
             _isPlaying = true;
-            PlayPauseBtn.Content = "⏸ 暂停";
+            PlayPauseBtn.Content = "⏸";
             _timer.Start();
         }
         catch (Exception ex)
@@ -81,6 +139,55 @@ public partial class MediaPlayerView : UserControl, IDisposable
             ErrorText.Visibility = Visibility.Visible;
         }
     }
+
+    private void TryAutoLoadSubtitle(string mediaPath)
+    {
+        string baseNoExt = Path.Combine(Path.GetDirectoryName(mediaPath) ?? "", Path.GetFileNameWithoutExtension(mediaPath));
+        foreach (string ext in new[] { ".srt", ".vtt" })
+        {
+            string subPath = baseNoExt + ext;
+            if (File.Exists(subPath))
+            {
+                LoadSubtitleFile(subPath, silent: true);
+                break;
+            }
+        }
+    }
+
+    private void LoadSubtitleFile(string subPath, bool silent = false)
+    {
+        try
+        {
+            string raw = File.ReadAllText(subPath, Encoding.UTF8);
+            var cues = new List<SubtitleCue>();
+            var blocks = Regex.Split(raw.Replace("\r\n", "\n"), @"\n{2,}");
+            var timeRe = new Regex(@"(\d{1,2}:\d{2}:\d{2}[,\.]\d{3})\s*-->\s*(\d{1,2}:\d{2}:\d{2}[,\.]\d{3})");
+
+            foreach (string block in blocks)
+            {
+                var lines = block.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+                int timeIdx = Array.FindIndex(lines, l => timeRe.IsMatch(l));
+                if (timeIdx < 0) continue;
+                var m = timeRe.Match(lines[timeIdx]);
+                if (TryParseSubTime(m.Groups[1].Value, out var s) && TryParseSubTime(m.Groups[2].Value, out var e))
+                {
+                    string txt = string.Join("\n", lines.Skip(timeIdx + 1));
+                    txt = Regex.Replace(txt, "<[^>]+>", "").Trim();
+                    if (!string.IsNullOrEmpty(txt))
+                        cues.Add(new SubtitleCue(s, e, txt));
+                }
+            }
+            _subtitles = cues;
+            if (!silent) ShowOsd($"💬 已加载字幕（{cues.Count} 条）");
+        }
+        catch (Exception ex)
+        {
+            if (!silent) ShowOsd($"字幕加载失败：{ex.Message}");
+        }
+    }
+
+    private static bool TryParseSubTime(string s, out TimeSpan ts) =>
+        TimeSpan.TryParse(s.Replace(',', '.'), out ts);
 
     private void OnMediaOpened(object sender, RoutedEventArgs e)
     {
@@ -94,14 +201,19 @@ public partial class MediaPlayerView : UserControl, IDisposable
 
     private void OnMediaEnded(object sender, RoutedEventArgs e)
     {
-        if (_playlist.Count > 1)
+        if (_loopMode == 1)
+        {
+            Player.Position = TimeSpan.Zero;
+            Player.Play();
+        }
+        else if (_loopMode == 0 && _playlist.Count > 1)
         {
             StepMedia(1);
         }
         else
         {
             _isPlaying = false;
-            PlayPauseBtn.Content = "▶ 播放";
+            PlayPauseBtn.Content = "▶";
             Player.Position = TimeSpan.Zero;
             Player.Stop();
         }
@@ -116,9 +228,36 @@ public partial class MediaPlayerView : UserControl, IDisposable
 
     private void OnTimerTick(object? sender, EventArgs e)
     {
-        if (_isSeeking || !Player.NaturalDuration.HasTimeSpan) return;
-        SeekSlider.Value = Player.Position.TotalSeconds;
-        CurrentTimeText.Text = FormatTime(Player.Position);
+        if (!Player.NaturalDuration.HasTimeSpan) return;
+        var pos = Player.Position;
+
+        // A-B Loop check
+        if (_abPointA.HasValue && _abPointB.HasValue && pos >= _abPointB.Value)
+        {
+            Player.Position = _abPointA.Value;
+            pos = _abPointA.Value;
+        }
+
+        if (!_isSeeking)
+        {
+            SeekSlider.Value = pos.TotalSeconds;
+            CurrentTimeText.Text = FormatTime(pos);
+        }
+
+        // Subtitle sync
+        if (_subtitles.Count > 0)
+        {
+            var cue = _subtitles.FirstOrDefault(c => pos >= c.Start && pos <= c.End);
+            if (cue != null)
+            {
+                SubtitleText.Text = cue.Text;
+                SubtitleBorder.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                SubtitleBorder.Visibility = Visibility.Collapsed;
+            }
+        }
     }
 
     private void TogglePlayPause()
@@ -127,13 +266,38 @@ public partial class MediaPlayerView : UserControl, IDisposable
         {
             Player.Pause();
             _isPlaying = false;
-            PlayPauseBtn.Content = "▶ 播放";
+            PlayPauseBtn.Content = "▶";
+            ShowOsd("⏸ 已暂停");
         }
         else
         {
             Player.Play();
             _isPlaying = true;
-            PlayPauseBtn.Content = "⏸ 暂停";
+            PlayPauseBtn.Content = "⏸";
+            ShowOsd("▶ 继续播放");
+        }
+    }
+
+    private void ToggleFullscreen()
+    {
+        _isFullscreen = !_isFullscreen;
+        if (Window.GetWindow(this) is MainWindow mainWin)
+            mainWin.SetTrueFullscreen(_isFullscreen);
+
+        FullscreenBtn.Content = _isFullscreen ? "⤢" : "⛶";
+        if (_isFullscreen)
+        {
+            PlaylistDrawer.Visibility = Visibility.Collapsed;
+            ShowOsd("⛶ 已进入全屏（双击或按 Esc 退出）");
+            _idleHideTimer.Stop();
+            _idleHideTimer.Start();
+        }
+        else
+        {
+            _idleHideTimer.Stop();
+            ControlDock.Visibility = Visibility.Visible;
+            StageGrid.Cursor = System.Windows.Input.Cursors.Arrow;
+            ShowOsd("已退出全屏");
         }
     }
 
@@ -151,12 +315,46 @@ public partial class MediaPlayerView : UserControl, IDisposable
         Player.Position = TimeSpan.FromSeconds(next);
         SeekSlider.Value = next;
         CurrentTimeText.Text = FormatTime(Player.Position);
+        ShowOsd(seconds > 0 ? $"⏩ +{seconds:0}s ({CurrentTimeText.Text})" : $"⏪ {seconds:0}s ({CurrentTimeText.Text})");
     }
 
-    private void OnSurfaceClick(object sender, MouseButtonEventArgs e)
+    private void AdjustVolume(double delta)
+    {
+        double v = Math.Clamp(VolumeSlider.Value + delta, 0, 1);
+        VolumeSlider.Value = v;
+        Player.Volume = v;
+        if (_isMuted && v > 0) { _isMuted = false; Player.IsMuted = false; MuteBtn.Content = "🔊"; }
+        ShowOsd($"🔊 音量 {Math.Round(v * 100)}%");
+    }
+
+    private void OnSurfaceMouseDown(object sender, MouseButtonEventArgs e)
     {
         Focus();
-        TogglePlayPause();
+        if (e.ClickCount >= 2)
+        {
+            _clickTimer.Stop();
+            ToggleFullscreen();
+        }
+        else
+        {
+            _clickTimer.Stop();
+            _clickTimer.Start();
+        }
+    }
+
+    private void OnStageMouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (!_isFullscreen) return;
+        ControlDock.Visibility = Visibility.Visible;
+        StageGrid.Cursor = System.Windows.Input.Cursors.Arrow;
+        _idleHideTimer.Stop();
+        _idleHideTimer.Start();
+    }
+
+    private void OnStageMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        AdjustVolume(e.Delta > 0 ? 0.05 : -0.05);
+        e.Handled = true;
     }
 
     private void OnPlayPauseClick(object sender, RoutedEventArgs e) => TogglePlayPause();
@@ -164,13 +362,104 @@ public partial class MediaPlayerView : UserControl, IDisposable
     private void OnNextClick(object sender, RoutedEventArgs e) => StepMedia(1);
     private void OnRewindClick(object sender, RoutedEventArgs e) => SeekRelative(-5);
     private void OnForwardClick(object sender, RoutedEventArgs e) => SeekRelative(5);
+    private void OnToggleFullscreenClick(object sender, RoutedEventArgs e) => ToggleFullscreen();
 
-    private void OnSpeedCycleClick(object sender, RoutedEventArgs e)
+    private void OnStepFrameClick(object sender, RoutedEventArgs e)
     {
-        _speedIndex = (_speedIndex + 1) % _speeds.Length;
+        if (!Player.NaturalDuration.HasTimeSpan) return;
+        Player.Pause();
+        _isPlaying = false;
+        PlayPauseBtn.Content = "▶";
+        var next = Player.Position + TimeSpan.FromMilliseconds(42); // ~1 frame at 24fps
+        if (next < Player.NaturalDuration.TimeSpan)
+            Player.Position = next;
+        ShowOsd($"⏭ 单帧步进 ({FormatTime(Player.Position)})");
+    }
+
+    private void OnAbLoopClick(object sender, RoutedEventArgs e)
+    {
+        if (!_abPointA.HasValue)
+        {
+            _abPointA = Player.Position;
+            AbLoopBtn.Content = "A→?";
+            ShowOsd($"🔁 已设起点 A: {FormatTime(_abPointA.Value)}");
+        }
+        else if (!_abPointB.HasValue)
+        {
+            if (Player.Position > _abPointA.Value)
+            {
+                _abPointB = Player.Position;
+                AbLoopBtn.Content = "A⇄B";
+                ShowOsd($"🔁 A-B 循环：{FormatTime(_abPointA.Value)} → {FormatTime(_abPointB.Value)}");
+            }
+        }
+        else
+        {
+            _abPointA = null;
+            _abPointB = null;
+            AbLoopBtn.Content = "A-B";
+            ShowOsd("已取消 A-B 循环");
+        }
+    }
+
+    private void OnLoadSubtitleClick(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "选择外挂字幕文件",
+            Filter = "字幕文件 (*.srt;*.vtt)|*.srt;*.vtt|所有文件 (*.*)|*.*"
+        };
+        if (dlg.ShowDialog() == true)
+            LoadSubtitleFile(dlg.FileName);
+    }
+
+    private void OnAspectCycleClick(object sender, RoutedEventArgs e)
+    {
+        _aspectMode = (_aspectMode + 1) % 3;
+        (Player.Stretch, AspectBtn.Content) = _aspectMode switch
+        {
+            1 => (Stretch.UniformToFill, "📐 铺满"),
+            2 => (Stretch.Fill, "📐 拉伸"),
+            _ => (Stretch.Uniform, "📐 适应")
+        };
+        ShowOsd($"画面比例：{AspectBtn.Content}");
+    }
+
+    private void OnLoopModeCycleClick(object sender, RoutedEventArgs e)
+    {
+        _loopMode = (_loopMode + 1) % 3;
+        LoopModeBtn.Content = _loopMode switch
+        {
+            1 => "🔂 单曲",
+            2 => "⏹ 播完停",
+            _ => "🔁 列表"
+        };
+        ShowOsd($"播放模式：{LoopModeBtn.Content}");
+    }
+
+    private void OnTogglePlaylistClick(object sender, RoutedEventArgs e)
+    {
+        PlaylistDrawer.Visibility = PlaylistDrawer.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void OnPlaylistDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (PlaylistBox.SelectedIndex >= 0 && PlaylistBox.SelectedIndex < _playlist.Count)
+        {
+            _currentIndex = PlaylistBox.SelectedIndex;
+            LoadCurrentMedia();
+        }
+    }
+
+    private void OnSpeedCycleClick(object sender, RoutedEventArgs e) => SetSpeedIndex((_speedIndex + 1) % _speeds.Length);
+
+    private void SetSpeedIndex(int idx)
+    {
+        _speedIndex = Math.Clamp(idx, 0, _speeds.Length - 1);
         double spd = _speeds[_speedIndex];
         Player.SpeedRatio = spd;
         SpeedBtn.Content = $"{spd:0.##}x";
+        ShowOsd($"⚡ 倍速：{spd:0.##}x");
     }
 
     private void OnSnapshotClick(object sender, RoutedEventArgs e)
@@ -181,7 +470,7 @@ public partial class MediaPlayerView : UserControl, IDisposable
             var rtb = new System.Windows.Media.Imaging.RenderTargetBitmap(
                 (int)Math.Max(1, Player.ActualWidth),
                 (int)Math.Max(1, Player.ActualHeight),
-                96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+                96, 96, PixelFormats.Pbgra32);
             rtb.Render(Player);
 
             string srcPath = _playlist[_currentIndex];
@@ -193,12 +482,9 @@ public partial class MediaPlayerView : UserControl, IDisposable
             enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(rtb));
             using var fs = File.Create(outPath);
             enc.Save(fs);
-            System.Windows.MessageBox.Show($"📸 已保存当前帧截图：\n{outPath}", "顺压播放器", MessageBoxButton.OK, MessageBoxImage.Information);
+            ShowOsd($"📸 已保存截图：{fileName}");
         }
-        catch (Exception ex)
-        {
-            System.Windows.MessageBox.Show($"截图失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
-        }
+        catch (Exception ex) { ShowOsd($"截图失败：{ex.Message}"); }
     }
 
     private void OnMediaInfoClick(object sender, RoutedEventArgs e)
@@ -227,44 +513,39 @@ public partial class MediaPlayerView : UserControl, IDisposable
         _isMuted = !_isMuted;
         Player.IsMuted = _isMuted;
         MuteBtn.Content = _isMuted ? "🔇" : "🔊";
+        ShowOsd(_isMuted ? "🔇 已静音" : "🔊 取消静音");
     }
 
     private void OnVolumeChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (Player != null)
-            Player.Volume = e.NewValue;
+        if (Player != null) Player.Volume = e.NewValue;
     }
 
     private void OnSeekMouseDown(object sender, MouseButtonEventArgs e) => _isSeeking = true;
-
-    private void OnSeekMouseUp(object sender, MouseButtonEventArgs e)
-    {
-        _isSeeking = false;
-        Player.Position = TimeSpan.FromSeconds(SeekSlider.Value);
-    }
-
+    private void OnSeekMouseUp(object sender, MouseButtonEventArgs e) { _isSeeking = false; Player.Position = TimeSpan.FromSeconds(SeekSlider.Value); }
     private void OnSeekValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (_isSeeking)
-            CurrentTimeText.Text = FormatTime(TimeSpan.FromSeconds(e.NewValue));
+        if (_isSeeking) CurrentTimeText.Text = FormatTime(TimeSpan.FromSeconds(e.NewValue));
     }
 
     private void OnPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
+        bool shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
         switch (e.Key)
         {
-            case Key.Space:
-                TogglePlayPause();
-                e.Handled = true;
-                break;
-            case Key.Left:
-                SeekRelative(-5);
-                e.Handled = true;
-                break;
-            case Key.Right:
-                SeekRelative(5);
-                e.Handled = true;
-                break;
+            case Key.Space: TogglePlayPause(); e.Handled = true; break;
+            case Key.Enter or Key.F11: ToggleFullscreen(); e.Handled = true; break;
+            case Key.Escape when _isFullscreen: ToggleFullscreen(); e.Handled = true; break;
+            case Key.Left: SeekRelative(shift ? -30 : -5); e.Handled = true; break;
+            case Key.Right: SeekRelative(shift ? 30 : 5); e.Handled = true; break;
+            case Key.Up: AdjustVolume(0.05); e.Handled = true; break;
+            case Key.Down: AdjustVolume(-0.05); e.Handled = true; break;
+            case Key.M: OnMuteClick(sender, e); e.Handled = true; break;
+            case Key.OemOpenBrackets: SetSpeedIndex(_speedIndex - 1); e.Handled = true; break;
+            case Key.OemCloseBrackets: SetSpeedIndex(_speedIndex + 1); e.Handled = true; break;
+            case Key.OemPeriod: OnStepFrameClick(sender, e); e.Handled = true; break;
+            case Key.S: OnSnapshotClick(sender, e); e.Handled = true; break;
+            case Key.L: OnTogglePlaylistClick(sender, e); e.Handled = true; break;
         }
     }
 
@@ -273,7 +554,12 @@ public partial class MediaPlayerView : UserControl, IDisposable
 
     public void Dispose()
     {
+        if (_isFullscreen && Window.GetWindow(this) is MainWindow mainWin)
+            mainWin.SetTrueFullscreen(false);
         _timer.Stop();
+        _osdTimer.Stop();
+        _idleHideTimer.Stop();
+        _clickTimer.Stop();
         Player.Stop();
         Player.Source = null;
     }

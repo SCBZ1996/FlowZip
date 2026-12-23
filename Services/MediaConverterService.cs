@@ -194,6 +194,116 @@ public static class MediaConverterService
         return outputPdfPath;
     }
 
+    public enum CompressionLevelPreset
+    {
+        LosslessOrMaxQuality = 0, // PNG lossless / Video CRF 18 / Audio FLAC lossless
+        VisualLossless = 1,       // JPG 88% / Video CRF 22 / Audio MP3 320k
+        Balanced = 2,             // JPG 78% / Video CRF 26 / Audio MP3 192k
+        Compact = 3               // JPG 62% max 1920px / Video CRF 30 720p / Audio MP3 128k
+    }
+
+    public static async Task<(string OutputPath, long BeforeBytes, long AfterBytes)> CompressMediaSmartAsync(
+        string inputPath,
+        string outputDir,
+        CompressionLevelPreset level)
+    {
+        Directory.CreateDirectory(outputDir);
+        long before = new FileInfo(inputPath).Length;
+        string baseName = Path.GetFileNameWithoutExtension(inputPath);
+        string ext = Path.GetExtension(inputPath).ToLowerInvariant();
+
+        if (FileClassifier.IsImage(inputPath))
+        {
+            string outPath;
+            if (level == CompressionLevelPreset.LosslessOrMaxQuality && ext == ".png")
+            {
+                // Keep PNG lossless while stripping metadata
+                outPath = ConvertImage(inputPath, outputDir, "png", 100, 0);
+            }
+            else
+            {
+                int q = level switch
+                {
+                    CompressionLevelPreset.LosslessOrMaxQuality => 95,
+                    CompressionLevelPreset.VisualLossless => 88,
+                    CompressionLevelPreset.Balanced => 78,
+                    _ => 62
+                };
+                int maxDim = level == CompressionLevelPreset.Compact ? 1920 : 0;
+                outPath = ConvertImage(inputPath, outputDir, "jpg", q, maxDim);
+            }
+            return (outPath, before, new FileInfo(outPath).Length);
+        }
+
+        string? ffmpeg = SettingsService.ResolveFfmpegPath();
+        if (string.IsNullOrEmpty(ffmpeg))
+            throw new FileNotFoundException("压缩视频/音乐需要 FFmpeg。请在「设置」中指定 ffmpeg.exe 路径或加入系统 PATH。");
+
+        string destPath;
+        string args;
+
+        if (FileClassifier.IsAudio(inputPath))
+        {
+            switch (level)
+            {
+                case CompressionLevelPreset.LosslessOrMaxQuality:
+                    destPath = Path.Combine(outputDir, $"{baseName}_lossless.flac");
+                    args = $"-y -i \"{inputPath}\" -c:a flac -compression_level 8 \"{destPath}\"";
+                    break;
+                case CompressionLevelPreset.VisualLossless:
+                    destPath = Path.Combine(outputDir, $"{baseName}_hq.mp3");
+                    args = $"-y -i \"{inputPath}\" -c:a libmp3lame -b:a 320k \"{destPath}\"";
+                    break;
+                case CompressionLevelPreset.Balanced:
+                    destPath = Path.Combine(outputDir, $"{baseName}_balanced.mp3");
+                    args = $"-y -i \"{inputPath}\" -c:a libmp3lame -b:a 192k \"{destPath}\"";
+                    break;
+                default:
+                    destPath = Path.Combine(outputDir, $"{baseName}_compact.mp3");
+                    args = $"-y -i \"{inputPath}\" -c:a libmp3lame -b:a 128k \"{destPath}\"";
+                    break;
+            }
+        }
+        else // Video
+        {
+            switch (level)
+            {
+                case CompressionLevelPreset.LosslessOrMaxQuality:
+                    destPath = Path.Combine(outputDir, $"{baseName}_hq18.mp4");
+                    args = $"-y -i \"{inputPath}\" -c:v libx264 -crf 18 -preset slow -c:a aac -b:a 256k -movflags +faststart \"{destPath}\"";
+                    break;
+                case CompressionLevelPreset.VisualLossless:
+                    destPath = Path.Combine(outputDir, $"{baseName}_hq22.mp4");
+                    args = $"-y -i \"{inputPath}\" -c:v libx264 -crf 22 -preset medium -c:a aac -b:a 192k -movflags +faststart \"{destPath}\"";
+                    break;
+                case CompressionLevelPreset.Balanced:
+                    destPath = Path.Combine(outputDir, $"{baseName}_balanced.mp4");
+                    args = $"-y -i \"{inputPath}\" -c:v libx264 -crf 26 -preset fast -c:a aac -b:a 128k -movflags +faststart \"{destPath}\"";
+                    break;
+                default:
+                    destPath = Path.Combine(outputDir, $"{baseName}_compact.mp4");
+                    args = $"-y -i \"{inputPath}\" -vf \"scale='min(1280,iw)':-2\" -c:v libx264 -crf 30 -preset fast -c:a aac -b:a 96k -movflags +faststart \"{destPath}\"";
+                    break;
+            }
+        }
+
+        var psi = new ProcessStartInfo
+        {
+            FileName = ffmpeg,
+            Arguments = args,
+            UseShellExecute = false,
+            RedirectStandardError = true,
+            CreateNoWindow = true
+        };
+        using var proc = Process.Start(psi) ?? throw new InvalidOperationException("无法启动 FFmpeg。");
+        string err = await proc.StandardError.ReadToEndAsync();
+        await proc.WaitForExitAsync();
+        if (proc.ExitCode != 0)
+            throw new InvalidOperationException($"FFmpeg 压缩失败：\n{err[^Math.Min(err.Length, 360)..]}");
+
+        return (destPath, before, new FileInfo(destPath).Length);
+    }
+
     public static async Task<string> RunFfmpegConvertAsync(string inputPath, string outputDir, string preset)
     {
         string? ffmpeg = SettingsService.ResolveFfmpegPath();

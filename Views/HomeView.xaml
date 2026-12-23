@@ -19,8 +19,11 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
-                    <Button Style="{StaticResource GhostButton}" Content="⬆" Click="OnUpClick" ToolTip="返回上一级"/>
-                    <Button Style="{StaticResource GhostButton}" Content="↻" Click="OnRefreshClick" Margin="2,0,0,0" ToolTip="刷新目录"/>
+                    <Button x:Name="BackBtn" Style="{StaticResource GhostButton}" Content="◀" Click="OnBackClick" ToolTip="后退"/>
+                    <Button x:Name="ForwardBtn" Style="{StaticResource GhostButton}" Content="▶" Click="OnForwardClick" ToolTip="前进"/>
+                    <Button Style="{StaticResource GhostButton}" Content="⬆" Click="OnUpClick" ToolTip="返回上一级 (Backspace)"/>
+                    <Button Style="{StaticResource GhostButton}" Content="↻" Click="OnRefreshClick" Margin="2,0,0,0" ToolTip="刷新 (F5)"/>
+                    <Button Style="{StaticResource GhostButton}" Content="📁+" Click="OnNewFolderClick" Margin="2,0,0,0" ToolTip="新建文件夹"/>
                 </StackPanel>
 
                 <TextBox x:Name="PathBox" Grid.Column="1" Style="{StaticResource ModernTextBox}" KeyDown="OnPathKeyDown" Margin="0,0,10,0"/>

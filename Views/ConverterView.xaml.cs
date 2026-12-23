@@ -57,6 +57,39 @@ public partial class ConverterView : UserControl
         }
     }
 
+    private async void OnSmartCompressAllClick(object sender, RoutedEventArgs e)
+    {
+        var targets = _files.Where(f => FileClassifier.IsImage(f) || FileClassifier.IsMedia(f)).ToList();
+        if (targets.Count == 0)
+        {
+            System.Windows.MessageBox.Show("请先添加图片、视频或音乐文件到左侧列表。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var level = (MediaConverterService.CompressionLevelPreset)Math.Clamp(CompressLevelBox.SelectedIndex, 0, 3);
+        string outDir = Path.Combine(Path.GetDirectoryName(targets[0]) ?? Environment.CurrentDirectory, "FlowZip_Compressed");
+        StatusText.Text = $"正在高质量压缩 {targets.Count} 个媒体文件...";
+
+        long totalBefore = 0, totalAfter = 0;
+        try
+        {
+            foreach (string f in targets)
+            {
+                var (_, before, after) = await MediaConverterService.CompressMediaSmartAsync(f, outDir, level);
+                totalBefore += before;
+                totalAfter += after;
+            }
+            double savedPct = totalBefore > 0 ? (1.0 - (double)totalAfter / totalBefore) * 100.0 : 0;
+            StatusText.Text = $"✅ 压缩完成！{FlowZip.Models.FileEntryItem.FormatBytes(totalBefore)} → {FlowZip.Models.FileEntryItem.FormatBytes(totalAfter)}（节省 {savedPct:F1}%）";
+            Process.Start("explorer.exe", outDir);
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "压缩失败";
+            System.Windows.MessageBox.Show(ex.Message, "顺压媒体压缩", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
     private async void OnConvertImagesClick(object sender, RoutedEventArgs e)
     {
         var imgs = _files.Where(FileClassifier.IsImage).ToList();

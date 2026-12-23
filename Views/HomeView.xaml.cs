@@ -15,6 +15,8 @@ public partial class HomeView : UserControl
     private readonly Action<string, bool> _openFileCallback;
     private readonly Action<string, List<string>>? _openToolCallback;
     private string _currentDir = string.Empty;
+    private readonly Stack<string> _backStack = new();
+    private readonly Stack<string> _forwardStack = new();
     private List<FileEntryItem> _allItems = new();
     private FileEntryItem? _selectedItem;
 
@@ -55,9 +57,14 @@ public partial class HomeView : UserControl
         }
     }
 
-    public void NavigateTo(string dirPath)
+    public void NavigateTo(string dirPath, bool recordHistory = true)
     {
         if (string.IsNullOrWhiteSpace(dirPath) || !Directory.Exists(dirPath)) return;
+        if (recordHistory && !string.IsNullOrEmpty(_currentDir) && !string.Equals(_currentDir, dirPath, StringComparison.OrdinalIgnoreCase))
+        {
+            _backStack.Push(_currentDir);
+            _forwardStack.Clear();
+        }
 
         try
         {
@@ -134,7 +141,35 @@ public partial class HomeView : UserControl
             NavigateTo(parent.FullName);
     }
 
-    private void OnRefreshClick(object sender, RoutedEventArgs e) => NavigateTo(_currentDir);
+    private void OnBackClick(object sender, RoutedEventArgs e)
+    {
+        if (_backStack.Count == 0) return;
+        _forwardStack.Push(_currentDir);
+        NavigateTo(_backStack.Pop(), recordHistory: false);
+    }
+
+    private void OnForwardClick(object sender, RoutedEventArgs e)
+    {
+        if (_forwardStack.Count == 0) return;
+        _backStack.Push(_currentDir);
+        NavigateTo(_forwardStack.Pop(), recordHistory: false);
+    }
+
+    private void OnNewFolderClick(object sender, RoutedEventArgs e)
+    {
+        if (!Directory.Exists(_currentDir)) return;
+        string candidate = Path.Combine(_currentDir, "新建文件夹");
+        int i = 1;
+        while (Directory.Exists(candidate)) candidate = Path.Combine(_currentDir, $"新建文件夹 ({i++})");
+        try
+        {
+            Directory.CreateDirectory(candidate);
+            NavigateTo(_currentDir, recordHistory: false);
+        }
+        catch (Exception ex) { StatusText.Text = $"新建文件夹失败：{ex.Message}"; }
+    }
+
+    private void OnRefreshClick(object sender, RoutedEventArgs e) => NavigateTo(_currentDir, recordHistory: false);
 
     private void OnQuickDesktopClick(object sender, RoutedEventArgs e) =>
         NavigateTo(Environment.GetFolderPath(Environment.SpecialFolder.Desktop));

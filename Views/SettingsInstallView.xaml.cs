@@ -150,6 +150,28 @@ public partial class SettingsInstallView : UserControl
         }
     }
 
+    private void OnRegisterDefaultAppsClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            string exe = Environment.ProcessPath ?? string.Empty;
+            InstallerService.RegisterSystemDefaultHandlers(
+                exe,
+                archives: DefArchiveCheck.IsChecked == true,
+                images: DefImageCheck.IsChecked == true,
+                videos: DefVideoCheck.IsChecked == true,
+                audio: DefAudioCheck.IsChecked == true);
+            InstallerService.OpenWindowsDefaultAppsSettings();
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show($"注册默认程序失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void OnOpenDefaultAppsPageClick(object sender, RoutedEventArgs e) =>
+        InstallerService.OpenWindowsDefaultAppsSettings();
+
     // ==================== Installer & Codebook ====================
     private void OnPickInstallDirClick(object sender, RoutedEventArgs e)
     {

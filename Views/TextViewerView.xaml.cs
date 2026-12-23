@@ -12,10 +12,16 @@ public partial class TextViewerView : UserControl
     private readonly string _filePath;
     private readonly string _displayTitle;
     private bool _isHexMode;
+    private bool _isEditMode;
     private bool _wordWrap;
     private int _lastSearchIndex = -1;
-    private const int MaxTextBytes = 4 * 1024 * 1024; // 4 MB safety cap
-    private const int MaxHexBytes = 64 * 1024; // 64 KB hex preview
+    private const int MaxTextBytes = 4 * 1024 * 1024;
+    private const int MaxHexBytes = 64 * 1024;
+
+    static TextViewerView()
+    {
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+    }
 
     public TextViewerView(string filePath, string? displayTitle = null, bool startInHex = false)
     {
@@ -26,6 +32,13 @@ public partial class TextViewerView : UserControl
         LoadContent();
     }
 
+    private Encoding GetSelectedEncoding() => EncodingBox?.SelectedIndex switch
+    {
+        1 => Encoding.GetEncoding(936), // GBK
+        2 => Encoding.Unicode,
+        _ => Encoding.UTF8
+    };
+
     private void LoadContent()
     {
         try
@@ -35,26 +48,104 @@ public partial class TextViewerView : UserControl
 
             if (_isHexMode)
             {
-                ModeToggleBtn.Content = "📄 切换文本视图";
+                ModeToggleBtn.Content = "📄 文本";
                 byte[] buffer = ReadPrefixBytes(_filePath, MaxHexBytes, out bool truncated);
                 ContentBox.Text = FormatHexDump(buffer, truncated);
-                StatsText.Text = $"Hex 模式  |  文件大小: {FileEntryItem.FormatBytes(fi.Length)}" + (truncated ? " (仅展示前 64 KB)" : "");
+                StatsText.Text = $"Hex 模式  |  {FileEntryItem.FormatBytes(fi.Length)}" + (truncated ? " (前 64 KB)" : "");
             }
             else
             {
-                ModeToggleBtn.Content = "🔢 切换十六进制 (Hex)";
+                ModeToggleBtn.Content = "🔢 Hex";
                 byte[] buffer = ReadPrefixBytes(_filePath, MaxTextBytes, out bool truncated);
-                string text = DecodeSmart(buffer);
+                string text = DecodeWithPreference(buffer);
                 if (truncated)
-                    text += "\n\n--- [文件超过 4 MB，顺压已自动截断以保证流畅阅读] ---";
+                    text += "\n\n--- [文件超过 4 MB，顺压已自动截断] ---";
                 ContentBox.Text = text;
+                UpdateLineNumbers();
                 int lineCount = text.Split('\n').Length;
-                StatsText.Text = $"文本模式  |  {lineCount} 行  |  {FileEntryItem.FormatBytes(fi.Length)}";
+                StatsText.Text = $"{GetSelectedEncoding().WebName.ToUpperInvariant()}  |  {lineCount} 行  |  {FileEntryItem.FormatBytes(fi.Length)}";
             }
         }
         catch (Exception ex)
         {
             ContentBox.Text = $"无法读取文件：{ex.Message}";
+        }
+    }
+
+    private string DecodeWithPreference(byte[] bytes)
+    {
+        if (EncodingBox != null && EncodingBox.SelectedIndex > 0)
+            return GetSelectedEncoding().GetString(bytes);
+
+        if (bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF)
+            return Encoding.UTF8.GetString(bytes, 3, bytes.Length - 3);
+        try
+        {
+            return new UTF8Encoding(false, true).GetString(bytes);
+        }
+        catch
+        {
+            return Encoding.GetEncoding(936).GetString(bytes);
+        }
+    }
+
+    private void UpdateLineNumbers()
+    {
+        if (LineNumbersBox == null || ContentBox == null) return;
+        int lines = Math.Max(1, ContentBox.Text.Count(c => c == '\n') + 1);
+        int cap = Math.Min(lines, 5000);
+        var sb = new StringBuilder(cap * 6);
+        for (int i = 1; i <= cap; i++)
+            sb.AppendLine(i.ToString());
+        LineNumbersBox.Text = sb.ToString();
+    }
+
+    private void OnContentTextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_isEditMode) UpdateLineNumbers();
+    }
+
+    private void OnEditorScrollChanged(object sender, ScrollChangedEventArgs e)
+    {
+        LineNumbersBox?.ScrollToVerticalOffset(e.VerticalOffset);
+    }
+
+    private void OnEncodingChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (IsLoaded && !_isHexMode) LoadContent();
+    }
+
+    private void OnToggleEditClick(object sender, RoutedEventArgs e)
+    {
+        if (_isHexMode) return;
+        _isEditMode = !_isEditMode;
+        ContentBox.IsReadOnly = !_isEditMode;
+        SaveBtn.Visibility = _isEditMode ? Visibility.Visible : Visibility.Collapsed;
+        EditToggleBtn.Content = _isEditMode ? "🔒 退出编辑" : "📝 编辑模式";
+    }
+
+    private void OnSaveClick(object sender, RoutedEventArgs e) => SaveFile();
+
+    private void SaveFile()
+    {
+        if (!_isEditMode || _isHexMode) return;
+        try
+        {
+            File.WriteAllText(_filePath, ContentBox.Text, GetSelectedEncoding());
+            StatsText.Text = $"✅ 已保存 ({DateTime.Now:HH:mm:ss})";
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show($"保存失败：{ex.Message}", "顺压", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void OnPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == Key.S && Keyboard.Modifiers.HasFlag(ModifierKeys.Control) && _isEditMode)
+        {
+            SaveFile();
+            e.Handled = true;
         }
     }
 
@@ -75,22 +166,6 @@ public partial class TextViewerView : UserControl
         return buf;
     }
 
-    private static string DecodeSmart(byte[] bytes)
-    {
-        if (bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF)
-            return Encoding.UTF8.GetString(bytes, 3, bytes.Length - 3);
-
-        try
-        {
-            var strictUtf8 = new UTF8Encoding(false, true);
-            return strictUtf8.GetString(bytes);
-        }
-        catch
-        {
-            return Encoding.Default.GetString(bytes);
-        }
-    }
-
     private static string FormatHexDump(byte[] bytes, bool truncated)
     {
         var sb = new StringBuilder();
@@ -99,10 +174,7 @@ public partial class TextViewerView : UserControl
             sb.Append($"{i:X8}  ");
             for (int j = 0; j < 16; j++)
             {
-                if (i + j < bytes.Length)
-                    sb.Append($"{bytes[i + j]:X2} ");
-                else
-                    sb.Append("   ");
+                sb.Append(i + j < bytes.Length ? $"{bytes[i + j]:X2} " : "   ");
                 if (j == 7) sb.Append(' ');
             }
             sb.Append(" |");
@@ -113,34 +185,32 @@ public partial class TextViewerView : UserControl
             }
             sb.AppendLine("|");
         }
-        if (truncated)
-            sb.AppendLine("\n--- [仅显示前 64 KB 十六进制数据] ---");
+        if (truncated) sb.AppendLine("\n--- [仅显示前 64 KB] ---");
         return sb.ToString();
     }
 
-    private void OnToggleHexClick(object sender, RoutedEventArgs e)
-    {
-        _isHexMode = !_isHexMode;
-        LoadContent();
-    }
+    private void OnToggleHexClick(object sender, RoutedEventArgs e) { _isHexMode = !_isHexMode; LoadContent(); }
 
     private void OnToggleWrapClick(object sender, RoutedEventArgs e)
     {
         _wordWrap = !_wordWrap;
         ContentBox.TextWrapping = _wordWrap ? TextWrapping.Wrap : TextWrapping.NoWrap;
-        WrapToggleBtn.Content = _wordWrap ? "↩ 自动换行: 开" : "↩ 自动换行: 关";
+        WrapToggleBtn.Content = _wordWrap ? "↩ 换行:开" : "↩ 换行:关";
     }
 
-    private void OnFontDownClick(object sender, RoutedEventArgs e) =>
-        ContentBox.FontSize = Math.Max(10, ContentBox.FontSize - 1);
-
-    private void OnFontUpClick(object sender, RoutedEventArgs e) =>
-        ContentBox.FontSize = Math.Min(28, ContentBox.FontSize + 1);
-
-    private void OnCopyAllClick(object sender, RoutedEventArgs e)
+    private void OnFontDownClick(object sender, RoutedEventArgs e)
     {
-        System.Windows.Clipboard.SetText(ContentBox.Text);
+        ContentBox.FontSize = Math.Max(10, ContentBox.FontSize - 1);
+        LineNumbersBox.FontSize = ContentBox.FontSize;
     }
+
+    private void OnFontUpClick(object sender, RoutedEventArgs e)
+    {
+        ContentBox.FontSize = Math.Min(28, ContentBox.FontSize + 1);
+        LineNumbersBox.FontSize = ContentBox.FontSize;
+    }
+
+    private void OnCopyAllClick(object sender, RoutedEventArgs e) => System.Windows.Clipboard.SetText(ContentBox.Text);
 
     private void OnFormatJsonClick(object sender, RoutedEventArgs e)
     {
@@ -148,6 +218,7 @@ public partial class TextViewerView : UserControl
         {
             using var doc = System.Text.Json.JsonDocument.Parse(ContentBox.Text);
             ContentBox.Text = System.Text.Json.JsonSerializer.Serialize(doc, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+            UpdateLineNumbers();
         }
         catch (Exception ex)
         {
@@ -155,32 +226,23 @@ public partial class TextViewerView : UserControl
         }
     }
 
-    private void OnSearchKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
-    {
-        if (e.Key == Key.Enter)
-            FindNext();
-    }
-
+    private void OnSearchKeyDown(object sender, System.Windows.Input.KeyEventArgs e) { if (e.Key == Key.Enter) FindNext(); }
     private void OnFindNextClick(object sender, RoutedEventArgs e) => FindNext();
 
     private void FindNext()
     {
         string query = SearchBox.Text;
         if (string.IsNullOrEmpty(query)) return;
-
         string text = ContentBox.Text;
         int start = (_lastSearchIndex + 1) >= text.Length ? 0 : _lastSearchIndex + 1;
         int idx = text.IndexOf(query, start, StringComparison.OrdinalIgnoreCase);
-        if (idx < 0 && start > 0)
-            idx = text.IndexOf(query, 0, StringComparison.OrdinalIgnoreCase);
-
+        if (idx < 0 && start > 0) idx = text.IndexOf(query, 0, StringComparison.OrdinalIgnoreCase);
         if (idx >= 0)
         {
             _lastSearchIndex = idx;
             ContentBox.Focus();
             ContentBox.Select(idx, query.Length);
-            int line = ContentBox.GetLineIndexFromCharacterIndex(idx);
-            ContentBox.ScrollToLine(line);
+            ContentBox.ScrollToLine(ContentBox.GetLineIndexFromCharacterIndex(idx));
         }
     }
 }

@@ -518,22 +518,41 @@ public partial class ImageViewerView : UserControl, IDisposable
 
     private void ToggleFullscreen()
     {
-        var win = Window.GetWindow(this);
-        if (win == null) return;
         _isFullscreen = !_isFullscreen;
+        if (Window.GetWindow(this) is MainWindow mainWin)
+            mainWin.SetTrueFullscreen(_isFullscreen);
+
         if (_isFullscreen)
         {
-            _prevWinState = win.WindowState;
-            win.WindowState = WindowState.Maximized;
             TopToolbar.Visibility = Visibility.Collapsed;
             BottomBar.Visibility = Visibility.Collapsed;
             EditDrawer.Visibility = Visibility.Collapsed;
         }
         else
         {
-            win.WindowState = _prevWinState;
             TopToolbar.Visibility = Visibility.Visible;
             BottomBar.Visibility = Visibility.Visible;
+        }
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern bool SystemParametersInfo(int uAction, int uParam, string lpvParam, int fuWinIni);
+
+    private void OnSetWallpaperClick(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrEmpty(_currentLocalPath) || !File.Exists(_currentLocalPath)) return;
+        try
+        {
+            string bmpPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FlowZip", "wallpaper.bmp");
+            Directory.CreateDirectory(Path.GetDirectoryName(bmpPath)!);
+            using (var img = System.Drawing.Image.FromFile(_currentLocalPath))
+                img.Save(bmpPath, ImageFormat.Bmp);
+            SystemParametersInfo(20, 0, bmpPath, 0x01 | 0x02);
+            System.Windows.MessageBox.Show("✅ 已设为 Windows 桌面壁纸！", "顺压看图", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show($"设置壁纸失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
