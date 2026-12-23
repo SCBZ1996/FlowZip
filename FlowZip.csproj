@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net6.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>FlowZip</AssemblyName>
+    <RootNamespace>FlowZip</RootNamespace>
+    <Version>0.2.0</Version>
+    <Product>顺压 FlowZip</Product>
+    <ApplicationIcon>Assets\FlowZip.ico</ApplicationIcon>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Installer\**;ShellExtension\**;Packaging\**</DefaultItemExcludes>
+    <Description>Windows 轻量级全能文件与媒体终端 — 压缩解压、免解压直看、图片查看、视频播放、文件浏览</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\FlowZip_512.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SharpCompress" Version="0.37.2" />
+  </ItemGroup>
+
+</Project>

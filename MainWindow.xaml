@@ -1,0 +1,196 @@
+<Window x:Class="FlowZip.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="顺压 FlowZip"
+        Width="1240"
+        Height="790"
+        MinWidth="880"
+        MinHeight="580"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None"
+        AllowsTransparency="False"
+        Background="#090D16"
+        AllowDrop="True"
+        Drop="OnWindowDrop"
+        DragOver="OnWindowDragOver">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="46"
+                      ResizeBorderThickness="6"
+                      GlassFrameThickness="0"
+                      CornerRadius="0"/>
+    </WindowChrome.WindowChrome>
+
+    <Border BorderBrush="{StaticResource GlassBorderBrush}" BorderThickness="1">
+        <Grid>
+            <!-- Apple Liquid Glass Ambient Aurora Backdrop -->
+            <Grid IsHitTestVisible="False">
+                <Grid.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#090D18" Offset="0.0"/>
+                        <GradientStop Color="#0D1426" Offset="0.5"/>
+                        <GradientStop Color="#09111E" Offset="1.0"/>
+                    </LinearGradientBrush>
+                </Grid.Background>
+
+                <!-- Top-left Sapphire Aurora Glow -->
+                <Ellipse Width="640" Height="640" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-180,-220,0,0" Opacity="0.34">
+                    <Ellipse.Fill>
+                        <RadialGradientBrush>
+                            <GradientStop Color="#2563EB" Offset="0.0"/>
+                            <GradientStop Color="#002563EB" Offset="1.0"/>
+                        </RadialGradientBrush>
+                    </Ellipse.Fill>
+                </Ellipse>
+
+                <!-- Top-right Cyan Liquid Glow -->
+                <Ellipse Width="560" Height="560" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-190,-140,0" Opacity="0.26">
+                    <Ellipse.Fill>
+                        <RadialGradientBrush>
+                            <GradientStop Color="#0EA5E9" Offset="0.0"/>
+                            <GradientStop Color="#000EA5E9" Offset="1.0"/>
+                        </RadialGradientBrush>
+                    </Ellipse.Fill>
+                </Ellipse>
+
+                <!-- Bottom-center Indigo Subtle Glow -->
+                <Ellipse Width="700" Height="420" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,-210" Opacity="0.20">
+                    <Ellipse.Fill>
+                        <RadialGradientBrush>
+                            <GradientStop Color="#6366F1" Offset="0.0"/>
+                            <GradientStop Color="#006366F1" Offset="1.0"/>
+                        </RadialGradientBrush>
+                    </Ellipse.Fill>
+                </Ellipse>
+            </Grid>
+
+            <!-- Main Layout -->
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="48"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- Liquid Glass Title Bar + Floating Pill Tabs -->
+                <Border Grid.Row="0" Background="#550A101E" BorderBrush="#1FFFFFFF" BorderThickness="0,0,0,1">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Brand Logo -->
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,16,0">
+                            <Image Source="pack://application:,,,/Assets/FlowZip_512.png" Width="24" Height="24" Margin="0,0,8,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+                            <TextBlock Text="顺压" Foreground="{StaticResource TextPrimaryBrush}" FontWeight="Bold" FontSize="14" VerticalAlignment="Center"/>
+                            <TextBlock Text="FlowZip" Foreground="{StaticResource AccentCyanBrush}" FontSize="11.5" Margin="5,1,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+
+                        <!-- Floating Glass Pill Tab Strip -->
+                        <ScrollViewer Grid.Column="1"
+                                      HorizontalScrollBarVisibility="Hidden"
+                                      VerticalScrollBarVisibility="Disabled"
+                                      VerticalAlignment="Center"
+                                      WindowChrome.IsHitTestVisibleInChrome="True">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <ItemsControl x:Name="TabsItemsControl">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal"/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border CornerRadius="11"
+                                                    Margin="0,0,6,0"
+                                                    Padding="11,5,7,5"
+                                                    BorderThickness="1"
+                                                    Cursor="Hand"
+                                                    MouseLeftButtonDown="OnTabHeaderClick"
+                                                    Tag="{Binding}">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Background" Value="#20FFFFFF"/>
+                                                        <Setter Property="BorderBrush" Value="#18FFFFFF"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                                <Setter Property="Background">
+                                                                    <Setter.Value>
+                                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                                            <GradientStop Color="#44FFFFFF" Offset="0.0"/>
+                                                                            <GradientStop Color="#3038BDF8" Offset="0.5"/>
+                                                                            <GradientStop Color="#382563EB" Offset="1.0"/>
+                                                                        </LinearGradientBrush>
+                                                                    </Setter.Value>
+                                                                </Setter>
+                                                                <Setter Property="BorderBrush" Value="#70FFFFFF"/>
+                                                            </DataTrigger>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter Property="BorderBrush" Value="#55FFFFFF"/>
+                                                            </Trigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Icon}" FontSize="12.5" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding Title}"
+                                                               Foreground="{StaticResource TextPrimaryBrush}"
+                                                               FontSize="12"
+                                                               MaxWidth="150"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               VerticalAlignment="Center"/>
+                                                    <Button Content="✕"
+                                                            Click="OnCloseTabClick"
+                                                            Tag="{Binding}"
+                                                            Margin="8,0,0,0"
+                                                            Padding="4,1"
+                                                            FontSize="10"
+                                                            Style="{StaticResource GhostButton}">
+                                                        <Button.Visibility>
+                                                            <Binding Path="CanClose">
+                                                                <Binding.Converter>
+                                                                    <BooleanToVisibilityConverter/>
+                                                                </Binding.Converter>
+                                                            </Binding>
+                                                        </Button.Visibility>
+                                                    </Button>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <Button Style="{StaticResource GhostButton}"
+                                        Content="＋"
+                                        FontSize="14"
+                                        Padding="8,4"
+                                        Margin="2,0,8,0"
+                                        Click="OnNewBrowserTabClick"
+                                        ToolTip="新建文件浏览标签页"/>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <!-- Window Controls & Context Menu Toggle -->
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0" WindowChrome.IsHitTestVisibleInChrome="True">
+                            <Button x:Name="ContextMenuBtn"
+                                    Style="{StaticResource ModernButton}"
+                                    Content="🖱️ 注册右键"
+                                    FontSize="11.5"
+                                    Margin="0,0,8,0"
+                                    Padding="10,4"
+                                    Click="OnToggleContextMenuClick"
+                                    ToolTip="一键注册或移除 Windows 右键快捷解压/压缩菜单"/>
+                            <Button Style="{StaticResource WinCtrlButton}" Content="—" Click="OnMinimizeClick"/>
+                            <Button x:Name="MaxRestoreBtn" Style="{StaticResource WinCtrlButton}" Content="☐" Click="OnMaxRestoreClick"/>
+                            <Button Style="{StaticResource WinCloseButton}" Content="✕" Click="OnCloseWindowClick"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Active Tab Content -->
+                <ContentPresenter x:Name="TabContentHost" Grid.Row="1"/>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

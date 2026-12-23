@@ -1,0 +1,228 @@
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Controls;
+using FlowZip.Services;
+
+namespace FlowZip.Views;
+
+public partial class SettingsInstallView : UserControl
+{
+    private readonly Action _onContextMenuChanged;
+    private UpdateCheckResult? _lastUpdateResult;
+
+    public SettingsInstallView(Action onContextMenuChanged)
+    {
+        InitializeComponent();
+        _onContextMenuChanged = onContextMenuChanged;
+
+        var s = SettingsService.Current;
+        VersionInfoText.Text = $"当前版本：v{UpdateService.GetCurrentVersionString()}  ·  更新仓库：{UpdateService.RepoUrl}";
+        AutoCheckUpdateBox.IsChecked = s.AutoCheckUpdates;
+
+        CtxMasterCheck.IsChecked = s.ContextMenuEnabled;
+        CtxArchiveCheck.IsChecked = s.ContextMenuArchives;
+        CtxImageCheck.IsChecked = s.ContextMenuImages;
+        CtxMediaCheck.IsChecked = s.ContextMenuMedia;
+        CtxGeneralCheck.IsChecked = s.ContextMenuGeneral;
+        CtxSubOptionsPanel.IsEnabled = s.ContextMenuEnabled;
+
+        InstallDirBox.Text = new InstallOptions().InstallDirectory;
+        DeleteAfterExtractCheck.IsChecked = s.DeleteArchiveAfterExtract;
+        FfmpegPathBox.Text = s.FfmpegPath;
+        RefreshPasswords();
+    }
+
+    private void RefreshPasswords()
+    {
+        PasswordListBox.ItemsSource = null;
+        PasswordListBox.ItemsSource = SettingsService.Current.SavedPasswords.ToList();
+    }
+
+    // ==================== Update Checker ====================
+    private async void OnCheckUpdateClick(object sender, RoutedEventArgs e)
+    {
+        CheckUpdateBtn.IsEnabled = false;
+        DownloadUpdateBtn.Visibility = Visibility.Collapsed;
+        UpdateStatusText.Text = "正在连接 GitHub Releases 检查更新...";
+
+        _lastUpdateResult = await UpdateService.CheckForUpdateAsync();
+        UpdateStatusText.Text = _lastUpdateResult.Message;
+        if (_lastUpdateResult.HasUpdate)
+        {
+            if (!string.IsNullOrWhiteSpace(_lastUpdateResult.ReleaseNotes))
+                UpdateStatusText.Text += $"\n更新说明：{_lastUpdateResult.ReleaseNotes}";
+            DownloadUpdateBtn.Visibility = Visibility.Visible;
+        }
+        CheckUpdateBtn.IsEnabled = true;
+    }
+
+    private async void OnDownloadUpdateClick(object sender, RoutedEventArgs e)
+    {
+        if (_lastUpdateResult == null) return;
+        if (string.IsNullOrEmpty(_lastUpdateResult.SetupDownloadUrl) || string.IsNullOrEmpty(_lastUpdateResult.SetupFileName))
+        {
+            Process.Start(new ProcessStartInfo(_lastUpdateResult.ReleasePageUrl) { UseShellExecute = true });
+            return;
+        }
+
+        DownloadUpdateBtn.IsEnabled = false;
+        var prog = new Progress<int>(p => UpdateStatusText.Text = $"正在下载新版安装程序... {p}%");
+        try
+        {
+            await UpdateService.DownloadAndLaunchInstallerAsync(_lastUpdateResult.SetupDownloadUrl, _lastUpdateResult.SetupFileName, prog);
+            UpdateStatusText.Text = "新版安装程序已启动，即将完成升级！";
+        }
+        catch (Exception ex)
+        {
+            UpdateStatusText.Text = $"下载失败：{ex.Message}";
+            DownloadUpdateBtn.IsEnabled = true;
+        }
+    }
+
+    // ==================== Granular Context Menu Toggles ====================
+    private void OnCtxMasterChanged(object sender, RoutedEventArgs e)
+    {
+        if (CtxSubOptionsPanel != null)
+            CtxSubOptionsPanel.IsEnabled = CtxMasterCheck.IsChecked == true;
+    }
+
+    private void OnApplyContextMenuSettingsClick(object sender, RoutedEventArgs e)
+    {
+        var s = SettingsService.Current;
+        s.ContextMenuEnabled = CtxMasterCheck.IsChecked == true;
+        s.ContextMenuArchives = CtxArchiveCheck.IsChecked == true;
+        s.ContextMenuImages = CtxImageCheck.IsChecked == true;
+        s.ContextMenuMedia = CtxMediaCheck.IsChecked == true;
+        s.ContextMenuGeneral = CtxGeneralCheck.IsChecked == true;
+        SettingsService.Save(); // Also syncs HKCU\Software\FlowZip\ContextMenu for C++ Win11 extension
+
+        try
+        {
+            if (!s.ContextMenuEnabled)
+            {
+                FlowZip.Services.ContextMenuService.Unregister();
+            }
+            else if (!Win11SparsePackageService.IsInstalled())
+            {
+                FlowZip.Services.ContextMenuService.Register();
+            }
+            _onContextMenuChanged();
+            System.Windows.MessageBox.Show(
+                s.ContextMenuEnabled
+                    ? "✅ 右键菜单分项设置已立即生效！"
+                    : "✅ 已关闭全部顺压鼠标右键菜单。",
+                "顺压 FlowZip", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show($"应用右键设置失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    // ==================== Installer & Codebook ====================
+    private void OnPickInstallDirClick(object sender, RoutedEventArgs e)
+    {
+        using var dlg = new System.Windows.Forms.FolderBrowserDialog
+        {
+            Description = "选择顺压 FlowZip 安装目录",
+            UseDescriptionForTitle = true,
+            SelectedPath = InstallDirBox.Text
+        };
+        if (dlg.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+            InstallDirBox.Text = dlg.SelectedPath;
+    }
+
+    private void OnInstallNowClick(object sender, RoutedEventArgs e)
+    {
+        var opts = new InstallOptions
+        {
+            InstallDirectory = InstallDirBox.Text.Trim(),
+            CreateDesktopShortcut = DesktopShortcutCheck.IsChecked == true,
+            CreateStartMenuShortcut = StartMenuCheck.IsChecked == true,
+            RegisterContextMenu = ContextMenuCheck.IsChecked == true,
+            AssociateArchives = AssociateCheck.IsChecked == true
+        };
+
+        try
+        {
+            string exe = InstallerService.Install(opts);
+            _onContextMenuChanged();
+            var res = System.Windows.MessageBox.Show(
+                $"🎉 顺压 FlowZip 安装成功！\n\n安装位置：{opts.InstallDirectory}\n\n是否打开安装目录？",
+                "顺压 FlowZip 安装完成", MessageBoxButton.YesNo, MessageBoxImage.Information);
+            if (res == MessageBoxResult.Yes)
+                Process.Start("explorer.exe", $"/select,\"{exe}\"");
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show($"安装失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void OnUninstallClick(object sender, RoutedEventArgs e)
+    {
+        var res = System.Windows.MessageBox.Show(
+            "确定要移除顺压 FlowZip 的桌面/开始菜单快捷方式、右键菜单与文件关联吗？",
+            "卸载确认", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (res != MessageBoxResult.Yes) return;
+
+        try
+        {
+            InstallerService.Uninstall();
+            _onContextMenuChanged();
+            System.Windows.MessageBox.Show("已彻底清理所有系统集成与快捷方式。", "顺压 FlowZip", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show($"卸载失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void OnAddPasswordClick(object sender, RoutedEventArgs e)
+    {
+        string pwd = NewPasswordBox.Text.Trim();
+        if (string.IsNullOrEmpty(pwd)) return;
+        SettingsService.AddPassword(pwd);
+        NewPasswordBox.Clear();
+        RefreshPasswords();
+    }
+
+    private void OnRemovePasswordClick(object sender, RoutedEventArgs e)
+    {
+        if (PasswordListBox.SelectedItem is string pwd)
+        {
+            SettingsService.RemovePassword(pwd);
+            RefreshPasswords();
+        }
+    }
+
+    private void OnPrefsChanged(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        SettingsService.Current.DeleteArchiveAfterExtract = DeleteAfterExtractCheck.IsChecked == true;
+        SettingsService.Current.AutoCheckUpdates = AutoCheckUpdateBox.IsChecked == true;
+        SettingsService.Save();
+    }
+
+    private void OnPickFfmpegClick(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "选择 ffmpeg.exe",
+            Filter = "FFmpeg (ffmpeg.exe)|ffmpeg.exe|所有程序 (*.exe)|*.exe"
+        };
+        if (dlg.ShowDialog() == true)
+        {
+            FfmpegPathBox.Text = dlg.FileName;
+            SettingsService.Current.FfmpegPath = dlg.FileName;
+            SettingsService.Save();
+        }
+    }
+
+    private void OnSaveFfmpegClick(object sender, RoutedEventArgs e)
+    {
+        SettingsService.Current.FfmpegPath = FfmpegPathBox.Text.Trim();
+        SettingsService.Save();
+        System.Windows.MessageBox.Show("FFmpeg 路径已保存。", "顺压 FlowZip", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+}

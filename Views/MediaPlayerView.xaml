@@ -1,0 +1,83 @@
+<UserControl x:Class="FlowZip.Views.MediaPlayerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="#0A0C10"
+             Focusable="True"
+             PreviewKeyDown="OnPreviewKeyDown">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Video / Audio Surface -->
+        <Grid Grid.Row="0" Background="#080A0E" MouseLeftButtonDown="OnSurfaceClick">
+            <MediaElement x:Name="Player"
+                          LoadedBehavior="Manual"
+                          UnloadedBehavior="Stop"
+                          Stretch="Uniform"
+                          MediaOpened="OnMediaOpened"
+                          MediaEnded="OnMediaEnded"
+                          MediaFailed="OnMediaFailed"/>
+
+            <!-- Audio Placeholder -->
+            <StackPanel x:Name="AudioOverlay" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock Text="🎵" FontSize="72" HorizontalAlignment="Center"/>
+                <TextBlock x:Name="AudioTitleText" Foreground="{StaticResource TextPrimaryBrush}" FontSize="18" FontWeight="SemiBold" Margin="0,12,0,0" HorizontalAlignment="Center"/>
+                <TextBlock Text="音频播放模式" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12.5" Margin="0,4,0,0" HorizontalAlignment="Center"/>
+            </StackPanel>
+
+            <TextBlock x:Name="ErrorText"
+                       Visibility="Collapsed"
+                       Foreground="{StaticResource DangerBrush}"
+                       FontSize="14"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"
+                       TextWrapping="Wrap"
+                       Margin="24"/>
+        </Grid>
+
+        <!-- Control Bar -->
+        <Border Grid.Row="1" Background="{StaticResource BgSecondaryBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="14,10">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Seek Bar -->
+                <DockPanel Grid.Row="0" Margin="0,0,0,8">
+                    <TextBlock x:Name="CurrentTimeText" DockPanel.Dock="Left" Text="00:00" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" VerticalAlignment="Center" Width="52"/>
+                    <TextBlock x:Name="TotalTimeText" DockPanel.Dock="Right" Text="00:00" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" VerticalAlignment="Center" Width="52" TextAlignment="Right"/>
+                    <Slider x:Name="SeekSlider"
+                            Minimum="0"
+                            Maximum="100"
+                            IsMoveToPointEnabled="True"
+                            VerticalAlignment="Center"
+                            Margin="8,0"
+                            PreviewMouseLeftButtonDown="OnSeekMouseDown"
+                            PreviewMouseLeftButtonUp="OnSeekMouseUp"
+                            ValueChanged="OnSeekValueChanged"/>
+                </DockPanel>
+
+                <!-- Buttons -->
+                <DockPanel Grid.Row="1" LastChildFill="False">
+                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Style="{StaticResource GhostButton}" Content="⏮" Click="OnPrevClick" ToolTip="上一个媒体"/>
+                        <Button Style="{StaticResource GhostButton}" Content="⏪ -5s" Click="OnRewindClick" Margin="2,0"/>
+                        <Button x:Name="PlayPauseBtn" Style="{StaticResource AccentButton}" Content="⏸ 暂停" Click="OnPlayPauseClick" MinWidth="78" Margin="4,0"/>
+                        <Button Style="{StaticResource GhostButton}" Content="+5s ⏩" Click="OnForwardClick" Margin="2,0"/>
+                        <Button Style="{StaticResource GhostButton}" Content="⏭" Click="OnNextClick" ToolTip="下一个媒体"/>
+                        <TextBlock x:Name="FileInfoText" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" VerticalAlignment="Center" Margin="14,0,0,0"/>
+                    </StackPanel>
+
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="SpeedBtn" Style="{StaticResource ModernButton}" Content="1.0x" Click="OnSpeedCycleClick" Margin="0,0,10,0" ToolTip="切换倍速"/>
+                        <Button x:Name="MuteBtn" Style="{StaticResource GhostButton}" Content="🔊" Click="OnMuteClick"/>
+                        <Slider x:Name="VolumeSlider" Width="90" Minimum="0" Maximum="1" Value="0.8" VerticalAlignment="Center" ValueChanged="OnVolumeChanged"/>
+                    </StackPanel>
+                </DockPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

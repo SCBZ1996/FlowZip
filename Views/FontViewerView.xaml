@@ -1,0 +1,24 @@
+<UserControl x:Class="FlowZip.Views.FontViewerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="Transparent">
+    <Grid Margin="20,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Background="{StaticResource GlassSurfaceBrush}" BorderBrush="{StaticResource GlassBorderBrush}" BorderThickness="1" CornerRadius="14" Padding="14,10" Margin="0,0,0,14">
+            <DockPanel>
+                <TextBlock x:Name="FontNameText" DockPanel.Dock="Left" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                <TextBox x:Name="SampleInputBox" Style="{StaticResource ModernTextBox}" Text="顺压 FlowZip — The quick brown fox jumps over 0123456789" TextChanged="OnSampleChanged"/>
+            </DockPanel>
+        </Border>
+
+        <Border Grid.Row="1" Background="{StaticResource GlassSurfaceBrush}" BorderBrush="{StaticResource GlassBorderBrush}" BorderThickness="1" CornerRadius="16" Padding="24,18">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="PreviewStack"/>
+            </ScrollViewer>
+        </Border>
+    </Grid>
+</UserControl>

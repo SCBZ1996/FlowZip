@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net6.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>FlowZipSetup</AssemblyName>
+    <RootNamespace>FlowZipSetup</RootNamespace>
+    <Version>0.2.0</Version>
+    <Product>顺压 FlowZip 安装程序</Product>
+    <ApplicationIcon>..\Assets\FlowZip.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="..\Assets\FlowZip_512.png" Link="Assets\FlowZip_512.png" />
+    <EmbeddedResource Include="Payload\app.zip" LogicalName="FlowZipSetup.Payload.app.zip" Condition="Exists('Payload\app.zip')" />
+  </ItemGroup>
+
+</Project>

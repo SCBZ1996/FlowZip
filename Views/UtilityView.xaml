@@ -1,0 +1,164 @@
+<UserControl x:Class="FlowZip.Views.UtilityView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="Transparent">
+    <Grid Margin="20,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,12">
+            <TextBlock Text="🛠️ 文件三件套：哈希校验 · 解除占用 · 批量重命名" Foreground="{StaticResource TextPrimaryBrush}" FontSize="17" FontWeight="SemiBold"/>
+            <TextBlock Text="纯 Windows 原生实现，零外部依赖 — 支持剪贴板自动比对哈希、查杀锁定进程、正则批量改名与一键撤销" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,3,0,0"/>
+        </StackPanel>
+
+        <TabControl x:Name="ToolTabs" Grid.Row="1" Background="{StaticResource BgSecondaryBrush}" BorderBrush="{StaticResource BorderSubtleBrush}">
+            <!-- 1. File Hash Checker -->
+            <TabItem Header="🔢 哈希校验 (MD5/SHA256)">
+                <Grid Margin="14" AllowDrop="True" Drop="OnHashFileDrop">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <DockPanel Grid.Row="0" Margin="0,0,0,12">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource AccentButton}" Content="⚡ 计算哈希" Click="OnComputeHashClick" Margin="8,0,0,0"/>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource ModernButton}" Content="📂 选择文件" Click="OnPickHashFileClick" Margin="8,0,0,0"/>
+                        <TextBox x:Name="HashPathBox" Style="{StaticResource ModernTextBox}" ToolTip="可直接拖拽文件到此区域"/>
+                    </DockPanel>
+
+                    <DockPanel Grid.Row="1" Margin="0,0,0,14">
+                        <TextBlock DockPanel.Dock="Left" Text="比对值 (自动读取剪贴板)：" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <TextBlock x:Name="HashMatchBadge" DockPanel.Dock="Right" VerticalAlignment="Center" FontWeight="Bold" FontSize="13" Margin="10,0,0,0"/>
+                        <TextBox x:Name="ExpectedHashBox" Style="{StaticResource ModernTextBox}" TextChanged="OnExpectedHashChanged"/>
+                    </DockPanel>
+
+                    <Border Grid.Row="2" Background="{StaticResource BgPrimaryBrush}" CornerRadius="8" Padding="14">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="75"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="34"/>
+                                <RowDefinition Height="34"/>
+                                <RowDefinition Height="34"/>
+                                <RowDefinition Height="34"/>
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="MD5" Foreground="{StaticResource AccentCyanBrush}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            <TextBox x:Name="Md5Box" Grid.Row="0" Grid.Column="1" IsReadOnly="True" Style="{StaticResource ModernTextBox}" FontFamily="Consolas" Margin="0,2,8,2"/>
+                            <Button Grid.Row="0" Grid.Column="2" Style="{StaticResource GhostButton}" Content="📋 复制" Click="OnCopyMd5Click"/>
+
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="SHA1" Foreground="{StaticResource AccentCyanBrush}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            <TextBox x:Name="Sha1Box" Grid.Row="1" Grid.Column="1" IsReadOnly="True" Style="{StaticResource ModernTextBox}" FontFamily="Consolas" Margin="0,2,8,2"/>
+                            <Button Grid.Row="1" Grid.Column="2" Style="{StaticResource GhostButton}" Content="📋 复制" Click="OnCopySha1Click"/>
+
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="SHA256" Foreground="{StaticResource AccentCyanBrush}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            <TextBox x:Name="Sha256Box" Grid.Row="2" Grid.Column="1" IsReadOnly="True" Style="{StaticResource ModernTextBox}" FontFamily="Consolas" Margin="0,2,8,2"/>
+                            <Button Grid.Row="2" Grid.Column="2" Style="{StaticResource GhostButton}" Content="📋 复制" Click="OnCopySha256Click"/>
+
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="CRC32" Foreground="{StaticResource AccentCyanBrush}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            <TextBox x:Name="Crc32Box" Grid.Row="3" Grid.Column="1" IsReadOnly="True" Style="{StaticResource ModernTextBox}" FontFamily="Consolas" Margin="0,2,8,2"/>
+                            <Button Grid.Row="3" Grid.Column="2" Style="{StaticResource GhostButton}" Content="📋 复制" Click="OnCopyCrc32Click"/>
+                        </Grid>
+                    </Border>
+
+                    <TextBlock x:Name="HashStatusText" Grid.Row="3" Text="拖入任意文件即可计算 MD5 / SHA1 / SHA256 / CRC32，并自动比对剪贴板中的校验码。" Foreground="{StaticResource TextMutedBrush}" FontSize="12" Margin="0,12,0,0"/>
+                </Grid>
+            </TabItem>
+
+            <!-- 2. File Unlocker (Restart Manager API) -->
+            <TabItem Header="🔓 解除文件占用">
+                <Grid Margin="14" AllowDrop="True" Drop="OnUnlockFileDrop">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <DockPanel Grid.Row="0" Margin="0,0,0,12">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource AccentButton}" Content="🔍 检测占用进程" Click="OnCheckLocksClick" Margin="8,0,0,0"/>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource ModernButton}" Content="📂 选择文件" Click="OnPickUnlockFileClick" Margin="8,0,0,0"/>
+                        <TextBox x:Name="UnlockPathBox" Style="{StaticResource ModernTextBox}" ToolTip="选择或拖入无法删除/被占用的文件"/>
+                    </DockPanel>
+
+                    <ListView x:Name="LockProcessList" Grid.Row="1" Background="{StaticResource BgPrimaryBrush}" BorderThickness="0" ItemContainerStyle="{StaticResource DarkListViewItem}">
+                        <ListView.View>
+                            <GridView ColumnHeaderContainerStyle="{StaticResource DarkGridViewColumnHeader}">
+                                <GridViewColumn Header="PID" Width="90" DisplayMemberBinding="{Binding Pid}"/>
+                                <GridViewColumn Header="进程名" Width="200" DisplayMemberBinding="{Binding ProcessName}"/>
+                                <GridViewColumn Header="应用描述" Width="400" DisplayMemberBinding="{Binding AppDescription}"/>
+                            </GridView>
+                        </ListView.View>
+                    </ListView>
+
+                    <DockPanel Grid.Row="2" Margin="0,10,0,0">
+                        <TextBlock x:Name="UnlockStatusText" DockPanel.Dock="Left" Text="基于 Windows 原生 Restart Manager API，精准定位锁定文件的进程。" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" FontSize="12"/>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource ModernButton}" Content="⚡ 结束选中进程解锁" Click="OnKillSelectedLockClick"/>
+                    </DockPanel>
+                </Grid>
+            </TabItem>
+
+            <!-- 3. Batch Rename -->
+            <TabItem Header="✏️ 批量重命名">
+                <Grid Margin="14" AllowDrop="True" Drop="OnRenameFilesDrop">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
+                        <Button Style="{StaticResource ModernButton}" Content="➕ 添加文件" Click="OnAddRenameFilesClick" Margin="0,0,8,0"/>
+                        <Button Style="{StaticResource GhostButton}" Content="🗑 清空" Click="OnClearRenameClick" Margin="0,0,16,0"/>
+                        <CheckBox x:Name="RegexCheck" Content="正则替换" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,14,0" Checked="OnRenameRuleChanged" Unchecked="OnRenameRuleChanged"/>
+                        <CheckBox x:Name="SeqCheck" Content="追加递增序号 (001)" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" Checked="OnRenameRuleChanged" Unchecked="OnRenameRuleChanged"/>
+                    </StackPanel>
+
+                    <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,10">
+                        <StackPanel Margin="0,0,8,0">
+                            <TextBlock Text="查找文本 / 正则" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5" Margin="0,0,0,3"/>
+                            <TextBox x:Name="FindBox" Style="{StaticResource ModernTextBox}" TextChanged="OnRenameRuleChanged"/>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,8,0">
+                            <TextBlock Text="替换为" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5" Margin="0,0,0,3"/>
+                            <TextBox x:Name="ReplaceBox" Style="{StaticResource ModernTextBox}" TextChanged="OnRenameRuleChanged"/>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,8,0">
+                            <TextBlock Text="前缀 (支持 {date})" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5" Margin="0,0,0,3"/>
+                            <TextBox x:Name="PrefixBox" Style="{StaticResource ModernTextBox}" TextChanged="OnRenameRuleChanged"/>
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="后缀 (支持 {date})" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5" Margin="0,0,0,3"/>
+                            <TextBox x:Name="SuffixBox" Style="{StaticResource ModernTextBox}" TextChanged="OnRenameRuleChanged"/>
+                        </StackPanel>
+                    </UniformGrid>
+
+                    <ListView x:Name="RenamePreviewList" Grid.Row="2" Background="{StaticResource BgPrimaryBrush}" BorderThickness="0" ItemContainerStyle="{StaticResource DarkListViewItem}">
+                        <ListView.View>
+                            <GridView ColumnHeaderContainerStyle="{StaticResource DarkGridViewColumnHeader}">
+                                <GridViewColumn Header="原文件名" Width="280" DisplayMemberBinding="{Binding OriginalName}"/>
+                                <GridViewColumn Header="新文件名（实时预览）" Width="300" DisplayMemberBinding="{Binding NewName}"/>
+                                <GridViewColumn Header="状态" Width="110" DisplayMemberBinding="{Binding Status}"/>
+                            </GridView>
+                        </ListView.View>
+                    </ListView>
+
+                    <DockPanel Grid.Row="3" Margin="0,10,0,0">
+                        <TextBlock x:Name="RenameStatusText" DockPanel.Dock="Left" Text="提示：可拖入多个文件，支持 {date} 自动插入修改日期。" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" FontSize="12"/>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button x:Name="UndoRenameBtn" Style="{StaticResource ModernButton}" Content="↩ 撤销上次改名" IsEnabled="False" Click="OnUndoRenameClick" Margin="0,0,8,0"/>
+                            <Button Style="{StaticResource AccentButton}" Content="✅ 执行批量重命名" Click="OnExecuteRenameClick"/>
+                        </StackPanel>
+                    </DockPanel>
+                </Grid>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</UserControl>

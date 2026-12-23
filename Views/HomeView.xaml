@@ -1,0 +1,165 @@
+<UserControl x:Class="FlowZip.Views.HomeView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="Transparent">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Top Navigation & Action Bar -->
+        <Border Grid.Row="0" Background="{StaticResource BgSecondaryBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,0,0,1" Padding="12,8">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                    <Button Style="{StaticResource GhostButton}" Content="⬆" Click="OnUpClick" ToolTip="返回上一级"/>
+                    <Button Style="{StaticResource GhostButton}" Content="↻" Click="OnRefreshClick" Margin="2,0,0,0" ToolTip="刷新目录"/>
+                </StackPanel>
+
+                <TextBox x:Name="PathBox" Grid.Column="1" Style="{StaticResource ModernTextBox}" KeyDown="OnPathKeyDown" Margin="0,0,10,0"/>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBox x:Name="SearchBox" Style="{StaticResource ModernTextBox}" Width="150" TextChanged="OnSearchChanged" Margin="0,0,10,0" ToolTip="过滤当前文件夹"/>
+                    <Button Style="{StaticResource ModernButton}" Content="📂 打开文件" Click="OnOpenFileClick" Margin="0,0,6,0"/>
+                    <Button Style="{StaticResource AccentButton}" Content="🗜️ 打包为 ZIP" Click="OnCreateZipClick" ToolTip="将选中项打包为 ZIP"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Main 3-Column Body -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="175"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="270"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Left Quick Access Sidebar -->
+            <Border Grid.Column="0" Background="{StaticResource BgSecondaryBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,0,1,0" Padding="8,10">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock Text="快速访问" Foreground="{StaticResource TextMutedBrush}" FontSize="11.5" FontWeight="SemiBold" Margin="8,2,0,6"/>
+                        <Button Style="{StaticResource GhostButton}" HorizontalContentAlignment="Left" Content="🖥️ 桌面" Click="OnQuickDesktopClick"/>
+                        <Button Style="{StaticResource GhostButton}" HorizontalContentAlignment="Left" Content="⬇️ 下载" Click="OnQuickDownloadsClick"/>
+                        <Button Style="{StaticResource GhostButton}" HorizontalContentAlignment="Left" Content="📁 文档" Click="OnQuickDocumentsClick"/>
+                        <Button Style="{StaticResource GhostButton}" HorizontalContentAlignment="Left" Content="🖼️ 图片" Click="OnQuickPicturesClick"/>
+                        <Button Style="{StaticResource GhostButton}" HorizontalContentAlignment="Left" Content="🎬 视频" Click="OnQuickVideosClick"/>
+
+                        <TextBlock Text="本机磁盘" Foreground="{StaticResource TextMutedBrush}" FontSize="11.5" FontWeight="SemiBold" Margin="8,16,0,6"/>
+                        <StackPanel x:Name="DrivesPanel"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+            <!-- Center File List -->
+            <ListView x:Name="FileListView"
+                      Grid.Column="1"
+                      Background="Transparent"
+                      BorderThickness="0"
+                      SelectionMode="Extended"
+                      ItemContainerStyle="{StaticResource DarkListViewItem}"
+                      SelectionChanged="OnFileSelectionChanged"
+                      MouseDoubleClick="OnFileDoubleClick">
+                <ListView.View>
+                    <GridView ColumnHeaderContainerStyle="{StaticResource DarkGridViewColumnHeader}">
+                        <GridViewColumn Header="名称" Width="320">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding Icon}" Margin="0,0,8,0" FontSize="14"/>
+                                        <TextBlock Text="{Binding Name}" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Header="类型" Width="95" DisplayMemberBinding="{Binding TypeLabel}"/>
+                        <GridViewColumn Header="大小" Width="95" DisplayMemberBinding="{Binding SizeText}"/>
+                        <GridViewColumn Header="修改时间" Width="140" DisplayMemberBinding="{Binding ModifiedText}"/>
+                    </GridView>
+                </ListView.View>
+                <ListView.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="📂 在顺压中打开" Click="OnContextOpenClick"/>
+                        <MenuItem Header="⚡ 批量智能解压（支持多选压缩包）" Click="OnContextSmartExtractClick"/>
+                        <MenuItem Header="🗜️ 压缩选中项为 ZIP" Click="OnCreateZipClick"/>
+                        <Separator/>
+                        <MenuItem Header="🔄 格式转换 / 合并 PDF" Click="OnContextConvertClick"/>
+                        <MenuItem Header="🔢 哈希校验 (MD5/SHA256)" Click="OnContextHashClick"/>
+                        <MenuItem Header="🔓 检测 / 解除文件占用" Click="OnContextUnlockClick"/>
+                        <MenuItem Header="✏️ 批量重命名" Click="OnContextRenameClick"/>
+                        <Separator/>
+                        <MenuItem Header="🔢 用十六进制查看" Click="OnContextOpenHexClick"/>
+                        <MenuItem Header="🔍 在资源管理器中显示" Click="OnContextRevealClick"/>
+                        <MenuItem Header="📋 复制路径" Click="OnContextCopyPathClick"/>
+                    </ContextMenu>
+                </ListView.ContextMenu>
+            </ListView>
+
+            <!-- Right Quick Preview Pane -->
+            <Border Grid.Column="2" Background="{StaticResource BgSecondaryBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1,0,0,0" Padding="14">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Text="快速预览" Foreground="{StaticResource TextMutedBrush}" FontSize="11.5" FontWeight="SemiBold" Margin="0,0,0,10"/>
+
+                    <!-- Preview Content -->
+                    <Grid Grid.Row="1">
+                        <StackPanel x:Name="PreviewEmptyPanel" VerticalAlignment="Center" HorizontalAlignment="Center">
+                            <TextBlock Text="🗜️" FontSize="40" HorizontalAlignment="Center" Opacity="0.7"/>
+                            <TextBlock Text="选中文件即时预览&#x0a;双击在标签页打开&#x0a;支持拖拽文件到窗口"
+                                       Foreground="{StaticResource TextMutedBrush}"
+                                       FontSize="12"
+                                       TextAlignment="Center"
+                                       Margin="0,10,0,0"/>
+                        </StackPanel>
+
+                        <Border x:Name="PreviewImageBorder" Visibility="Collapsed" Background="#0D0F12" CornerRadius="8" Padding="6" VerticalAlignment="Top" MaxHeight="260">
+                            <Image x:Name="PreviewImage" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+                        </Border>
+
+                        <Border x:Name="PreviewTextBorder" Visibility="Collapsed" Background="#0D0F12" CornerRadius="8" Padding="10">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <TextBlock x:Name="PreviewText" Foreground="{StaticResource TextSecondaryBrush}" FontFamily="Consolas" FontSize="11.5" TextWrapping="Wrap"/>
+                            </ScrollViewer>
+                        </Border>
+
+                        <StackPanel x:Name="PreviewIconPanel" Visibility="Collapsed" VerticalAlignment="Center" HorizontalAlignment="Center">
+                            <TextBlock x:Name="PreviewBigIcon" Text="📦" FontSize="54" HorizontalAlignment="Center"/>
+                            <TextBlock x:Name="PreviewHintText" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,8,0,0" TextAlignment="Center" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Selected File Meta & Quick Action -->
+                    <StackPanel x:Name="PreviewMetaPanel" Grid.Row="2" Visibility="Collapsed" Margin="0,12,0,0">
+                        <Border BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
+                            <StackPanel>
+                                <TextBlock x:Name="MetaNameText" Foreground="{StaticResource TextPrimaryBrush}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock x:Name="MetaDetailText" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5" Margin="0,4,0,10" TextWrapping="Wrap"/>
+                                <Button x:Name="PreviewOpenBtn" Style="{StaticResource AccentButton}" Content="在新标签页打开" Click="OnPreviewOpenClick"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Bottom Status Bar -->
+        <Border Grid.Row="2" Background="{StaticResource BgSecondaryBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="14,6">
+            <DockPanel>
+                <TextBlock x:Name="StatusText" DockPanel.Dock="Left" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"/>
+                <TextBlock Text="顺压 FlowZip v0.1.0 · 支持拖拽压缩包 / 图片 / 视频 / 文档直接打开" DockPanel.Dock="Right" Foreground="{StaticResource TextMutedBrush}" FontSize="11.5"/>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

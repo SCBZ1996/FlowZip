@@ -1,0 +1,10 @@
+bin/
+obj/
+.vs/
+*.user
+*.suo
+Installer/Payload/
+Packaging/dist/
+ShellExtension/bin/
+ShellExtension/obj/
+ShellExtension/x64/

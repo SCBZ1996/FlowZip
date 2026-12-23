@@ -1,0 +1,142 @@
+<UserControl x:Class="FlowZip.Views.DashboardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="Transparent">
+    <UserControl.Resources>
+        <Style x:Key="DashCardButton" TargetType="Button">
+            <Setter Property="Background" Value="{StaticResource GlassCardBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource GlassBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="8"/>
+            <Setter Property="Padding" Value="20,18"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Card"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="18"
+                                Padding="{TemplateBinding Padding}"
+                                Effect="{StaticResource GlassShadow}">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Card" Property="Background" Value="{StaticResource GlassCardHoverBrush}"/>
+                                <Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource GlassBorderHoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Card" Property="Opacity" Value="0.84"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="980" Margin="32,26,32,28">
+            <!-- Hero Header (Bandizip-inspired clean welcome) -->
+            <DockPanel Margin="8,0,8,20">
+                <StackPanel DockPanel.Dock="Left">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="顺压" Foreground="{StaticResource TextPrimaryBrush}" FontSize="26" FontWeight="Bold"/>
+                        <TextBlock Text="FlowZip" Foreground="{StaticResource AccentCyanBrush}" FontSize="20" FontWeight="SemiBold" Margin="10,4,0,0"/>
+                        <Border Background="#1E293B" CornerRadius="10" Padding="8,2" Margin="12,4,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="v0.2.0 开源版" Foreground="{StaticResource AccentCyanBrush}" FontSize="11"/>
+                        </Border>
+                    </StackPanel>
+                    <TextBlock Text="Windows 全能文件与媒体终端 — 拖入任意压缩包、图片、视频或文件夹即可秒开"
+                               Foreground="{StaticResource TextSecondaryBrush}" FontSize="13" Margin="0,6,0,0"/>
+                </StackPanel>
+
+                <Button DockPanel.Dock="Right"
+                        Style="{StaticResource AccentButton}"
+                        Content="📥 安装 / 系统集成"
+                        VerticalAlignment="Center"
+                        Padding="14,8"
+                        Click="OnOpenInstallSettingsClick"/>
+            </DockPanel>
+
+            <!-- 6 Big Action Cards (Bandizip-style 3x2 grid) -->
+            <UniformGrid Columns="3" Rows="2">
+                <Button Style="{StaticResource DashCardButton}" Click="OnOpenArchiveOrFileClick">
+                    <StackPanel>
+                        <TextBlock Text="📂" FontSize="30"/>
+                        <TextBlock Text="打开压缩包 / 文件" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15.5" FontWeight="SemiBold" Margin="0,10,0,4"/>
+                        <TextBlock Text="免解压直看图包/视频/代码，智能解压不弄乱目录" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Button>
+
+                <Button Style="{StaticResource DashCardButton}" Click="OnCreateZipClick">
+                    <StackPanel>
+                        <TextBlock Text="🗜️" FontSize="30"/>
+                        <TextBlock Text="新建压缩包 (ZIP)" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15.5" FontWeight="SemiBold" Margin="0,10,0,4"/>
+                        <TextBlock Text="选择多个文件一键打包归档，极速轻量" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Button>
+
+                <Button Style="{StaticResource DashCardButton}" Click="OnOpenBrowserClick">
+                    <StackPanel>
+                        <TextBlock Text="🗂️" FontSize="30"/>
+                        <TextBlock Text="本地文件浏览" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15.5" FontWeight="SemiBold" Margin="0,10,0,4"/>
+                        <TextBlock Text="右侧实时预览 + 多选批量解压 + 右键三件套" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Button>
+
+                <Button Style="{StaticResource DashCardButton}" Click="OnOpenConverterClick">
+                    <StackPanel>
+                        <TextBlock Text="🔄" FontSize="30"/>
+                        <TextBlock Text="格式转换 &amp; 合 PDF" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15.5" FontWeight="SemiBold" Margin="0,10,0,4"/>
+                        <TextBlock Text="图片批量转格式/压缩/去 EXIF、多图合 PDF、FFmpeg 音视频" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Button>
+
+                <Button Style="{StaticResource DashCardButton}" Click="OnOpenCleanerClick">
+                    <StackPanel>
+                        <TextBlock Text="🧹" FontSize="30"/>
+                        <TextBlock Text="重复与大文件透视" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15.5" FontWeight="SemiBold" Margin="0,10,0,4"/>
+                        <TextBlock Text="三阶段极速查重、空目录清理、Top 100 大文件排行" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Button>
+
+                <Button Style="{StaticResource DashCardButton}" Click="OnOpenUtilityClick">
+                    <StackPanel>
+                        <TextBlock Text="🛠️" FontSize="30"/>
+                        <TextBlock Text="哈希 · 解锁 · 批量改名" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15.5" FontWeight="SemiBold" Margin="0,10,0,4"/>
+                        <TextBlock Text="MD5/SHA256 剪贴板自动比对、查占用进程、正则改名" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Button>
+            </UniformGrid>
+
+            <!-- Recent Files Section -->
+            <Border Background="{StaticResource GlassSurfaceBrush}" BorderBrush="{StaticResource GlassBorderBrush}" BorderThickness="1" CornerRadius="18" Margin="8,18,8,0" Padding="20,16">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,10">
+                        <TextBlock DockPanel.Dock="Left" Text="🕒 最近打开" Foreground="{StaticResource TextPrimaryBrush}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="清空记录" FontSize="11.5" Click="OnClearRecentClick"/>
+                    </DockPanel>
+
+                    <TextBlock x:Name="EmptyRecentText" Text="暂无最近打开记录 — 可直接将文件或压缩包拖入窗口任意位置。" Foreground="{StaticResource TextMutedBrush}" FontSize="12.5" Margin="0,6"/>
+
+                    <ItemsControl x:Name="RecentListControl">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Style="{StaticResource GhostButton}" HorizontalContentAlignment="Left" Padding="8,6" Click="OnRecentItemClick" Tag="{Binding}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="📄" Margin="0,0,8,0"/>
+                                        <TextBlock Text="{Binding}" Foreground="{StaticResource TextPrimaryBrush}" FontSize="12.5" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

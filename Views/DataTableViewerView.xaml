@@ -1,0 +1,53 @@
+<UserControl x:Class="FlowZip.Views.DataTableViewerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="Transparent">
+    <Grid Margin="16,12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Background="{StaticResource GlassSurfaceBrush}" BorderBrush="{StaticResource GlassBorderBrush}" BorderThickness="1" CornerRadius="14" Padding="14,10" Margin="0,0,0,12">
+            <DockPanel LastChildFill="False">
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="TitleText" Text="📊 表格预览" Foreground="{StaticResource TextPrimaryBrush}" FontSize="14.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="MetaText" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBox x:Name="FilterBox" Style="{StaticResource ModernTextBox}" Width="210" TextChanged="OnFilterChanged" ToolTip="输入关键词过滤表格行"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <Border Grid.Row="1" Background="{StaticResource GlassSurfaceBrush}" BorderBrush="{StaticResource GlassBorderBrush}" BorderThickness="1" CornerRadius="14" Padding="6">
+            <DataGrid x:Name="GridTable"
+                      AutoGenerateColumns="True"
+                      IsReadOnly="True"
+                      CanUserSortColumns="True"
+                      Background="Transparent"
+                      RowBackground="#240F172A"
+                      AlternatingRowBackground="#381E293B"
+                      Foreground="{StaticResource TextPrimaryBrush}"
+                      BorderThickness="0"
+                      GridLinesVisibility="Horizontal"
+                      HorizontalGridLinesBrush="#22FFFFFF"
+                      HeadersVisibility="Column"
+                      FontSize="12.5">
+                <DataGrid.ColumnHeaderStyle>
+                    <Style TargetType="DataGridColumnHeader">
+                        <Setter Property="Background" Value="#55131E33"/>
+                        <Setter Property="Foreground" Value="#38BDF8"/>
+                        <Setter Property="Padding" Value="10,7"/>
+                        <Setter Property="FontWeight" Value="SemiBold"/>
+                        <Setter Property="BorderBrush" Value="#22FFFFFF"/>
+                        <Setter Property="BorderThickness" Value="0,0,1,1"/>
+                    </Style>
+                </DataGrid.ColumnHeaderStyle>
+            </DataGrid>
+        </Border>
+
+        <TextBlock x:Name="StatusText" Grid.Row="2" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="4,10,0,0"/>
+    </Grid>
+</UserControl>
