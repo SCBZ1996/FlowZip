@@ -39,6 +39,8 @@
             <DockPanel LastChildFill="False">
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button x:Name="EditDrawerBtn" Style="{StaticResource AccentButton}" Content="🎨 编辑" Click="OnToggleEditDrawerClick" Margin="0,0,8,0"/>
+                    <Button x:Name="OcrBtn" Style="{StaticResource ModernButton}" Content="🔤 识图提字" Click="OnOcrClick" Margin="0,0,6,0" ToolTip="Windows 原生离线 OCR 提取图片文字"/>
+                    <Button Style="{StaticResource GhostButton}" Content="ℹ️ EXIF" Click="OnExifClick" Margin="0,0,4,0" ToolTip="查看拍摄参数与元数据"/>
                     <Button Style="{StaticResource GhostButton}" Content="🖨️ 打印" Click="OnPrintClick" Margin="0,0,4,0"/>
                     <Button Style="{StaticResource GhostButton}" Content="🔄 转换" Click="OnSaveAsClick" Margin="0,0,4,0"/>
                     <Button Style="{StaticResource GhostButton}" Content="📦 压缩" Click="OnQuickCompressClick" Margin="0,0,4,0"/>

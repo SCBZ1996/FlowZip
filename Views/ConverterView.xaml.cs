@@ -158,4 +158,73 @@ public partial class ConverterView : UserControl
     private async void OnExtractMp3Click(object sender, RoutedEventArgs e) => await RunVideoPresetAsync("mp3", "提取 MP3");
     private async void OnConvertGifClick(object sender, RoutedEventArgs e) => await RunVideoPresetAsync("gif", "视频转 GIF");
     private async void OnCompressMp4Click(object sender, RoutedEventArgs e) => await RunVideoPresetAsync("mp4", "压缩 MP4");
+
+    private async void OnMergeMultiplePdfsClick(object sender, RoutedEventArgs e)
+    {
+        var pdfs = _files.Where(f => f.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)).ToList();
+        if (pdfs.Count < 2)
+        {
+            System.Windows.MessageBox.Show("请先向左侧列表添加至少 2 个 PDF 文件。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        var dlg = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "保存合并后的 PDF",
+            InitialDirectory = Path.GetDirectoryName(pdfs[0]) ?? Environment.CurrentDirectory,
+            FileName = "顺压合并文档.pdf",
+            Filter = "PDF 文档 (*.pdf)|*.pdf"
+        };
+        if (dlg.ShowDialog() != true) return;
+        try
+        {
+            await Task.Run(() => PdfToolsService.MergePdfs(pdfs, dlg.FileName));
+            StatusText.Text = $"已合并 {pdfs.Count} 个 PDF：{dlg.FileName}";
+            Process.Start("explorer.exe", $"/select,\"{dlg.FileName}\"");
+        }
+        catch (Exception ex) { System.Windows.MessageBox.Show($"PDF 合并失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error); }
+    }
+
+    private async void OnExtractPdfPagesClick(object sender, RoutedEventArgs e)
+    {
+        string? pdf = _files.FirstOrDefault(f => f.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase));
+        if (pdf == null)
+        {
+            System.Windows.MessageBox.Show("请先向左侧列表添加一个 PDF 文件。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        string range = PdfPageRangeBox.Text.Trim();
+        var dlg = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "保存提取后的 PDF",
+            InitialDirectory = Path.GetDirectoryName(pdf) ?? Environment.CurrentDirectory,
+            FileName = $"{Path.GetFileNameWithoutExtension(pdf)}_pages.pdf",
+            Filter = "PDF 文档 (*.pdf)|*.pdf"
+        };
+        if (dlg.ShowDialog() != true) return;
+        try
+        {
+            await Task.Run(() => PdfToolsService.ExtractPages(pdf, range, dlg.FileName));
+            StatusText.Text = $"已按页码 ({range}) 提取 PDF：{dlg.FileName}";
+            Process.Start("explorer.exe", $"/select,\"{dlg.FileName}\"");
+        }
+        catch (Exception ex) { System.Windows.MessageBox.Show($"提取失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error); }
+    }
+
+    private async void OnSplitPdfSingleClick(object sender, RoutedEventArgs e)
+    {
+        string? pdf = _files.FirstOrDefault(f => f.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase));
+        if (pdf == null)
+        {
+            System.Windows.MessageBox.Show("请先向左侧列表添加一个 PDF 文件。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        string outDir = Path.Combine(Path.GetDirectoryName(pdf) ?? Environment.CurrentDirectory, $"{Path.GetFileNameWithoutExtension(pdf)}_拆分");
+        try
+        {
+            int pages = await Task.Run(() => PdfToolsService.SplitToSinglePages(pdf, outDir));
+            StatusText.Text = $"已拆分为 {pages} 个单页 PDF：{outDir}";
+            Process.Start("explorer.exe", outDir);
+        }
+        catch (Exception ex) { System.Windows.MessageBox.Show($"拆分失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error); }
+    }
 }

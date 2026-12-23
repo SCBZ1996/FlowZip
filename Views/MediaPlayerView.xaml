@@ -72,6 +72,8 @@
                     </StackPanel>
 
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Style="{StaticResource GhostButton}" Content="📸 截图" Click="OnSnapshotClick" Margin="0,0,4,0" ToolTip="保存当前视频帧为高清 PNG"/>
+                        <Button Style="{StaticResource GhostButton}" Content="ℹ️ 信息" Click="OnMediaInfoClick" Margin="0,0,8,0" ToolTip="查看视频分辨率、时长与估算码率"/>
                         <Button x:Name="SpeedBtn" Style="{StaticResource ModernButton}" Content="1.0x" Click="OnSpeedCycleClick" Margin="0,0,10,0" ToolTip="切换倍速"/>
                         <Button x:Name="MuteBtn" Style="{StaticResource GhostButton}" Content="🔊" Click="OnMuteClick"/>
                         <Slider x:Name="VolumeSlider" Width="90" Minimum="0" Maximum="1" Value="0.8" VerticalAlignment="Center" ValueChanged="OnVolumeChanged"/>

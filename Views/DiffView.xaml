@@ -1,0 +1,104 @@
+<UserControl x:Class="FlowZip.Views.DiffView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="Transparent">
+    <Grid Margin="20,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,12">
+            <TextBlock Text="⚖️ 文本与文件夹差异对比 (Diff)" Foreground="{StaticResource TextPrimaryBrush}" FontSize="18" FontWeight="SemiBold"/>
+            <TextBlock Text="参考 WinMerge — 高亮显示新增(+)/删除(-)行，或一键比对两个文件夹的增删改差异" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,3,0,0"/>
+        </StackPanel>
+
+        <TabControl Grid.Row="1">
+            <TabItem Header="📄 文本 / 代码对比">
+                <Grid Margin="14">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="LeftFileBox" Grid.Column="0" Style="{StaticResource ModernTextBox}" Margin="0,0,6,0" ToolTip="左侧基准文件"/>
+                        <Button Grid.Column="1" Style="{StaticResource ModernButton}" Content="左文件" Click="OnPickLeftFileClick" Margin="0,0,12,0"/>
+                        <TextBox x:Name="RightFileBox" Grid.Column="2" Style="{StaticResource ModernTextBox}" Margin="0,0,6,0" ToolTip="右侧对比文件"/>
+                        <StackPanel Grid.Column="3" Orientation="Horizontal">
+                            <Button Style="{StaticResource ModernButton}" Content="右文件" Click="OnPickRightFileClick" Margin="0,0,8,0"/>
+                            <Button Style="{StaticResource AccentButton}" Content="⚡ 开始对比" Click="OnRunTextDiffClick"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <ListView x:Name="TextDiffList" Grid.Row="1" Background="#45080D18" BorderThickness="0" FontFamily="Consolas" FontSize="12.5">
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="{Binding RowBgHex}" Padding="6,2" CornerRadius="4">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="42"/>
+                                            <ColumnDefinition Width="42"/>
+                                            <ColumnDefinition Width="22"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="{Binding LeftLineNo}" Foreground="#64748B"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding RightLineNo}" Foreground="#64748B"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding Prefix}" Foreground="#38BDF8" FontWeight="Bold"/>
+                                        <TextBlock Grid.Column="3" Text="{Binding Content}" Foreground="#F1F5F9"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+
+                    <TextBlock x:Name="TextDiffStatus" Grid.Row="2" Text="选择两个文本/代码文件后点击开始对比。" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,10,0,0"/>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="📁 文件夹对比">
+                <Grid Margin="14">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="LeftDirBox" Grid.Column="0" Style="{StaticResource ModernTextBox}" Margin="0,0,6,0"/>
+                        <Button Grid.Column="1" Style="{StaticResource ModernButton}" Content="左目录" Click="OnPickLeftDirClick" Margin="0,0,12,0"/>
+                        <TextBox x:Name="RightDirBox" Grid.Column="2" Style="{StaticResource ModernTextBox}" Margin="0,0,6,0"/>
+                        <StackPanel Grid.Column="3" Orientation="Horizontal">
+                            <Button Style="{StaticResource ModernButton}" Content="右目录" Click="OnPickRightDirClick" Margin="0,0,8,0"/>
+                            <Button Style="{StaticResource AccentButton}" Content="⚡ 扫描差异" Click="OnRunFolderDiffClick"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <ListView x:Name="FolderDiffList" Grid.Row="1" Background="#45080D18" BorderThickness="0" ItemContainerStyle="{StaticResource DarkListViewItem}">
+                        <ListView.View>
+                            <GridView ColumnHeaderContainerStyle="{StaticResource DarkGridViewColumnHeader}">
+                                <GridViewColumn Header="状态" Width="140" DisplayMemberBinding="{Binding Status}"/>
+                                <GridViewColumn Header="相对路径" Width="640" DisplayMemberBinding="{Binding RelativePath}"/>
+                            </GridView>
+                        </ListView.View>
+                    </ListView>
+
+                    <TextBlock x:Name="FolderDiffStatus" Grid.Row="2" Text="选择两个文件夹后点击扫描差异（按 SHA256 校验内容一致性）。" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,10,0,0"/>
+                </Grid>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</UserControl>

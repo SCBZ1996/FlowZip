@@ -56,9 +56,21 @@
                     <TextBox x:Name="MaxDimBox" Style="{StaticResource ModernTextBox}" Text="0" Margin="0,0,0,12"/>
 
                     <Button Style="{StaticResource AccentButton}" Content="⚡ 开始批量转换图片" Click="OnConvertImagesClick" Margin="0,0,0,8"/>
-                    <Button Style="{StaticResource ModernButton}" Content="📑 将列表中图片合并为单个 PDF" Click="OnMergePdfClick" Margin="0,0,0,18"/>
+                    <Button Style="{StaticResource ModernButton}" Content="📑 将列表中图片合并为 PDF" Click="OnMergePdfClick" Margin="0,0,0,12"/>
 
-                    <Border BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="0,14,0,0">
+                    <Border BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="0,12,0,12">
+                        <StackPanel>
+                            <TextBlock Text="📕 PDF 轻工具（合并 / 拆分）" Foreground="{StaticResource AccentCyanBrush}" FontWeight="SemiBold" FontSize="13" Margin="0,0,0,8"/>
+                            <Button Style="{StaticResource ModernButton}" Content="📑 合并列表中多个 PDF" Click="OnMergeMultiplePdfsClick" Margin="0,0,0,6"/>
+                            <DockPanel Margin="0,0,0,6">
+                                <TextBox x:Name="PdfPageRangeBox" Style="{StaticResource ModernTextBox}" Text="1-3" Width="90" Margin="0,0,6,0" ToolTip="提取页码范围，如 1-3,5"/>
+                                <Button Style="{StaticResource ModernButton}" Content="✂️ 按页码提取 PDF" Click="OnExtractPdfPagesClick"/>
+                            </DockPanel>
+                            <Button Style="{StaticResource GhostButton}" Content="📄 将首个 PDF 拆分为单页" Click="OnSplitPdfSingleClick"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="0,12,0,0">
                         <StackPanel>
                             <TextBlock Text="🎬 音视频转换（需 FFmpeg）" Foreground="{StaticResource AccentCyanBrush}" FontWeight="SemiBold" FontSize="13" Margin="0,0,0,8"/>
                             <TextBlock x:Name="FfmpegStatusText" Foreground="{StaticResource TextMutedBrush}" FontSize="11.5" TextWrapping="Wrap" Margin="0,0,0,8"/>

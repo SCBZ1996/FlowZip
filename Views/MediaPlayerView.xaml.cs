@@ -173,6 +173,55 @@ public partial class MediaPlayerView : UserControl, IDisposable
         SpeedBtn.Content = $"{spd:0.##}x";
     }
 
+    private void OnSnapshotClick(object sender, RoutedEventArgs e)
+    {
+        if (Player.ActualWidth <= 0 || Player.ActualHeight <= 0 || _playlist.Count == 0) return;
+        try
+        {
+            var rtb = new System.Windows.Media.Imaging.RenderTargetBitmap(
+                (int)Math.Max(1, Player.ActualWidth),
+                (int)Math.Max(1, Player.ActualHeight),
+                96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+            rtb.Render(Player);
+
+            string srcPath = _playlist[_currentIndex];
+            string dir = Path.GetDirectoryName(srcPath) ?? Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
+            string fileName = $"{Path.GetFileNameWithoutExtension(srcPath)}_frame_{DateTime.Now:HHmmss}.png";
+            string outPath = Path.Combine(dir, fileName);
+
+            var enc = new System.Windows.Media.Imaging.PngBitmapEncoder();
+            enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(rtb));
+            using var fs = File.Create(outPath);
+            enc.Save(fs);
+            System.Windows.MessageBox.Show($"📸 已保存当前帧截图：\n{outPath}", "顺压播放器", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show($"截图失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void OnMediaInfoClick(object sender, RoutedEventArgs e)
+    {
+        if (_playlist.Count == 0) return;
+        string path = _playlist[_currentIndex];
+        var fi = new FileInfo(path);
+        string dur = Player.NaturalDuration.HasTimeSpan ? FormatTime(Player.NaturalDuration.TimeSpan) : "未知";
+        double bitrateKbps = Player.NaturalDuration.HasTimeSpan && Player.NaturalDuration.TimeSpan.TotalSeconds > 0
+            ? (fi.Length * 8.0 / 1000.0) / Player.NaturalDuration.TimeSpan.TotalSeconds
+            : 0;
+
+        string info =
+            $"文件名：{fi.Name}\n" +
+            $"文件大小：{FlowZip.Models.FileEntryItem.FormatBytes(fi.Length)}\n" +
+            $"视频分辨率：{Player.NaturalVideoWidth} × {Player.NaturalVideoHeight}\n" +
+            $"总时长：{dur}\n" +
+            $"平均码率：{(bitrateKbps > 0 ? $"{bitrateKbps:F0} kbps" : "未知")}\n" +
+            $"包含视频轨：{(Player.HasVideo ? "是" : "否")}\n" +
+            $"包含音频轨：{(Player.HasAudio ? "是" : "否")}";
+        System.Windows.MessageBox.Show(info, "媒体编码信息透视", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
     private void OnMuteClick(object sender, RoutedEventArgs e)
     {
         _isMuted = !_isMuted;

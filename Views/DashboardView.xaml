@@ -47,7 +47,7 @@
                         <TextBlock Text="顺压" Foreground="{StaticResource TextPrimaryBrush}" FontSize="26" FontWeight="Bold"/>
                         <TextBlock Text="FlowZip" Foreground="{StaticResource AccentCyanBrush}" FontSize="20" FontWeight="SemiBold" Margin="10,4,0,0"/>
                         <Border Background="#1E293B" CornerRadius="10" Padding="8,2" Margin="12,4,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="v0.2.0 开源版" Foreground="{StaticResource AccentCyanBrush}" FontSize="11"/>
+                            <TextBlock Text="v0.3.0 开源版" Foreground="{StaticResource AccentCyanBrush}" FontSize="11"/>
                         </Border>
                     </StackPanel>
                     <TextBlock Text="Windows 全能文件与媒体终端 — 拖入任意压缩包、图片、视频或文件夹即可秒开"
@@ -62,53 +62,77 @@
                         Click="OnOpenInstallSettingsClick"/>
             </DockPanel>
 
-            <!-- 6 Big Action Cards (Bandizip-style 3x2 grid) -->
-            <UniformGrid Columns="3" Rows="2">
+            <!-- 9 Big Liquid Glass Action Cards (3x3 grid) -->
+            <UniformGrid Columns="3" Rows="3">
                 <Button Style="{StaticResource DashCardButton}" Click="OnOpenArchiveOrFileClick">
                     <StackPanel>
-                        <TextBlock Text="📂" FontSize="30"/>
-                        <TextBlock Text="打开压缩包 / 文件" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15.5" FontWeight="SemiBold" Margin="0,10,0,4"/>
-                        <TextBlock Text="免解压直看图包/视频/代码，智能解压不弄乱目录" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap"/>
+                        <TextBlock Text="📂" FontSize="28"/>
+                        <TextBlock Text="打开压缩包 / 文件" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15" FontWeight="SemiBold" Margin="0,8,0,3"/>
+                        <TextBlock Text="免解压直看图包/视频/表格/文档，智能解压" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5" TextWrapping="Wrap"/>
                     </StackPanel>
                 </Button>
 
                 <Button Style="{StaticResource DashCardButton}" Click="OnCreateZipClick">
                     <StackPanel>
-                        <TextBlock Text="🗜️" FontSize="30"/>
-                        <TextBlock Text="新建压缩包 (ZIP)" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15.5" FontWeight="SemiBold" Margin="0,10,0,4"/>
-                        <TextBlock Text="选择多个文件一键打包归档，极速轻量" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap"/>
+                        <TextBlock Text="🗜️" FontSize="28"/>
+                        <TextBlock Text="新建压缩包 (ZIP)" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15" FontWeight="SemiBold" Margin="0,8,0,3"/>
+                        <TextBlock Text="多文件一键极速打包归档" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5" TextWrapping="Wrap"/>
                     </StackPanel>
                 </Button>
 
                 <Button Style="{StaticResource DashCardButton}" Click="OnOpenBrowserClick">
                     <StackPanel>
-                        <TextBlock Text="🗂️" FontSize="30"/>
-                        <TextBlock Text="本地文件浏览" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15.5" FontWeight="SemiBold" Margin="0,10,0,4"/>
-                        <TextBlock Text="右侧实时预览 + 多选批量解压 + 右键三件套" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap"/>
+                        <TextBlock Text="🗂️" FontSize="28"/>
+                        <TextBlock Text="本地文件浏览" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15" FontWeight="SemiBold" Margin="0,8,0,3"/>
+                        <TextBlock Text="右侧实时预览 + 多选批量解压 + 右键工具" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5" TextWrapping="Wrap"/>
                     </StackPanel>
                 </Button>
 
                 <Button Style="{StaticResource DashCardButton}" Click="OnOpenConverterClick">
                     <StackPanel>
-                        <TextBlock Text="🔄" FontSize="30"/>
-                        <TextBlock Text="格式转换 &amp; 合 PDF" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15.5" FontWeight="SemiBold" Margin="0,10,0,4"/>
-                        <TextBlock Text="图片批量转格式/压缩/去 EXIF、多图合 PDF、FFmpeg 音视频" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap"/>
+                        <TextBlock Text="🔄" FontSize="28"/>
+                        <TextBlock Text="格式转换 &amp; PDF 工具" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15" FontWeight="SemiBold" Margin="0,8,0,3"/>
+                        <TextBlock Text="图片转格式/压缩、PDF 合并拆分、FFmpeg 音视频" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Button>
+
+                <Button Style="{StaticResource DashCardButton}" Click="OnOpenLanTransferClick">
+                    <StackPanel>
+                        <TextBlock Text="📱" FontSize="28"/>
+                        <TextBlock Text="手机扫码局域网快传" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15" FontWeight="SemiBold" Margin="0,8,0,3"/>
+                        <TextBlock Text="手机免装 App，扫码满速双向互传文件" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Button>
+
+                <Button Style="{StaticResource DashCardButton}" Click="OnOpenDiffClick">
+                    <StackPanel>
+                        <TextBlock Text="⚖️" FontSize="28"/>
+                        <TextBlock Text="文本 &amp; 文件夹对比" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15" FontWeight="SemiBold" Margin="0,8,0,3"/>
+                        <TextBlock Text="高亮行级代码差异 + 双目录哈希差异扫描" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Button>
+
+                <Button Style="{StaticResource DashCardButton}" Click="OnOpenSecurityClick">
+                    <StackPanel>
+                        <TextBlock Text="🔐" FontSize="28"/>
+                        <TextBlock Text="加密箱 &amp; 文件粉碎机" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15" FontWeight="SemiBold" Margin="0,8,0,3"/>
+                        <TextBlock Text="AES-256-GCM 单文件加密 + 防恢复安全粉碎" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5" TextWrapping="Wrap"/>
                     </StackPanel>
                 </Button>
 
                 <Button Style="{StaticResource DashCardButton}" Click="OnOpenCleanerClick">
                     <StackPanel>
-                        <TextBlock Text="🧹" FontSize="30"/>
-                        <TextBlock Text="重复与大文件透视" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15.5" FontWeight="SemiBold" Margin="0,10,0,4"/>
-                        <TextBlock Text="三阶段极速查重、空目录清理、Top 100 大文件排行" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap"/>
+                        <TextBlock Text="🧹" FontSize="28"/>
+                        <TextBlock Text="重复与大文件透视" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15" FontWeight="SemiBold" Margin="0,8,0,3"/>
+                        <TextBlock Text="三阶段极速查重、空目录清理、Top 100 大文件" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5" TextWrapping="Wrap"/>
                     </StackPanel>
                 </Button>
 
                 <Button Style="{StaticResource DashCardButton}" Click="OnOpenUtilityClick">
                     <StackPanel>
-                        <TextBlock Text="🛠️" FontSize="30"/>
-                        <TextBlock Text="哈希 · 解锁 · 批量改名" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15.5" FontWeight="SemiBold" Margin="0,10,0,4"/>
-                        <TextBlock Text="MD5/SHA256 剪贴板自动比对、查占用进程、正则改名" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap"/>
+                        <TextBlock Text="🛠️" FontSize="28"/>
+                        <TextBlock Text="哈希 · 解锁 · 批量改名" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15" FontWeight="SemiBold" Margin="0,8,0,3"/>
+                        <TextBlock Text="MD5/SHA256 剪贴板比对、查杀占用、正则改名" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5" TextWrapping="Wrap"/>
                     </StackPanel>
                 </Button>
             </UniformGrid>

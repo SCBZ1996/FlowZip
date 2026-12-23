@@ -61,7 +61,10 @@ public partial class MainWindow : Window
             openConverter: () => OpenConverterTab(),
             openCleaner: () => OpenCleanerTab(),
             openUtility: () => OpenUtilityTab(0),
-            openSettings: () => OpenSettingsTab());
+            openSettings: () => OpenSettingsTab(),
+            openLanTransfer: () => OpenLanTransferTab(),
+            openDiff: () => OpenDiffTab(),
+            openSecurity: () => OpenSecurityTab());
 
         var tab = new WorkspaceTab
         {
@@ -143,6 +146,39 @@ public partial class MainWindow : Window
         });
     }
 
+    private void OpenLanTransferTab(IEnumerable<string>? files = null)
+    {
+        AddAndActivateTab(new WorkspaceTab
+        {
+            Title = "扫码快传",
+            Icon = "📱",
+            UniqueKey = $"lan:{Guid.NewGuid():N}",
+            Content = new LanTransferView(files)
+        });
+    }
+
+    private void OpenDiffTab()
+    {
+        AddAndActivateTab(new WorkspaceTab
+        {
+            Title = "文件对比",
+            Icon = "⚖️",
+            UniqueKey = $"diff:{Guid.NewGuid():N}",
+            Content = new DiffView()
+        });
+    }
+
+    private void OpenSecurityTab(string? vaultFile = null)
+    {
+        AddAndActivateTab(new WorkspaceTab
+        {
+            Title = "加密与粉碎",
+            Icon = "🔐",
+            UniqueKey = $"security:{Guid.NewGuid():N}",
+            Content = new SecurityView(vaultFile)
+        });
+    }
+
     private void OpenSettingsTab()
     {
         var existing = _tabs.FirstOrDefault(t => t.UniqueKey == "settings");
@@ -163,6 +199,12 @@ public partial class MainWindow : Window
     public void OpenFile(string filePath, bool forceHex = false)
     {
         if (!File.Exists(filePath)) return;
+
+        if (!forceHex && filePath.EndsWith(".fze", StringComparison.OrdinalIgnoreCase))
+        {
+            OpenSecurityTab(filePath);
+            return;
+        }
 
         SettingsService.AddRecentFile(filePath);
         _dashboardView?.RefreshRecent();

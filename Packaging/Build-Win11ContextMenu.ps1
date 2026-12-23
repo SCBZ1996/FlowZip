@@ -14,7 +14,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $RepoRoot = Split-Path -Parent $PSScriptRoot
-$AppOutDir = Join-Path $RepoRoot "bin\Release\net6.0-windows"
+$AppOutDir = Join-Path $RepoRoot "bin\Release\net6.0-windows10.0.19041.0"
 $ShellProj = Join-Path $RepoRoot "ShellExtension\FlowZip.ShellExtension.vcxproj"
 $ShellDll = Join-Path $RepoRoot "ShellExtension\bin\Release\x64\FlowZip.ShellExtension.dll"
 $SparseDir = Join-Path $PSScriptRoot "SparsePackage"

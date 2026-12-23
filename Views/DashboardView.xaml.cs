@@ -13,6 +13,9 @@ public partial class DashboardView : UserControl
     private readonly Action _openCleaner;
     private readonly Action _openUtility;
     private readonly Action _openSettings;
+    private readonly Action _openLanTransfer;
+    private readonly Action _openDiff;
+    private readonly Action _openSecurity;
 
     public DashboardView(
         Action<string> openFile,
@@ -20,7 +23,10 @@ public partial class DashboardView : UserControl
         Action openConverter,
         Action openCleaner,
         Action openUtility,
-        Action openSettings)
+        Action openSettings,
+        Action openLanTransfer,
+        Action openDiff,
+        Action openSecurity)
     {
         InitializeComponent();
         _openFile = openFile;
@@ -29,6 +35,9 @@ public partial class DashboardView : UserControl
         _openCleaner = openCleaner;
         _openUtility = openUtility;
         _openSettings = openSettings;
+        _openLanTransfer = openLanTransfer;
+        _openDiff = openDiff;
+        _openSecurity = openSecurity;
         RefreshRecent();
     }
 
@@ -86,6 +95,9 @@ public partial class DashboardView : UserControl
     private void OnOpenCleanerClick(object sender, RoutedEventArgs e) => _openCleaner();
     private void OnOpenUtilityClick(object sender, RoutedEventArgs e) => _openUtility();
     private void OnOpenInstallSettingsClick(object sender, RoutedEventArgs e) => _openSettings();
+    private void OnOpenLanTransferClick(object sender, RoutedEventArgs e) => _openLanTransfer();
+    private void OnOpenDiffClick(object sender, RoutedEventArgs e) => _openDiff();
+    private void OnOpenSecurityClick(object sender, RoutedEventArgs e) => _openSecurity();
 
     private void OnRecentItemClick(object sender, RoutedEventArgs e)
     {

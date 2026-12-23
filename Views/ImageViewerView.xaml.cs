@@ -345,6 +345,49 @@ public partial class ImageViewerView : UserControl, IDisposable
 
     private void OnRevertEditsClick(object sender, RoutedEventArgs e) => LoadCurrentPage();
 
+    private async void OnOcrClick(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrEmpty(_currentLocalPath) || !File.Exists(_currentLocalPath)) return;
+        OcrBtn.IsEnabled = false;
+        OcrBtn.Content = "⏳ 识别中...";
+        try
+        {
+            string text = await OcrAndExifService.RecognizeTextOfflineAsync(_currentLocalPath);
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                System.Windows.MessageBox.Show("未在当前图片中识别到文字。", "顺压离线 OCR", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            else
+            {
+                System.Windows.Clipboard.SetText(text);
+                System.Windows.MessageBox.Show($"✅ 已识别并自动复制到剪贴板：\n\n{text}", "顺压离线 OCR 提字结果", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show($"离线 OCR 失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally
+        {
+            OcrBtn.Content = "🔤 识图提字";
+            OcrBtn.IsEnabled = true;
+        }
+    }
+
+    private void OnExifClick(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrEmpty(_currentLocalPath) || !File.Exists(_currentLocalPath)) return;
+        try
+        {
+            string summary = OcrAndExifService.ReadExifSummary(_currentLocalPath);
+            System.Windows.MessageBox.Show(summary, "图片 EXIF 与元数据详情", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show($"读取 EXIF 失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
     private void OnPrintClick(object sender, RoutedEventArgs e)
     {
         if (_currentBitmap == null) return;
