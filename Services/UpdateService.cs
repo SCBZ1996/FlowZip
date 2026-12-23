@@ -31,6 +31,8 @@ public static class UpdateService
     public const string GitHubRepoUrl = "https://github.com/SCBZ1996/FlowZip";
     public const string GiteeRepoUrl = "https://gitee.com/zhuocang/flowzip-releases";
     public const string GitCodeRepoUrl = "https://gitcode.com/zhuocang/flowzip-releases";
+    public const string DefaultLanzouUrl = "https://wwaqu.lanzoub.com/b0j20f6pi";
+    public const string DefaultLanzouPwd = "c1ue";
 
     private static readonly (string Name, string ApiUrl, string FallbackPage)[] Sources =
     {
@@ -143,8 +145,8 @@ public static class UpdateService
             }
         }
 
-        // Extract Lanzou cloud link from release body if present
-        string? lanzou = null;
+        // Extract Lanzou cloud link from release body if present, fallback to official FlowZip Lanzou folder
+        string lanzou = DefaultLanzouUrl;
         var m = Regex.Match(notes, @"https?://[a-zA-Z0-9.-]*lanzou[a-zA-Z0-9.-]*/[^\s)\]>]+", RegexOptions.IgnoreCase);
         if (m.Success) lanzou = m.Value;
 
