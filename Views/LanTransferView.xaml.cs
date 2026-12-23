@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
@@ -10,26 +9,49 @@ namespace FlowZip.Views;
 public partial class LanTransferView : UserControl, IDisposable
 {
     private readonly LanTransferService _service = new();
-    private readonly ObservableCollection<string> _files = new();
-    private readonly string _receiveDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads", "FlowZip_Receive");
 
     public LanTransferView(IEnumerable<string>? initialFiles = null)
     {
         InitializeComponent();
-        SharedListBox.ItemsSource = _files;
-        _service.SetReceiveDirectory(_receiveDir);
+
+        string defaultRoot = Directory.Exists(@"D:\")
+            ? @"D:\"
+            : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
+        if (initialFiles != null)
+        {
+            string? first = initialFiles.FirstOrDefault();
+            if (!string.IsNullOrEmpty(first))
+            {
+                if (Directory.Exists(first)) defaultRoot = first;
+                else if (File.Exists(first)) defaultRoot = Path.GetDirectoryName(first) ?? defaultRoot;
+            }
+        }
+
+        _service.SetRootDirectory(defaultRoot);
+        RootDirBox.Text = _service.RootDirectory;
+
+        _service.ReadPcClipboard = () => Dispatcher.Invoke(() =>
+        {
+            try { return System.Windows.Clipboard.ContainsText() ? System.Windows.Clipboard.GetText() : string.Empty; }
+            catch { return string.Empty; }
+        });
+
+        _service.WritePcClipboard = text => Dispatcher.Invoke(() =>
+        {
+            try
+            {
+                System.Windows.Clipboard.SetText(text);
+                QuickClipBox.Text = text;
+            }
+            catch { }
+        });
+
         _service.LogReceived += msg => Dispatcher.Invoke(() =>
         {
             LogBox.AppendText($"[{DateTime.Now:HH:mm:ss}] {msg}\n");
             LogBox.ScrollToEnd();
         });
-
-        if (initialFiles != null)
-        {
-            foreach (string f in initialFiles.Where(File.Exists))
-                _files.Add(f);
-            _service.SetSharedFiles(_files);
-        }
 
         Loaded += (_, _) => StartServer();
     }
@@ -39,11 +61,12 @@ public partial class LanTransferView : UserControl, IDisposable
         if (_service.IsRunning) return;
         try
         {
-            _service.SetSharedFiles(_files);
+            _service.AllowWrite = AllowWriteCheck.IsChecked == true;
             string url = _service.Start();
             UrlText.Text = url;
+            TokenBadgeText.Text = $"🔐 本次安全访问令牌：{_service.AccessToken}";
             QrImage.Source = LanTransferService.GenerateQrBitmap(url);
-            ToggleServerBtn.Content = "⏹ 停止快传服务";
+            ToggleServerBtn.Content = "⏹ 停止跨屏互联";
         }
         catch (Exception ex)
         {
@@ -58,7 +81,8 @@ public partial class LanTransferView : UserControl, IDisposable
             _service.Stop();
             QrImage.Source = null;
             UrlText.Text = "服务已停止";
-            ToggleServerBtn.Content = "🚀 启动扫码快传";
+            TokenBadgeText.Text = string.Empty;
+            ToggleServerBtn.Content = "🚀 启动跨屏互联";
         }
         else
         {
@@ -66,36 +90,45 @@ public partial class LanTransferView : UserControl, IDisposable
         }
     }
 
-    private void OnAddFilesClick(object sender, RoutedEventArgs e)
+    private void OnPickRootDirClick(object sender, RoutedEventArgs e)
     {
-        var dlg = new Microsoft.Win32.OpenFileDialog { Title = "选择要传给手机的文件", Multiselect = true };
-        if (dlg.ShowDialog() != true) return;
-        foreach (string f in dlg.FileNames)
-            if (!_files.Contains(f)) _files.Add(f);
-        _service.SetSharedFiles(_files);
-    }
-
-    private void OnClearFilesClick(object sender, RoutedEventArgs e)
-    {
-        _files.Clear();
-        _service.SetSharedFiles(_files);
-    }
-
-    private void OnFilesDrop(object sender, System.Windows.DragEventArgs e)
-    {
-        if (e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop) &&
-            e.Data.GetData(System.Windows.DataFormats.FileDrop) is string[] paths)
+        using var dlg = new System.Windows.Forms.FolderBrowserDialog
         {
-            foreach (string p in paths.Where(File.Exists))
-                if (!_files.Contains(p)) _files.Add(p);
-            _service.SetSharedFiles(_files);
+            Description = "选择允许手机端访问的共享根目录",
+            UseDescriptionForTitle = true,
+            SelectedPath = _service.RootDirectory
+        };
+        if (dlg.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+        {
+            _service.SetRootDirectory(dlg.SelectedPath);
+            RootDirBox.Text = _service.RootDirectory;
+            LogBox.AppendText($"[{DateTime.Now:HH:mm:ss}] 已切换共享根目录：{_service.RootDirectory}\n");
         }
     }
 
-    private void OnOpenReceiveDirClick(object sender, RoutedEventArgs e)
+    private void OnWritePermChanged(object sender, RoutedEventArgs e)
     {
-        Directory.CreateDirectory(_receiveDir);
-        Process.Start("explorer.exe", _receiveDir);
+        if (!IsLoaded) return;
+        _service.AllowWrite = AllowWriteCheck.IsChecked == true;
+        LogBox.AppendText($"[{DateTime.Now:HH:mm:ss}] 权限已切换为：{(_service.AllowWrite ? "可读写" : "只读模式")}\n");
+    }
+
+    private void OnCopyUrlClick(object sender, RoutedEventArgs e)
+    {
+        if (!string.IsNullOrEmpty(_service.ActiveUrl))
+            System.Windows.Clipboard.SetText(_service.ActiveUrl);
+    }
+
+    private void OnOpenRootDirClick(object sender, RoutedEventArgs e)
+    {
+        if (Directory.Exists(_service.RootDirectory))
+            Process.Start("explorer.exe", _service.RootDirectory);
+    }
+
+    private void OnSetPcClipboardClick(object sender, RoutedEventArgs e)
+    {
+        if (!string.IsNullOrEmpty(QuickClipBox.Text))
+            System.Windows.Clipboard.SetText(QuickClipBox.Text);
     }
 
     public void Dispose() => _service.Dispose();
