@@ -10,6 +10,8 @@ namespace FlowZip.Services;
 public class UpdateCheckResult
 {
     public bool HasUpdate { get; set; }
+    public bool IsMandatory { get; set; }
+    public string MandatoryReason { get; set; } = string.Empty;
     public string SourceName { get; set; } = string.Empty;
     public string CurrentVersion { get; set; } = string.Empty;
     public string LatestVersion { get; set; } = string.Empty;
@@ -150,13 +152,20 @@ public static class UpdateService
         var m = Regex.Match(notes, @"https?://[a-zA-Z0-9.-]*lanzou[a-zA-Z0-9.-]*/[^\s)\]>]+", RegexOptions.IgnoreCase);
         if (m.Success) lanzou = m.Value;
 
-        bool hasUpdate = Version.TryParse(currentStr, out var curV) &&
-                         Version.TryParse(cleanLatest, out var latV) &&
-                         latV > curV;
+        bool hasUpdate = false;
+        bool isMandatory = false;
+        string mandatoryReason = string.Empty;
+
+        if (Version.TryParse(currentStr, out var curV) && Version.TryParse(cleanLatest, out var latV))
+        {
+            EvaluateUpdatePolicy(curV, latV, notes, out hasUpdate, out isMandatory, out mandatoryReason);
+        }
 
         return new UpdateCheckResult
         {
             HasUpdate = hasUpdate,
+            IsMandatory = isMandatory,
+            MandatoryReason = mandatoryReason,
             SourceName = sourceName,
             CurrentVersion = currentStr,
             LatestVersion = cleanLatest,
@@ -166,9 +175,55 @@ public static class UpdateService
             SetupFileName = setupName,
             LanzouUrl = lanzou,
             Message = hasUpdate
-                ? $"[{sourceName}] 发现新版本 v{cleanLatest}（当前 v{currentStr}）！"
+                ? (isMandatory
+                    ? $"[{sourceName}] 发现重要大版本 v{cleanLatest}（当前 v{currentStr}），需强制更新！"
+                    : $"[{sourceName}] 发现新版本 v{cleanLatest}（当前 v{currentStr}），可选择更新。")
                 : $"[{sourceName}] 当前 v{currentStr} 已是最新版本。"
         };
+    }
+
+    /// <summary>
+    /// DeskCabin-aligned update policy:
+    /// - Major version bump (e.g. 0.x.x -> 1.0.0), or [FORCE]/[强制更新] tag, or min_version > current => Mandatory update.
+    /// - Minor / Patch bump => Optional update.
+    /// </summary>
+    public static void EvaluateUpdatePolicy(
+        Version current,
+        Version latest,
+        string releaseNotes,
+        out bool hasUpdate,
+        out bool isMandatory,
+        out string reason)
+    {
+        hasUpdate = latest > current;
+        isMandatory = false;
+        reason = string.Empty;
+        if (!hasUpdate) return;
+
+        if (latest.Major > current.Major)
+        {
+            isMandatory = true;
+            reason = $"大版本跨越（v{current.Major}.x → v{latest.Major}.x），包含底层架构升级，必须更新后继续使用。";
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(releaseNotes))
+        {
+            if (releaseNotes.Contains("[FORCE]", StringComparison.OrdinalIgnoreCase) ||
+                releaseNotes.Contains("[强制更新]", StringComparison.OrdinalIgnoreCase))
+            {
+                isMandatory = true;
+                reason = "当前版本已被标记为必须更新的重要安全/修复版本。";
+                return;
+            }
+
+            var minMatch = Regex.Match(releaseNotes, @"min_version\s*[:=]\s*v?(\d+\.\d+\.\d+)", RegexOptions.IgnoreCase);
+            if (minMatch.Success && Version.TryParse(minMatch.Groups[1].Value, out var minVer) && current < minVer)
+            {
+                isMandatory = true;
+                reason = $"当前版本低于最低兼容要求（最低需要 v{minVer}），必须更新后继续使用。";
+            }
+        }
     }
 
     public static async Task<string> DownloadAndLaunchInstallerAsync(string downloadUrl, string fileName, IProgress<int>? progress = null)

@@ -30,6 +30,7 @@ public partial class MainWindow : Window
         ThemeService.ApplySkin(activeSkin);
         ApplyAuroraSkinToWindow(activeSkin);
         RefreshContextMenuButton();
+        Loaded += OnMainWindowLoaded;
 
         // Start with Bandizip-style Dashboard home tab
         OpenDashboardTab();
@@ -42,6 +43,32 @@ public partial class MainWindow : Window
             else if (Directory.Exists(arg))
                 OpenNewBrowserTab(arg, canClose: true);
         }
+    }
+
+    private async void OnMainWindowLoaded(object sender, RoutedEventArgs e)
+    {
+        if (!SettingsService.Current.AutoCheckUpdates) return;
+        await Task.Delay(1200);
+        try
+        {
+            var result = await UpdateService.CheckForUpdateAsync();
+            if (!result.HasUpdate) return;
+
+            // Optional updates honor IgnoredUpdateVersion; Mandatory major updates NEVER skip
+            if (!result.IsMandatory &&
+                string.Equals(SettingsService.Current.IgnoredUpdateVersion, result.LatestVersion, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            var prompt = new UpdatePromptWindow(result) { Owner = this };
+            prompt.ShowDialog();
+            if (prompt.ShouldExitApplication)
+            {
+                System.Windows.Application.Current.Shutdown();
+            }
+        }
+        catch { }
     }
 
     private void ApplyAuroraSkinToWindow(HolidaySkin skin)

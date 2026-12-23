@@ -21,6 +21,7 @@ public class AppSettings
 
     // Auto-update preference
     public bool AutoCheckUpdates { get; set; } = true;
+    public string IgnoredUpdateVersion { get; set; } = string.Empty;
 
     // Holiday Liquid Glass Skin
     public bool AutoHolidaySkin { get; set; } = true;

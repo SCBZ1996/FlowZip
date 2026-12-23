@@ -30,7 +30,6 @@ public partial class ImageViewerView : UserControl, IDisposable
     private bool _rightToLeft;
     private bool _isFullscreen;
     private bool _checkerEnabled = true;
-    private WindowState _prevWinState;
 
     private double _zoom = 1.0;
     private double _flipX = 1.0;

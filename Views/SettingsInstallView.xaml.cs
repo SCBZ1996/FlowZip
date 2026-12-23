@@ -72,11 +72,10 @@ public partial class SettingsInstallView : UserControl
         UpdateStatusText.Text = _lastUpdateResult.Message;
         if (_lastUpdateResult.HasUpdate)
         {
-            if (!string.IsNullOrWhiteSpace(_lastUpdateResult.ReleaseNotes))
-                UpdateStatusText.Text += $"\n更新说明：{_lastUpdateResult.ReleaseNotes}";
-            DownloadUpdateBtn.Visibility = Visibility.Visible;
-            if (!string.IsNullOrEmpty(_lastUpdateResult.LanzouUrl))
-                LanzouUpdateBtn.Visibility = Visibility.Visible;
+            var prompt = new UpdatePromptWindow(_lastUpdateResult) { Owner = Window.GetWindow(this) };
+            prompt.ShowDialog();
+            if (prompt.ShouldExitApplication)
+                System.Windows.Application.Current.Shutdown();
         }
         CheckUpdateBtn.IsEnabled = true;
     }
