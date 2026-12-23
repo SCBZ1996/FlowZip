@@ -192,14 +192,22 @@ public static class InstallerService
 
     public static void OpenWindowsDefaultAppsSettings()
     {
-        try
+        if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 10240))
         {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:defaultapps?registeredAppUser=FlowZip") { UseShellExecute = true });
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:defaultapps?registeredAppUser=FlowZip") { UseShellExecute = true });
+                return;
+            }
+            catch
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:defaultapps") { UseShellExecute = true });
+                return;
+            }
         }
-        catch
-        {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:defaultapps") { UseShellExecute = true });
-        }
+
+        // Windows 7 / Windows 8 / 8.1 classic Control Panel Default Programs
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("control.exe", "/name Microsoft.DefaultPrograms") { UseShellExecute = true });
     }
 
     private static void CreateShortcut(string shortcutPath, string targetExe, string workingDir, string description)

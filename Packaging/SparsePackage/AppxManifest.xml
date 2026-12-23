@@ -45,14 +45,16 @@
         AppListEntry="none" />
 
       <Extensions>
-        <!-- Windows 11 Top-Level Modern Context Menu Registration -->
+        <!-- Windows 11 Top-Level Modern Context Menu Registration: 1-click Direct Action + Adjacent More Submenu -->
         <desktop4:Extension Category="windows.fileExplorerContextMenus">
           <desktop4:FileExplorerContextMenus>
             <desktop5:ItemType Type="*">
-              <desktop5:Verb Id="FlowZipMenu" Clsid="7F4A2B1C-8D3E-4F5A-9B6C-1E2D3C4B5A6F" />
+              <desktop5:Verb Id="FlowZip01Quick" Clsid="7F4A2B1C-8D3E-4F5A-9B6C-1E2D3C4B5A70" />
+              <desktop5:Verb Id="FlowZip02More" Clsid="7F4A2B1C-8D3E-4F5A-9B6C-1E2D3C4B5A6F" />
             </desktop5:ItemType>
             <desktop5:ItemType Type="Directory">
-              <desktop5:Verb Id="FlowZipDirMenu" Clsid="7F4A2B1C-8D3E-4F5A-9B6C-1E2D3C4B5A6F" />
+              <desktop5:Verb Id="FlowZipDir01Quick" Clsid="7F4A2B1C-8D3E-4F5A-9B6C-1E2D3C4B5A70" />
+              <desktop5:Verb Id="FlowZipDir02More" Clsid="7F4A2B1C-8D3E-4F5A-9B6C-1E2D3C4B5A6F" />
             </desktop5:ItemType>
           </desktop4:FileExplorerContextMenus>
         </desktop4:Extension>
@@ -61,6 +63,9 @@
         <com:Extension Category="windows.comServer">
           <com:ComServer>
             <com:SurrogateServer DisplayName="FlowZip Context Menu">
+              <com:Class Id="7F4A2B1C-8D3E-4F5A-9B6C-1E2D3C4B5A70"
+                         Path="FlowZip.ShellExtension.dll"
+                         ThreadingModel="STA" />
               <com:Class Id="7F4A2B1C-8D3E-4F5A-9B6C-1E2D3C4B5A6F"
                          Path="FlowZip.ShellExtension.dll"
                          ThreadingModel="STA" />

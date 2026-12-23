@@ -1,4 +1,5 @@
 using System.IO;
+using System.Net;
 using System.Windows;
 using FlowZip.Services;
 using FlowZip.Views;
@@ -9,6 +10,8 @@ public partial class App : System.Windows.Application
 {
     protected override void OnStartup(StartupEventArgs e)
     {
+        // Ensure TLS 1.2 is enabled on Windows 7 SP1 / 8.1 for Gitee / GitCode / GitHub update checks
+        try { ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12; } catch { }
         base.OnStartup(e);
 
         if (e.Args.Length >= 1 && string.Equals(e.Args[0], "--uninstall", StringComparison.OrdinalIgnoreCase))

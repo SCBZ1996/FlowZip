@@ -38,10 +38,16 @@ public partial class SetupWindow : Window
         try
         {
             IntPtr hwnd = new WindowInteropHelper(this).Handle;
-            int roundPref = 2; // DWMWCP_ROUND
-            DwmSetWindowAttribute(hwnd, 33, ref roundPref, sizeof(int));
-            int darkMode = 1;
-            DwmSetWindowAttribute(hwnd, 20, ref darkMode, sizeof(int));
+            if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
+            {
+                int roundPref = 2; // DWMWCP_ROUND
+                DwmSetWindowAttribute(hwnd, 33, ref roundPref, sizeof(int));
+            }
+            if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 19041))
+            {
+                int darkMode = 1;
+                DwmSetWindowAttribute(hwnd, 20, ref darkMode, sizeof(int));
+            }
         }
         catch { }
     }

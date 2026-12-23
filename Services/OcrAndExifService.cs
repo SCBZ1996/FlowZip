@@ -1,5 +1,6 @@
 using System.Drawing;
 using System.IO;
+using System.Runtime.Versioning;
 using System.Text;
 using FlowZip.Models;
 using Windows.Graphics.Imaging;
@@ -11,6 +12,15 @@ namespace FlowZip.Services;
 public static class OcrAndExifService
 {
     public static async Task<string> RecognizeTextOfflineAsync(string imagePath)
+    {
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 19041))
+            throw new PlatformNotSupportedException("系统原生离线 OCR 需要 Windows 10 (2004+) 或 Windows 11；Windows 7/8 下看图、编辑与 EXIF 功能均不受影响。");
+
+        return await RecognizeTextWin10Async(imagePath);
+    }
+
+    [SupportedOSPlatform("windows10.0.19041.0")]
+    private static async Task<string> RecognizeTextWin10Async(string imagePath)
     {
         var engine = OcrEngine.TryCreateFromUserProfileLanguages()
             ?? OcrEngine.TryCreateFromLanguage(new Windows.Globalization.Language("zh-Hans-CN"))
