@@ -25,6 +25,10 @@ public partial class MainWindow : Window
         SourceInitialized += (_, _) => ApplyWin11RoundedCorners();
         TabsItemsControl.ItemsSource = _tabs;
         StateChanged += OnWindowStateChanged;
+        ThemeService.SkinChanged += ApplyAuroraSkinToWindow;
+        var activeSkin = ThemeService.ResolveActiveSkin();
+        ThemeService.ApplySkin(activeSkin);
+        ApplyAuroraSkinToWindow(activeSkin);
         RefreshContextMenuButton();
 
         // Start with Bandizip-style Dashboard home tab
@@ -38,6 +42,24 @@ public partial class MainWindow : Window
             else if (Directory.Exists(arg))
                 OpenNewBrowserTab(arg, canClose: true);
         }
+    }
+
+    private void ApplyAuroraSkinToWindow(HolidaySkin skin)
+    {
+        try
+        {
+            static System.Windows.Media.Color ParseHex(string hex) =>
+                (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex);
+
+            BgStop1.Color = ParseHex(skin.BgStart);
+            BgStop2.Color = ParseHex(skin.BgMid);
+            BgStop3.Color = ParseHex(skin.BgEnd);
+            GlowStop1.Color = ParseHex(skin.Glow1);
+            GlowStop2.Color = ParseHex(skin.Glow2);
+            GlowStop3.Color = ParseHex(skin.Glow3);
+            HolidayBadgeText.Text = skin.BadgeText;
+        }
+        catch { }
     }
 
     private void ApplyWin11RoundedCorners()

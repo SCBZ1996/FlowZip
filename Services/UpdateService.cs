@@ -3,111 +3,170 @@ using System.IO;
 using System.Net.Http;
 using System.Reflection;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace FlowZip.Services;
 
 public class UpdateCheckResult
 {
     public bool HasUpdate { get; set; }
+    public string SourceName { get; set; } = string.Empty;
     public string CurrentVersion { get; set; } = string.Empty;
     public string LatestVersion { get; set; } = string.Empty;
     public string ReleaseNotes { get; set; } = string.Empty;
     public string ReleasePageUrl { get; set; } = string.Empty;
     public string? SetupDownloadUrl { get; set; }
     public string? SetupFileName { get; set; }
+    public string? LanzouUrl { get; set; }
     public string Message { get; set; } = string.Empty;
 }
 
 /// <summary>
-/// GitHub Releases auto-update checker & downloader modeled after DeskCabin's update strategy.
-/// Target repository: https://github.com/SCBZ1996/FlowZip
+/// Multi-source concurrent update engine modeled after DeskCabin (ReleaseUpdateSource.cs):
+/// Races Gitee + GitCode (AtomGit) + GitHub concurrently with an 800ms grace period to pick the highest version,
+/// and extracts Lanzou cloud links from release notes for fast domestic downloads.
 /// </summary>
 public static class UpdateService
 {
-    public const string RepoOwner = "SCBZ1996";
-    public const string RepoName = "FlowZip";
-    public static string RepoUrl => $"https://github.com/{RepoOwner}/{RepoName}";
-    public static string ReleasesApiUrl => $"https://api.github.com/repos/{RepoOwner}/{RepoName}/releases/latest";
+    public const string GitHubRepoUrl = "https://github.com/SCBZ1996/FlowZip";
+    public const string GiteeRepoUrl = "https://gitee.com/zhuocang/flowzip-releases";
+    public const string GitCodeRepoUrl = "https://gitcode.com/zhuocang/flowzip-releases";
+
+    private static readonly (string Name, string ApiUrl, string FallbackPage)[] Sources =
+    {
+        ("Gitee 国内源",   "https://gitee.com/api/v5/repos/zhuocang/flowzip-releases/releases/latest",  $"{GiteeRepoUrl}/releases"),
+        ("GitCode 国内源", "https://api.gitcode.com/api/v5/repos/zhuocang/flowzip-releases/releases/latest", $"{GitCodeRepoUrl}/releases"),
+        ("GitHub 官方源",  "https://api.github.com/repos/SCBZ1996/FlowZip/releases/latest",             $"{GitHubRepoUrl}/releases")
+    };
 
     private static readonly HttpClient Http = CreateClient();
 
     private static HttpClient CreateClient()
     {
-        var c = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
-        c.DefaultRequestHeaders.UserAgent.ParseAdd("FlowZip-Updater/0.2.0");
-        c.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+        var c = new HttpClient { Timeout = TimeSpan.FromSeconds(12) };
+        c.DefaultRequestHeaders.UserAgent.ParseAdd("FlowZip-Updater/0.0.1");
+        c.DefaultRequestHeaders.Accept.ParseAdd("application/json");
         return c;
     }
 
     public static string GetCurrentVersionString()
     {
         var ver = Assembly.GetExecutingAssembly().GetName().Version;
-        return ver == null ? "0.2.0" : $"{ver.Major}.{ver.Minor}.{ver.Build}";
+        return ver == null ? "0.0.1" : $"{ver.Major}.{ver.Minor}.{ver.Build}";
     }
 
     public static async Task<UpdateCheckResult> CheckForUpdateAsync()
     {
         string currentStr = GetCurrentVersionString();
-        var result = new UpdateCheckResult
+        var pending = Sources.Select(s => QuerySourceAsync(s.Name, s.ApiUrl, s.FallbackPage, currentStr)).ToList();
+
+        UpdateCheckResult? best = null;
+        Version bestVer = new(0, 0, 0);
+        DateTime? graceDeadline = null;
+
+        while (pending.Count > 0)
         {
-            CurrentVersion = currentStr,
-            ReleasePageUrl = $"{RepoUrl}/releases"
-        };
-
-        try
-        {
-            using var resp = await Http.GetAsync(ReleasesApiUrl);
-            if (resp.StatusCode == System.Net.HttpStatusCode.NotFound)
+            Task finished;
+            if (graceDeadline.HasValue)
             {
-                result.LatestVersion = currentStr;
-                result.Message = $"当前版本 v{currentStr} 已是最新（仓库暂未发布新 Release）。";
-                return result;
-            }
-            resp.EnsureSuccessStatusCode();
-
-            string json = await resp.Content.ReadAsStringAsync();
-            using var doc = JsonDocument.Parse(json);
-            var root = doc.RootElement;
-
-            string tag = root.TryGetProperty("tag_name", out var t) ? (t.GetString() ?? "") : "";
-            string cleanLatest = tag.TrimStart('v', 'V');
-            result.LatestVersion = string.IsNullOrEmpty(cleanLatest) ? currentStr : cleanLatest;
-            result.ReleaseNotes = root.TryGetProperty("body", out var b) ? (b.GetString() ?? "") : "";
-            result.ReleasePageUrl = root.TryGetProperty("html_url", out var u) ? (u.GetString() ?? result.ReleasePageUrl) : result.ReleasePageUrl;
-
-            if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
-            {
-                foreach (var asset in assets.EnumerateArray())
-                {
-                    string name = asset.TryGetProperty("name", out var n) ? (n.GetString() ?? "") : "";
-                    if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && name.Contains("Setup", StringComparison.OrdinalIgnoreCase))
-                    {
-                        result.SetupFileName = name;
-                        result.SetupDownloadUrl = asset.TryGetProperty("browser_download_url", out var d) ? d.GetString() : null;
-                        break;
-                    }
-                }
-            }
-
-            if (Version.TryParse(currentStr, out var curVer) &&
-                Version.TryParse(cleanLatest, out var latestVer) &&
-                latestVer > curVer)
-            {
-                result.HasUpdate = true;
-                result.Message = $"发现新版本 v{result.LatestVersion}（当前 v{currentStr}）！";
+                var remain = graceDeadline.Value - DateTime.UtcNow;
+                if (remain <= TimeSpan.Zero) break;
+                var delay = Task.Delay(remain);
+                finished = await Task.WhenAny(pending.Cast<Task>().Append(delay));
+                if (finished == delay) break;
             }
             else
             {
-                result.HasUpdate = false;
-                result.Message = $"当前 v{currentStr} 已是最新版本。";
+                finished = await Task.WhenAny(pending);
+            }
+
+            if (finished is Task<UpdateCheckResult?> doneTask)
+            {
+                pending.Remove(doneTask);
+                try
+                {
+                    var candidate = await doneTask;
+                    if (candidate != null && Version.TryParse(candidate.LatestVersion, out var v))
+                    {
+                        if (best == null || v > bestVer)
+                        {
+                            best = candidate;
+                            bestVer = v;
+                        }
+                        graceDeadline ??= DateTime.UtcNow.AddMilliseconds(800);
+                    }
+                }
+                catch { }
             }
         }
-        catch (Exception ex)
+
+        if (best != null) return best;
+
+        return new UpdateCheckResult
         {
-            result.Message = $"检查更新失败：{ex.Message}";
+            CurrentVersion = currentStr,
+            LatestVersion = currentStr,
+            ReleasePageUrl = $"{GitHubRepoUrl}/releases",
+            Message = $"当前版本 v{currentStr} 已是最新（或各发布源暂未推送新 Release）。"
+        };
+    }
+
+    private static async Task<UpdateCheckResult?> QuerySourceAsync(string sourceName, string apiUrl, string fallbackPage, string currentStr)
+    {
+        using var resp = await Http.GetAsync(apiUrl);
+        if (!resp.IsSuccessStatusCode) return null;
+
+        string json = await resp.Content.ReadAsStringAsync();
+        using var doc = JsonDocument.Parse(json);
+        var root = doc.RootElement;
+
+        string tag = root.TryGetProperty("tag_name", out var t) ? (t.GetString() ?? "") : "";
+        string cleanLatest = tag.TrimStart('v', 'V');
+        if (string.IsNullOrWhiteSpace(cleanLatest)) return null;
+
+        string notes = root.TryGetProperty("body", out var b) ? (b.GetString() ?? "") : "";
+        string pageUrl = root.TryGetProperty("html_url", out var u) ? (u.GetString() ?? fallbackPage) : fallbackPage;
+
+        string? setupUrl = null;
+        string? setupName = null;
+        if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var asset in assets.EnumerateArray())
+            {
+                string name = asset.TryGetProperty("name", out var n) ? (n.GetString() ?? "") : "";
+                if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && name.Contains("Setup", StringComparison.OrdinalIgnoreCase))
+                {
+                    setupName = name;
+                    setupUrl = asset.TryGetProperty("browser_download_url", out var d) ? d.GetString() : null;
+                    break;
+                }
+            }
         }
 
-        return result;
+        // Extract Lanzou cloud link from release body if present
+        string? lanzou = null;
+        var m = Regex.Match(notes, @"https?://[a-zA-Z0-9.-]*lanzou[a-zA-Z0-9.-]*/[^\s)\]>]+", RegexOptions.IgnoreCase);
+        if (m.Success) lanzou = m.Value;
+
+        bool hasUpdate = Version.TryParse(currentStr, out var curV) &&
+                         Version.TryParse(cleanLatest, out var latV) &&
+                         latV > curV;
+
+        return new UpdateCheckResult
+        {
+            HasUpdate = hasUpdate,
+            SourceName = sourceName,
+            CurrentVersion = currentStr,
+            LatestVersion = cleanLatest,
+            ReleaseNotes = notes,
+            ReleasePageUrl = pageUrl,
+            SetupDownloadUrl = setupUrl,
+            SetupFileName = setupName,
+            LanzouUrl = lanzou,
+            Message = hasUpdate
+                ? $"[{sourceName}] 发现新版本 v{cleanLatest}（当前 v{currentStr}）！"
+                : $"[{sourceName}] 当前 v{currentStr} 已是最新版本。"
+        };
     }
 
     public static async Task<string> DownloadAndLaunchInstallerAsync(string downloadUrl, string fileName, IProgress<int>? progress = null)

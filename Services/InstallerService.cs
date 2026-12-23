@@ -71,7 +71,7 @@ public static class InstallerService
         using (var key = Registry.CurrentUser.CreateSubKey(UninstallKeyPath))
         {
             key.SetValue("DisplayName", "顺压 FlowZip");
-            key.SetValue("DisplayVersion", "0.2.0");
+            key.SetValue("DisplayVersion", "0.0.1");
             key.SetValue("Publisher", "FlowZip Open Source");
             key.SetValue("DisplayIcon", installedExe);
             key.SetValue("InstallLocation", targetDir);

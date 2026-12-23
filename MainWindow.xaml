@@ -23,42 +23,42 @@
 
     <Border BorderBrush="{StaticResource GlassBorderBrush}" BorderThickness="1">
         <Grid>
-            <!-- Apple Liquid Glass Ambient Aurora Backdrop -->
+            <!-- Apple Liquid Glass Ambient Aurora Backdrop (Dynamic Holiday Skins) -->
             <Grid IsHitTestVisible="False">
                 <Grid.Background>
                     <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                        <GradientStop Color="#090D18" Offset="0.0"/>
-                        <GradientStop Color="#0D1426" Offset="0.5"/>
-                        <GradientStop Color="#09111E" Offset="1.0"/>
+                        <GradientStop x:Name="BgStop1" Color="#090D18" Offset="0.0"/>
+                        <GradientStop x:Name="BgStop2" Color="#0D1426" Offset="0.5"/>
+                        <GradientStop x:Name="BgStop3" Color="#09111E" Offset="1.0"/>
                     </LinearGradientBrush>
                 </Grid.Background>
 
-                <!-- Top-left Sapphire Aurora Glow -->
-                <Ellipse Width="640" Height="640" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-180,-220,0,0" Opacity="0.34">
+                <!-- Top-left Aurora Glow -->
+                <Ellipse Width="660" Height="660" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-180,-220,0,0" Opacity="0.36">
                     <Ellipse.Fill>
                         <RadialGradientBrush>
-                            <GradientStop Color="#2563EB" Offset="0.0"/>
-                            <GradientStop Color="#002563EB" Offset="1.0"/>
+                            <GradientStop x:Name="GlowStop1" Color="#2563EB" Offset="0.0"/>
+                            <GradientStop Color="#00000000" Offset="1.0"/>
                         </RadialGradientBrush>
                     </Ellipse.Fill>
                 </Ellipse>
 
-                <!-- Top-right Cyan Liquid Glow -->
-                <Ellipse Width="560" Height="560" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-190,-140,0" Opacity="0.26">
+                <!-- Top-right Liquid Glow -->
+                <Ellipse Width="580" Height="580" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-190,-140,0" Opacity="0.28">
                     <Ellipse.Fill>
                         <RadialGradientBrush>
-                            <GradientStop Color="#0EA5E9" Offset="0.0"/>
-                            <GradientStop Color="#000EA5E9" Offset="1.0"/>
+                            <GradientStop x:Name="GlowStop2" Color="#0EA5E9" Offset="0.0"/>
+                            <GradientStop Color="#00000000" Offset="1.0"/>
                         </RadialGradientBrush>
                     </Ellipse.Fill>
                 </Ellipse>
 
-                <!-- Bottom-center Indigo Subtle Glow -->
-                <Ellipse Width="700" Height="420" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,-210" Opacity="0.20">
+                <!-- Bottom-center Ambient Glow -->
+                <Ellipse Width="720" Height="440" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,-210" Opacity="0.22">
                     <Ellipse.Fill>
                         <RadialGradientBrush>
-                            <GradientStop Color="#6366F1" Offset="0.0"/>
-                            <GradientStop Color="#006366F1" Offset="1.0"/>
+                            <GradientStop x:Name="GlowStop3" Color="#6366F1" Offset="0.0"/>
+                            <GradientStop Color="#00000000" Offset="1.0"/>
                         </RadialGradientBrush>
                     </Ellipse.Fill>
                 </Ellipse>
@@ -85,6 +85,9 @@
                             <Image Source="pack://application:,,,/Assets/FlowZip_512.png" Width="24" Height="24" Margin="0,0,8,0" RenderOptions.BitmapScalingMode="HighQuality"/>
                             <TextBlock Text="顺压" Foreground="{StaticResource TextPrimaryBrush}" FontWeight="Bold" FontSize="14" VerticalAlignment="Center"/>
                             <TextBlock Text="FlowZip" Foreground="{StaticResource AccentCyanBrush}" FontSize="11.5" Margin="5,1,0,0" VerticalAlignment="Center"/>
+                            <Border x:Name="HolidayBadgeBorder" Background="#28FFFFFF" CornerRadius="8" Padding="6,2" Margin="8,0,0,0" VerticalAlignment="Center">
+                                <TextBlock x:Name="HolidayBadgeText" Text="Liquid Glass" Foreground="{StaticResource TextPrimaryBrush}" FontSize="10.5"/>
+                            </Border>
                         </StackPanel>
 
                         <!-- Floating Glass Pill Tab Strip -->

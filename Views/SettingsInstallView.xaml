@@ -6,17 +6,32 @@
         <StackPanel MaxWidth="920" Margin="28,20,28,28">
             <TextBlock Text="⚙️ 设置 · 右键菜单管理 · 软件更新 · 一键安装" Foreground="{StaticResource TextPrimaryBrush}" FontSize="19" FontWeight="Bold" Margin="0,0,0,16"/>
 
-            <!-- 1. Auto-Update Card (GitHub Releases: SCBZ1996/FlowZip) -->
+            <!-- 0. Holiday Liquid Glass Skin Selector -->
+            <Border Background="{StaticResource GlassSurfaceBrush}" BorderBrush="{StaticResource GlassBorderBrush}" BorderThickness="1" CornerRadius="16" Padding="20,16" Margin="0,0,0,16">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,10">
+                        <StackPanel DockPanel.Dock="Left">
+                            <TextBlock Text="🎨 节日液态玻璃皮肤（覆盖主流国家与国际节日）" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock Text="包含中国春节、中秋、圣诞、元旦、日本樱花季、万圣节、情人节、感恩节、圣帕特里克等 10 套极光皮肤" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,3,0,0"/>
+                        </StackPanel>
+                        <ComboBox x:Name="SkinComboBox" DockPanel.Dock="Right" Width="210" Height="32" DisplayMemberPath="DisplayName" SelectionChanged="OnSkinSelectionChanged" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <CheckBox x:Name="AutoHolidaySkinCheck" Content="自动按当前日期切换对应节日皮肤（例如圣诞周、春节、樱花季自动换装）" Checked="OnAutoHolidaySkinChanged" Unchecked="OnAutoHolidaySkinChanged"/>
+                </StackPanel>
+            </Border>
+
+            <!-- 1. Auto-Update Card (GitHub + Gitee + GitCode + Lanzou) -->
             <Border Background="{StaticResource GlassSurfaceBrush}" BorderBrush="{StaticResource GlassBorderBrush}" BorderThickness="1" CornerRadius="16" Padding="20,16" Margin="0,0,0,16">
                 <StackPanel>
                     <DockPanel Margin="0,0,0,8">
                         <StackPanel DockPanel.Dock="Left">
-                            <TextBlock Text="🔄 软件更新检测（GitHub Releases）" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock Text="🔄 软件更新检测（Gitee / GitCode 国内镜像 + GitHub 三源并发）" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15" FontWeight="SemiBold"/>
                             <TextBlock x:Name="VersionInfoText" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,3,0,0"/>
                         </StackPanel>
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button x:Name="CheckUpdateBtn" Style="{StaticResource AccentButton}" Content="🔍 立即检查更新" Click="OnCheckUpdateClick" Margin="0,0,8,0"/>
-                            <Button x:Name="DownloadUpdateBtn" Style="{StaticResource ModernButton}" Content="⬇ 下载并安装新版" Visibility="Collapsed" Click="OnDownloadUpdateClick"/>
+                            <Button x:Name="DownloadUpdateBtn" Style="{StaticResource ModernButton}" Content="⬇ 直接下载新版" Visibility="Collapsed" Click="OnDownloadUpdateClick" Margin="0,0,6,0"/>
+                            <Button x:Name="LanzouUpdateBtn" Style="{StaticResource ModernButton}" Content="☁️ 蓝奏云下载" Visibility="Collapsed" Click="OnOpenLanzouClick"/>
                         </StackPanel>
                     </DockPanel>
 

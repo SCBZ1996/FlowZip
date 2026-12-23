@@ -16,8 +16,12 @@ public partial class SettingsInstallView : UserControl
         _onContextMenuChanged = onContextMenuChanged;
 
         var s = SettingsService.Current;
-        VersionInfoText.Text = $"当前版本：v{UpdateService.GetCurrentVersionString()}  ·  更新仓库：{UpdateService.RepoUrl}";
+        VersionInfoText.Text = $"当前版本：v{UpdateService.GetCurrentVersionString()}  ·  三源并发：Gitee / GitCode / GitHub";
         AutoCheckUpdateBox.IsChecked = s.AutoCheckUpdates;
+
+        SkinComboBox.ItemsSource = ThemeService.Skins;
+        SkinComboBox.SelectedItem = ThemeService.GetById(s.SelectedSkinId);
+        AutoHolidaySkinCheck.IsChecked = s.AutoHolidaySkin;
 
         CtxMasterCheck.IsChecked = s.ContextMenuEnabled;
         CtxArchiveCheck.IsChecked = s.ContextMenuArchives;
@@ -38,12 +42,31 @@ public partial class SettingsInstallView : UserControl
         PasswordListBox.ItemsSource = SettingsService.Current.SavedPasswords.ToList();
     }
 
+    private void OnSkinSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || SkinComboBox.SelectedItem is not HolidaySkin skin) return;
+        SettingsService.Current.SelectedSkinId = skin.Id;
+        SettingsService.Current.AutoHolidaySkin = false;
+        AutoHolidaySkinCheck.IsChecked = false;
+        SettingsService.Save();
+        ThemeService.ApplySkin(skin);
+    }
+
+    private void OnAutoHolidaySkinChanged(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        SettingsService.Current.AutoHolidaySkin = AutoHolidaySkinCheck.IsChecked == true;
+        SettingsService.Save();
+        ThemeService.ApplySkin(ThemeService.ResolveActiveSkin());
+    }
+
     // ==================== Update Checker ====================
     private async void OnCheckUpdateClick(object sender, RoutedEventArgs e)
     {
         CheckUpdateBtn.IsEnabled = false;
         DownloadUpdateBtn.Visibility = Visibility.Collapsed;
-        UpdateStatusText.Text = "正在连接 GitHub Releases 检查更新...";
+        LanzouUpdateBtn.Visibility = Visibility.Collapsed;
+        UpdateStatusText.Text = "正在并发检测 Gitee / GitCode / GitHub 最新版本...";
 
         _lastUpdateResult = await UpdateService.CheckForUpdateAsync();
         UpdateStatusText.Text = _lastUpdateResult.Message;
@@ -52,8 +75,16 @@ public partial class SettingsInstallView : UserControl
             if (!string.IsNullOrWhiteSpace(_lastUpdateResult.ReleaseNotes))
                 UpdateStatusText.Text += $"\n更新说明：{_lastUpdateResult.ReleaseNotes}";
             DownloadUpdateBtn.Visibility = Visibility.Visible;
+            if (!string.IsNullOrEmpty(_lastUpdateResult.LanzouUrl))
+                LanzouUpdateBtn.Visibility = Visibility.Visible;
         }
         CheckUpdateBtn.IsEnabled = true;
+    }
+
+    private void OnOpenLanzouClick(object sender, RoutedEventArgs e)
+    {
+        if (!string.IsNullOrEmpty(_lastUpdateResult?.LanzouUrl))
+            Process.Start(new ProcessStartInfo(_lastUpdateResult.LanzouUrl) { UseShellExecute = true });
     }
 
     private async void OnDownloadUpdateClick(object sender, RoutedEventArgs e)

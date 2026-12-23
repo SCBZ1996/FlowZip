@@ -21,6 +21,10 @@ public class AppSettings
 
     // Auto-update preference
     public bool AutoCheckUpdates { get; set; } = true;
+
+    // Holiday Liquid Glass Skin
+    public bool AutoHolidaySkin { get; set; } = true;
+    public string SelectedSkinId { get; set; } = "default";
 }
 
 public static class SettingsService

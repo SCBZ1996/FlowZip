@@ -9,7 +9,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <AssemblyName>FlowZipSetup</AssemblyName>
     <RootNamespace>FlowZipSetup</RootNamespace>
-    <Version>0.3.0</Version>
+    <Version>0.0.1</Version>
     <Product>顺压 FlowZip 安装程序</Product>
     <ApplicationIcon>..\Assets\FlowZip.ico</ApplicationIcon>
   </PropertyGroup>

@@ -12,7 +12,7 @@
   <Identity
     Name="FlowZip.ShellExtension"
     Publisher="CN=FlowZipDev"
-    Version="0.1.0.0"
+    Version="0.0.1.0"
     ProcessorArchitecture="x64" />
 
   <Properties>
