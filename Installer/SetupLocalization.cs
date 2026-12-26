@@ -31,7 +31,10 @@ public record SetupLanguagePack(
     string StatusDone,
     string StatusFailed,
     string PickFolderTitle
-);
+)
+{
+    public override string ToString() => DisplayName;
+}
 
 public static class SetupLocalization
 {

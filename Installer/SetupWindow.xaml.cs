@@ -16,6 +16,10 @@ public partial class SetupWindow : Window
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
 
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    private static extern bool MoveFileEx(string lpExistingFileName, string? lpNewFileName, int dwFlags);
+    private const int MOVEFILE_DELAY_UNTIL_REBOOT = 0x4;
+
     private string _installedExePath = string.Empty;
     private SetupLanguagePack _lang = SetupLocalization.DetectSystemLanguage();
 
@@ -181,6 +185,12 @@ public partial class SetupWindow : Window
 
         Directory.CreateDirectory(targetDir);
 
+        // Best-effort cleanup of leftover .flowzip_old files from previous hot-upgrades
+        foreach (string stale in Directory.EnumerateFiles(targetDir, "*.flowzip_old", SearchOption.AllDirectories))
+        {
+            try { File.Delete(stale); } catch { }
+        }
+
         progress.Report((15, lang.StatusExtracting));
         using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("FlowZipSetup.Payload.app.zip")
             ?? throw new InvalidOperationException("Missing embedded app.zip payload.");
@@ -199,7 +209,7 @@ public partial class SetupWindow : Window
             else
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
-                entry.ExtractToFile(destPath, overwrite: true);
+                SafeExtractEntry(entry, destPath);
             }
             idx++;
             int pct = 15 + (idx * 65 / total);
@@ -254,6 +264,29 @@ public partial class SetupWindow : Window
             key.SetValue("UninstallString", $"\"{exePath}\" --uninstall");
             key.SetValue("NoModify", 1, RegistryValueKind.DWord);
             key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
+        }
+    }
+
+    private static void SafeExtractEntry(ZipArchiveEntry entry, string destPath)
+    {
+        try
+        {
+            entry.ExtractToFile(destPath, overwrite: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Windows allows renaming an in-use DLL (e.g. FlowZip.ShellExtension.dll loaded by explorer.exe)
+            if (File.Exists(destPath))
+            {
+                string backupPath = $"{destPath}.{DateTime.UtcNow.Ticks}.flowzip_old";
+                File.Move(destPath, backupPath);
+                try { MoveFileEx(backupPath, null, MOVEFILE_DELAY_UNTIL_REBOOT); } catch { }
+                entry.ExtractToFile(destPath, overwrite: true);
+            }
+            else
+            {
+                throw;
+            }
         }
     }
 

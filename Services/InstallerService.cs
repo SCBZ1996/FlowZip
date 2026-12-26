@@ -40,10 +40,28 @@ public static class InstallerService
 
         if (!string.Equals(sourceDir, targetDir, StringComparison.OrdinalIgnoreCase))
         {
+            foreach (string stale in Directory.EnumerateFiles(targetDir, "*.flowzip_old"))
+            {
+                try { File.Delete(stale); } catch { }
+            }
+
             foreach (string file in Directory.EnumerateFiles(sourceDir))
             {
                 string dest = Path.Combine(targetDir, Path.GetFileName(file));
-                File.Copy(file, dest, true);
+                try
+                {
+                    File.Copy(file, dest, true);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    if (File.Exists(dest))
+                    {
+                        string backup = $"{dest}.{DateTime.UtcNow.Ticks}.flowzip_old";
+                        File.Move(dest, backup);
+                        File.Copy(file, dest, true);
+                    }
+                    else throw;
+                }
             }
         }
 
