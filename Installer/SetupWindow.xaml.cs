@@ -22,6 +22,7 @@ public partial class SetupWindow : Window
 
     private string _installedExePath = string.Empty;
     private SetupLanguagePack _lang = SetupLocalization.DetectSystemLanguage();
+    private bool _userPickedLanguage;
 
     public SetupWindow()
     {
@@ -60,6 +61,7 @@ public partial class SetupWindow : Window
     {
         if (LangComboBox.SelectedItem is SetupLanguagePack pack)
         {
+            if (IsLoaded) _userPickedLanguage = true;
             _lang = pack;
             ApplyLanguage(pack);
         }
@@ -176,9 +178,10 @@ public partial class SetupWindow : Window
             StatusText.Text = p.Msg;
         });
 
+        string langToSave = _userPickedLanguage ? lang.Code : "auto";
         try
         {
-            await Task.Run(() => RunInstall(targetDir, createDesktop, createStart, regContext, regAssoc, lang, progress));
+            await Task.Run(() => RunInstall(targetDir, createDesktop, createStart, regContext, regAssoc, lang, langToSave, progress));
             _installedExePath = Path.Combine(targetDir, "FlowZip.exe");
 
             InstallProgress.Value = 100;
@@ -204,6 +207,7 @@ public partial class SetupWindow : Window
         bool regContext,
         bool regAssoc,
         SetupLanguagePack lang,
+        string langCodeToSave,
         IProgress<(int Pct, string Msg)> progress)
     {
         progress.Report((5, lang.StatusClosing));
@@ -245,8 +249,8 @@ public partial class SetupWindow : Window
             progress.Report((pct, string.Format(lang.StatusDeployingFmt, entry.Name)));
         }
 
-        // Persist selected language for FlowZip
-        SaveSelectedLanguage(lang.Code);
+        // Persist selected language ("auto" by default unless user explicitly picked another language)
+        SaveSelectedLanguage(langCodeToSave);
 
         string exePath = Path.Combine(targetDir, "FlowZip.exe");
 
