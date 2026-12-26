@@ -40,6 +40,11 @@ public partial class MainWindow
         host.SetBackdropColor(ThemeService.ResolveActiveSkin().BgStart);
         host.ConsoleReady += () => Dispatcher.Invoke(() => PushWebConsoleState());
         host.ActionReceived += (action, payload) => Dispatcher.Invoke(() => HandleWebConsoleAction(action, payload));
+        host.FileDropped += path => Dispatcher.Invoke(() =>
+        {
+            if (File.Exists(path)) OpenFile(path);
+            else if (Directory.Exists(path)) OpenNewBrowserTab(path, canClose: true);
+        });
         host.FallbackRequested += () => Dispatcher.Invoke(() =>
         {
             SettingsService.Current.UseModernWebConsole = false;
@@ -129,9 +134,14 @@ public partial class MainWindow
             selectedLangCode = LocalizationService.GetSelectedCode(),
             languages = LocalizationService.GetSelectableChoices().Select(c => new { code = c.Code, name = c.DisplayName }).ToList(),
             recentFiles = s.RecentFiles.Where(File.Exists).Take(10).ToList(),
+            drives = BuildDriveSnapshots(),
             personalPwdCount = s.SavedPasswords.Count,
             communityPwdCount = s.CommunityPasswords.Count,
             customFeedCount = s.CustomPasswordUrls.Count,
+            savedPasswords = s.SavedPasswords.Take(24).ToList(),
+            deleteAfterExtract = s.DeleteArchiveAfterExtract,
+            ffmpegStatus = SettingsService.ResolveFfmpegPath() is string fp && !string.IsNullOrEmpty(fp) ? fp : "未检测到（可手动指定）",
+            ui = new { settingsBtn = LocalizationService.T("⚙️ 设置") },
             ctxEnabled = s.ContextMenuEnabled,
             ctxArchives = s.ContextMenuArchives,
             ctxImages = s.ContextMenuImages,
@@ -179,6 +189,17 @@ public partial class MainWindow
                 SettingsService.Save();
                 _dashboardView?.RefreshRecent();
                 PushWebConsoleState("✅ 已清空最近打开记录");
+                break;
+            case "refreshDrives":
+                PushWebConsoleState("↻ 已刷新本机磁盘容量");
+                break;
+            case "openDrive":
+                if (payload.TryGetProperty("path", out var dp) && dp.GetString() is string drivePath && Directory.Exists(drivePath))
+                    OpenNewBrowserTab(drivePath, canClose: true);
+                break;
+            case "cleanDrive":
+                if (payload.TryGetProperty("path", out var cdp) && cdp.GetString() is string cleanPath && Directory.Exists(cleanPath))
+                    OpenCleanerTab(cleanPath);
                 break;
             case "openSettings":
                 OpenSettingsTab();
@@ -235,6 +256,55 @@ public partial class MainWindow
                     PushWebConsoleState("🔑 已添加个人解压密码");
                 }
                 break;
+            case "removePassword":
+                if (payload.TryGetProperty("password", out var rpw) && !string.IsNullOrWhiteSpace(rpw.GetString()))
+                {
+                    SettingsService.RemovePassword(rpw.GetString()!);
+                    PushWebConsoleState("🗑 已删除个人密码");
+                }
+                break;
+            case "addCustomPwdUrl":
+                if (payload.TryGetProperty("url", out var urlProp) && urlProp.GetString() is string feedUrl && feedUrl.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (!SettingsService.Current.CustomPasswordUrls.Contains(feedUrl))
+                    {
+                        SettingsService.Current.CustomPasswordUrls.Add(feedUrl);
+                        SettingsService.Save();
+                    }
+                    PushWebConsoleState("✅ 已添加自定义订阅源（点击同步即可拉取）");
+                }
+                else PushWebConsoleState("⚠️ 请输入有效的 http(s):// 密码本地址");
+                break;
+            case "importPasswords":
+                var impDlg = new Microsoft.Win32.OpenFileDialog { Title = "导入密码本 (.txt)", Filter = "文本文件 (*.txt)|*.txt|所有文件 (*.*)|*.*" };
+                if (impDlg.ShowDialog() == true)
+                {
+                    int added = PasswordBookService.ImportFromFile(impDlg.FileName);
+                    PushWebConsoleState($"✅ 导入完成：新增 {added} 条个人密码");
+                }
+                break;
+            case "exportPasswords":
+                var expDlg = new Microsoft.Win32.SaveFileDialog { Title = "导出密码本 (.txt)", FileName = "FlowZip_passwords.txt", Filter = "文本文件 (*.txt)|*.txt" };
+                if (expDlg.ShowDialog() == true)
+                {
+                    PasswordBookService.ExportToFile(expDlg.FileName);
+                    PushWebConsoleState("✅ 已导出全部密码本");
+                }
+                break;
+            case "setDeleteAfterExtract":
+                SettingsService.Current.DeleteArchiveAfterExtract = payload.TryGetProperty("enabled", out var dae) && dae.GetBoolean();
+                SettingsService.Save();
+                PushWebConsoleState("✅ 解压偏好已保存");
+                break;
+            case "pickFfmpeg":
+                var ffDlg = new Microsoft.Win32.OpenFileDialog { Title = "选择 ffmpeg.exe", Filter = "FFmpeg (ffmpeg.exe)|ffmpeg.exe|所有程序 (*.exe)|*.exe" };
+                if (ffDlg.ShowDialog() == true)
+                {
+                    SettingsService.Current.FfmpegPath = ffDlg.FileName;
+                    SettingsService.Save();
+                    PushWebConsoleState("✅ FFmpeg 路径已保存");
+                }
+                break;
             case "applyContextMenu":
                 var s = SettingsService.Current;
                 s.ContextMenuEnabled = payload.TryGetProperty("enabled", out var ce) && ce.GetBoolean();
@@ -256,6 +326,12 @@ public partial class MainWindow
                 ToggleSystemContextMenuRegistration();
                 break;
             case "openDefaultApps":
+                try
+                {
+                    string exe = Environment.ProcessPath ?? string.Empty;
+                    InstallerService.RegisterSystemDefaultHandlers(exe, archives: true, images: true, videos: true, audio: true);
+                }
+                catch { }
                 InstallerService.OpenWindowsDefaultAppsSettings();
                 break;
             case "checkUpdates":
@@ -275,6 +351,36 @@ public partial class MainWindow
                 PushWebConsoleState("✅ 自动更新检查设置已保存");
                 break;
         }
+    }
+
+    private static List<object> BuildDriveSnapshots()
+    {
+        var list = new List<object>();
+        foreach (var d in DriveInfo.GetDrives())
+        {
+            try
+            {
+                if (!d.IsReady) continue;
+                long total = Math.Max(1, d.TotalSize);
+                long free = Math.Max(0, d.AvailableFreeSpace);
+                long used = Math.Max(0, total - free);
+                double pct = (double)used * 100.0 / total;
+                string label = string.IsNullOrWhiteSpace(d.VolumeLabel) ? "本地磁盘" : d.VolumeLabel;
+                list.Add(new
+                {
+                    letter = d.Name.TrimEnd('\\'),
+                    root = d.RootDirectory.FullName,
+                    label,
+                    format = d.DriveFormat,
+                    usedText = FileEntryItem.FormatBytes(used),
+                    totalText = FileEntryItem.FormatBytes(total),
+                    freeText = FileEntryItem.FormatBytes(free),
+                    usedPercent = Math.Round(pct, 1)
+                });
+            }
+            catch { }
+        }
+        return list;
     }
 
     private void OpenFileViaDialog()

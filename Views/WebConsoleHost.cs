@@ -30,6 +30,7 @@ public sealed class WebConsoleHost : System.Windows.Controls.UserControl, IDispo
     private readonly DispatcherTimer _idleReleaseTimer;
 
     public event Action<string, JsonElement>? ActionReceived;
+    public event Action<string>? FileDropped;
     public event Action? ConsoleReady;
     public event Action? FallbackRequested;
 
@@ -155,6 +156,21 @@ public sealed class WebConsoleHost : System.Windows.Controls.UserControl, IDispo
             core.Settings.IsStatusBarEnabled = false;
             core.Settings.IsZoomControlEnabled = false;
             core.Settings.IsBuiltInErrorPageEnabled = false;
+
+            core.NavigationStarting += (_, e) =>
+            {
+                if (e.Uri.StartsWith("file://", StringComparison.OrdinalIgnoreCase))
+                {
+                    e.Cancel = true;
+                    try
+                    {
+                        string localPath = new Uri(e.Uri).LocalPath;
+                        if (File.Exists(localPath) || Directory.Exists(localPath))
+                            FileDropped?.Invoke(localPath);
+                    }
+                    catch { }
+                }
+            };
 
             core.AddWebResourceRequestedFilter(ConsoleOrigin + "*", CoreWebView2WebResourceContext.All);
             core.WebResourceRequested += (_, e) =>

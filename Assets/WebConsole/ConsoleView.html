@@ -294,6 +294,23 @@ body::before {
 .stat-val { font-size: 20px; font-weight: 700; color: var(--accent); font-family: var(--font-mono); }
 .stat-lbl { font-size: 11.5px; color: var(--text-secondary); }
 
+/* Drive Capacity Bars */
+.drive-list { display: flex; flex-direction: column; gap: 10px; }
+.drive-row {
+  display: flex; flex-direction: column; gap: 8px; padding: 12px 14px;
+  border-radius: var(--radius-md); background: var(--glass-tile);
+  border: 1px solid var(--rim-edge); cursor: pointer;
+  transition: background 120ms var(--ease-out), border-color 120ms;
+}
+.drive-row:hover { background: var(--glass-tile-hover); border-color: var(--rim-strong); }
+.drive-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; }
+.drive-name { font-weight: 650; display: flex; align-items: center; gap: 8px; }
+.drive-meta { font-family: var(--font-mono); font-size: 12.5px; color: var(--text-primary); display: flex; align-items: center; gap: 10px; }
+.drive-track { height: 7px; border-radius: var(--radius-pill); background: rgba(255,255,255,0.10); overflow: hidden; }
+.drive-fill { height: 100%; border-radius: var(--radius-pill); background: linear-gradient(90deg, #38bdf8, #10b981); }
+.drive-fill.warn { background: linear-gradient(90deg, #f59e0b, #f43f5e); }
+.drive-sub { font-size: 11.5px; color: var(--text-muted); display: flex; justify-content: space-between; }
+
 /* Floating Toast */
 .toast {
   position: fixed; right: 24px; bottom: 20px; z-index: 50;
@@ -346,12 +363,23 @@ body::before {
           <p id="heroSub">Windows 全能文件与媒体终端 — 拖入任意压缩包、图片、视频或文件夹即可秒开</p>
         </div>
         <div class="cta-group">
-          <button class="btn btn-primary" id="btnOpenFile">📂 <span id="lblOpenFile">打开文件</span></button>
-          <button class="btn" id="btnCreateZip">🗜️ <span id="lblCreateZip">新建 ZIP</span></button>
+          <button class="btn btn-primary" id="btnOpenFile">📂 打开文件</button>
+          <button class="btn" id="btnCreateZip">🗜️ 打包为 ZIP</button>
         </div>
       </div>
 
       <div class="bento-grid" id="bentoGrid"></div>
+
+      <div class="section-card">
+        <div class="section-head">
+          <div>
+            <h3 class="section-title" id="lblDrivesTitle">💾 本机磁盘容量</h3>
+            <p class="section-sub">点击任意磁盘立即浏览目录，点击右侧清理按钮直达大文件透视</p>
+          </div>
+          <button class="btn" id="btnRefreshDrives" style="padding:6px 12px;font-size:12px;">↻ 刷新</button>
+        </div>
+        <div class="drive-list" id="driveList"></div>
+      </div>
 
       <div class="section-card">
         <div class="section-head">
@@ -407,10 +435,14 @@ body::before {
       <div class="section-card">
         <div class="section-head">
           <div>
-            <h3 class="section-title">🔑 智能解压密码本</h3>
+            <h3 class="section-title" id="lblPwdTitle">🔑 智能解压密码本</h3>
             <p class="section-sub">剪贴板自动嗅探 · 命中次数置顶 · 3 秒熔断保护 · 个人与社区库隔离</p>
           </div>
-          <button class="btn btn-primary" id="btnSyncPwd">🔄 三源在线更新</button>
+          <div class="cta-group">
+            <button class="btn btn-primary" id="btnSyncPwd">🔄 三源在线更新</button>
+            <button class="btn" id="btnImportPwd">📂 导入 txt</button>
+            <button class="btn" id="btnExportPwd">💾 导出 txt</button>
+          </div>
         </div>
         <div class="stats-strip">
           <div class="stat-box"><div class="stat-val" id="statPersonalPwd">0</div><div class="stat-lbl">个人私密密码</div></div>
@@ -421,6 +453,11 @@ body::before {
           <input id="inpNewPwd" class="text-input" placeholder="输入常用个人密码，回车或点击添加...">
           <button class="btn btn-primary" id="btnAddPwd">➕ 添加密码</button>
         </div>
+        <div class="input-row">
+          <input id="inpCustomFeed" class="text-input" placeholder="添加自定义在线密码本 Raw 订阅地址 (https://.../passwords.txt)">
+          <button class="btn" id="btnAddFeed">➕ 添加订阅源</button>
+        </div>
+        <div id="pwdTags" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;"></div>
       </div>
 
       <div class="section-card">
@@ -461,6 +498,24 @@ body::before {
         <div class="row-setting">
           <span>启动顺压时自动静默检查新版本</span>
           <label class="switch"><input type="checkbox" id="chkAutoUpdate"><span class="switch-track"></span></label>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-head">
+          <div>
+            <h3 class="section-title">🎛️ 解压与媒体偏好</h3>
+            <p class="section-sub">智能解压后处理与 FFmpeg 无损剪辑/压制路径配置</p>
+          </div>
+          <button class="btn" id="btnPickFfmpeg">📂 浏览 ffmpeg.exe</button>
+        </div>
+        <div class="row-setting">
+          <span>智能解压成功后，自动将原压缩包移入回收站</span>
+          <label class="switch"><input type="checkbox" id="chkDeleteAfterExtract"><span class="switch-track"></span></label>
+        </div>
+        <div class="row-setting">
+          <span>FFmpeg 引擎状态</span>
+          <span id="lblFfmpegPath" style="font-size:12px;color:var(--text-secondary);font-family:var(--font-mono);">自动检测 PATH</span>
         </div>
       </div>
 
@@ -513,6 +568,7 @@ document.querySelectorAll('.nav-btn').forEach(btn => {
 // Wire buttons
 document.getElementById('btnOpenFile').onclick = () => post('openFile');
 document.getElementById('btnCreateZip').onclick = () => post('createZip');
+document.getElementById('btnRefreshDrives').onclick = () => post('refreshDrives');
 document.getElementById('btnClearRecent').onclick = () => post('clearRecent');
 document.getElementById('btnOpenClassicSettings').onclick = () => post('openSettings');
 document.getElementById('btnDark').onclick = () => post('setColorMode', { mode: 'dark' });
@@ -520,6 +576,8 @@ document.getElementById('btnLight').onclick = () => post('setColorMode', { mode:
 document.getElementById('chkAutoHoliday').onchange = e => post('setAutoHoliday', { enabled: e.target.checked });
 document.getElementById('langSelect').onchange = e => post('setLanguage', { code: e.target.value });
 document.getElementById('btnSyncPwd').onclick = () => { showToast('🔄 正在并发同步三源社区密码本...'); post('syncPasswordBook'); };
+document.getElementById('btnImportPwd').onclick = () => post('importPasswords');
+document.getElementById('btnExportPwd').onclick = () => post('exportPasswords');
 document.getElementById('btnAddPwd').onclick = () => {
   const inp = document.getElementById('inpNewPwd');
   const v = inp.value.trim();
@@ -530,6 +588,15 @@ document.getElementById('btnAddPwd').onclick = () => {
 document.getElementById('inpNewPwd').addEventListener('keydown', e => {
   if (e.key === 'Enter') document.getElementById('btnAddPwd').click();
 });
+document.getElementById('btnAddFeed').onclick = () => {
+  const inp = document.getElementById('inpCustomFeed');
+  const url = inp.value.trim();
+  if (!url) return;
+  post('addCustomPwdUrl', { url });
+  inp.value = '';
+};
+document.getElementById('chkDeleteAfterExtract').onchange = e => post('setDeleteAfterExtract', { enabled: e.target.checked });
+document.getElementById('btnPickFfmpeg').onclick = () => post('pickFfmpeg');
 document.getElementById('btnToggleCtxReg').onclick = () => post('toggleContextMenuReg');
 document.getElementById('btnApplyCtx').onclick = () => post('applyContextMenu', {
   enabled: document.getElementById('chkCtxMaster').checked,
@@ -572,8 +639,11 @@ function renderState(s) {
   if (s.heroSubtitle) document.getElementById('heroSub').textContent = s.heroSubtitle;
   if (s.recentTitle) document.getElementById('lblRecentTitle').textContent = s.recentTitle;
   if (s.clearRecentLabel) document.getElementById('btnClearRecent').textContent = s.clearRecentLabel;
-  if (s.openFileLabel) document.getElementById('lblOpenFile').textContent = s.openFileLabel;
-  if (s.createZipLabel) document.getElementById('lblCreateZip').textContent = s.createZipLabel;
+  if (s.openFileLabel) document.getElementById('btnOpenFile').textContent = s.openFileLabel;
+  if (s.createZipLabel) document.getElementById('btnCreateZip').textContent = s.createZipLabel;
+  if (s.ui) {
+    if (s.ui.settingsBtn) document.getElementById('lblClassicSettings').textContent = s.ui.settingsBtn;
+  }
 
   // Render 9 Bento Cards
   const grid = document.getElementById('bentoGrid');
@@ -587,6 +657,36 @@ function renderState(s) {
       btn.querySelector('.tile-desc').textContent = c.desc;
       btn.onclick = () => post('openTool', { tool: c.id });
       grid.appendChild(btn);
+    });
+  }
+
+  // Local Drive Capacity Bars
+  const dList = document.getElementById('driveList');
+  if (dList && Array.isArray(s.drives)) {
+    dList.innerHTML = '';
+    s.drives.forEach(d => {
+      const row = document.createElement('div');
+      row.className = 'drive-row';
+      const pct = Math.max(0, Math.min(100, d.usedPercent || 0));
+      const warnCls = pct >= 88 ? ' warn' : '';
+      row.innerHTML = `
+        <div class="drive-top">
+          <div class="drive-name">💾 <span></span></div>
+          <div class="drive-meta">
+            <span></span>
+            <button class="btn" style="padding:3px 8px;font-size:11.5px;" title="清理分析此磁盘">🧹</button>
+          </div>
+        </div>
+        <div class="drive-track"><div class="drive-fill${warnCls}" style="width:${pct.toFixed(1)}%"></div></div>
+        <div class="drive-sub"><span></span><span></span></div>`;
+      row.querySelector('.drive-name span').textContent = `${d.letter} ${d.label}`;
+      row.querySelector('.drive-meta span').textContent = `${d.usedText} / ${d.totalText}`;
+      const subs = row.querySelectorAll('.drive-sub span');
+      subs[0].textContent = `可用 ${d.freeText} · ${d.format}`;
+      subs[1].textContent = `${pct.toFixed(1)}%`;
+      row.onclick = () => post('openDrive', { path: d.root });
+      row.querySelector('button').onclick = ev => { ev.stopPropagation(); post('cleanDrive', { path: d.root }); };
+      dList.appendChild(row);
     });
   }
 
@@ -648,8 +748,27 @@ function renderState(s) {
   document.getElementById('chkCtxGeneral').checked = !!s.ctxGeneral;
   if (s.ctxRegLabel) document.getElementById('btnToggleCtxReg').textContent = s.ctxRegLabel;
   document.getElementById('chkAutoUpdate').checked = !!s.autoCheckUpdates;
+  document.getElementById('chkDeleteAfterExtract').checked = !!s.deleteAfterExtract;
+  document.getElementById('lblFfmpegPath').textContent = s.ffmpegStatus || '自动检测 PATH';
   document.getElementById('statFfmpegThreads').textContent = s.ffmpegThreads ?? 4;
   document.getElementById('updateMeta').textContent = `v${s.version || '0.0.2'} · Gitee / GitCode + GitHub`;
+
+  // Personal password removable chips
+  const tagsBox = document.getElementById('pwdTags');
+  tagsBox.innerHTML = '';
+  if (Array.isArray(s.savedPasswords)) {
+    s.savedPasswords.slice(0, 24).forEach(pw => {
+      const chip = document.createElement('button');
+      chip.className = 'btn';
+      chip.style.padding = '4px 10px';
+      chip.style.fontSize = '12px';
+      chip.style.fontFamily = 'var(--font-mono)';
+      chip.textContent = `${pw}  ×`;
+      chip.title = '点击删除该个人密码';
+      chip.onclick = () => post('removePassword', { password: pw });
+      tagsBox.appendChild(chip);
+    });
+  }
 
   if (s.toast) showToast(s.toast);
 }
