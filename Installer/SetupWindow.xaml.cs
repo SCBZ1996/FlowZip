@@ -110,6 +110,35 @@ public partial class SetupWindow : Window
             };
             DriveButtonsPanel.Children.Add(btn);
         }
+        UpdateDriveButtonsSelection();
+    }
+
+    private void OnInstallDirChanged(object sender, TextChangedEventArgs e) => UpdateDriveButtonsSelection();
+
+    private void UpdateDriveButtonsSelection()
+    {
+        if (DriveButtonsPanel == null) return;
+        string? activeRoot = null;
+        try
+        {
+            string txt = InstallDirBox.Text.Trim();
+            if (!string.IsNullOrEmpty(txt))
+                activeRoot = Path.GetPathRoot(txt);
+        }
+        catch { }
+
+        var normalStyle = (Style)FindResource("GlassBtn");
+        var selectedStyle = (Style)FindResource("GlassBtnSelected");
+
+        foreach (var child in DriveButtonsPanel.Children)
+        {
+            if (child is System.Windows.Controls.Button btn && btn.Tag is string driveRoot)
+            {
+                bool isSelected = !string.IsNullOrEmpty(activeRoot) &&
+                                  string.Equals(driveRoot.TrimEnd('\\'), activeRoot.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
+                btn.Style = isSelected ? selectedStyle : normalStyle;
+            }
+        }
     }
 
     private void OnBrowseClick(object sender, RoutedEventArgs e)

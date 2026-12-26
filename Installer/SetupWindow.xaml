@@ -60,6 +60,20 @@
             </Setter>
         </Style>
 
+        <Style x:Key="GlassBtnSelected" TargetType="Button" BasedOn="{StaticResource GlassBtn}">
+            <Setter Property="Background">
+                <Setter.Value>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#6638BDF8" Offset="0.0"/>
+                        <GradientStop Color="#772563EB" Offset="1.0"/>
+                    </LinearGradientBrush>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="BorderBrush" Value="#CC38BDF8"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+
         <Style x:Key="PrimaryGlassBtn" TargetType="Button" BasedOn="{StaticResource GlassBtn}">
             <Setter Property="Background" Value="{StaticResource LiquidBlue}"/>
             <Setter Property="BorderBrush" Value="#77FFFFFF"/>
@@ -251,7 +265,8 @@
                                      BorderBrush="{StaticResource GlassBorder}"
                                      Padding="10,7"
                                      FontSize="12.5"
-                                     VerticalContentAlignment="Center"/>
+                                     VerticalContentAlignment="Center"
+                                     TextChanged="OnInstallDirChanged"/>
                         </DockPanel>
 
                         <!-- Quick Drive Switcher -->
