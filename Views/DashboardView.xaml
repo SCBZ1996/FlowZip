@@ -56,7 +56,7 @@
                         <TextBlock x:Name="HeroAppNameText" Text="顺压" Foreground="{StaticResource TextPrimaryBrush}" FontSize="26" FontWeight="Bold"/>
                         <TextBlock Text="FlowZip" Foreground="{StaticResource AccentCyanBrush}" FontSize="20" FontWeight="SemiBold" Margin="10,4,0,0"/>
                         <Border Background="#1E293B" BorderBrush="#3338BDF8" BorderThickness="1" CornerRadius="10" Padding="8,2" Margin="12,4,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="v0.0.3 开源版" Foreground="{StaticResource AccentCyanBrush}" FontSize="11"/>
+                            <TextBlock Text="v0.0.4 开源版" Foreground="{StaticResource AccentCyanBrush}" FontSize="11"/>
                         </Border>
                     </StackPanel>
                     <TextBlock x:Name="HeroSubtitleText" Text="Windows 全能文件与媒体终端 — 拖入任意压缩包、图片、视频或文件夹即可秒开"

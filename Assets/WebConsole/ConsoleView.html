@@ -342,7 +342,7 @@ body::before {
   <aside class="sidebar">
     <div class="brand-pill">
       <span class="brand-title">顺压主控台</span>
-      <span class="brand-ver" id="sidebarVer">v0.0.3</span>
+      <span class="brand-ver" id="sidebarVer">v0.0.4</span>
     </div>
     <button class="nav-btn active" data-page="home">
       <svg class="nav-svg" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
@@ -607,7 +607,7 @@ body::before {
           <div class="section-head">
             <div>
               <h3 class="section-title">🔄 三源并发软件更新</h3>
-              <p class="section-sub" id="updateMeta">v0.0.3 · Gitee / GitCode 国内镜像 + GitHub 官方源</p>
+              <p class="section-sub" id="updateMeta">v0.0.4 · Gitee / GitCode 国内镜像 + GitHub 官方源</p>
             </div>
             <button class="btn btn-primary" id="btnCheckUpdate">🔍 立即检查更新</button>
           </div>
@@ -959,9 +959,9 @@ function renderState(s) {
   document.getElementById('chkAutoUpdate').checked = !!s.autoCheckUpdates;
   document.getElementById('chkDeleteAfterExtract').checked = !!s.deleteAfterExtract;
   document.getElementById('lblFfmpegPath').textContent = s.ffmpegStatus || '自动检测 PATH';
-  document.getElementById('updateMeta').textContent = `v${s.version || '0.0.3'} · Gitee / GitCode + GitHub`;
+  document.getElementById('updateMeta').textContent = `v${s.version || '0.0.4'} · Gitee / GitCode + GitHub`;
   const sv = document.getElementById('sidebarVer');
-  if (sv) sv.textContent = `v${s.version || '0.0.3'}`;
+  if (sv) sv.textContent = `v${s.version || '0.0.4'}`;
   const zSel = document.getElementById('zoomSelect');
   if (zSel && s.consoleZoom) zSel.value = String(s.consoleZoom);
 

@@ -48,7 +48,7 @@ public static class UpdateService
     private static HttpClient CreateClient()
     {
         var c = new HttpClient { Timeout = TimeSpan.FromSeconds(12) };
-        c.DefaultRequestHeaders.UserAgent.ParseAdd("FlowZip-Updater/0.0.3");
+        c.DefaultRequestHeaders.UserAgent.ParseAdd("FlowZip-Updater/0.0.4");
         c.DefaultRequestHeaders.Accept.ParseAdd("application/json");
         return c;
     }
@@ -56,7 +56,7 @@ public static class UpdateService
     public static string GetCurrentVersionString()
     {
         var ver = Assembly.GetExecutingAssembly().GetName().Version;
-        return ver == null ? "0.0.3" : $"{ver.Major}.{ver.Minor}.{ver.Build}";
+        return ver == null ? "0.0.4" : $"{ver.Major}.{ver.Minor}.{ver.Build}";
     }
 
     public static async Task<UpdateCheckResult> CheckForUpdateAsync()
