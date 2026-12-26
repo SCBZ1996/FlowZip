@@ -580,6 +580,20 @@ public partial class MediaPlayerView : UserControl, IDisposable
         double px = ratio * w;
         SeekPlayedFill.Width = px;
         SeekThumbTransform.X = px - (SeekThumb.Width / 2.0);
+
+        // Render A-B loop highlight segment directly on seek bar
+        if (_abPointA.HasValue && _abPointB.HasValue)
+        {
+            double ax = Math.Clamp(_abPointA.Value.TotalSeconds / _totalDurationSec, 0, 1) * w;
+            double bx = Math.Clamp(_abPointB.Value.TotalSeconds / _totalDurationSec, 0, 1) * w;
+            AbRangeTransform.X = ax;
+            AbRangeFill.Width = Math.Max(3, bx - ax);
+            AbRangeFill.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            AbRangeFill.Visibility = Visibility.Collapsed;
+        }
     }
 
     private double PointToSeconds(double x)

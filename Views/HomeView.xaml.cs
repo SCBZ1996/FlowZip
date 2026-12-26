@@ -204,6 +204,50 @@ public partial class HomeView : UserControl, IDisposable
             NavigateTo(PathBox.Text.Trim());
     }
 
+    private void OnHomePreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.F)
+        {
+            SearchBox.Focus();
+            SearchBox.SelectAll();
+            e.Handled = true;
+            return;
+        }
+        if (PathBox.IsFocused || SearchBox.IsFocused) return;
+
+        if (e.Key == Key.Back)
+        {
+            OnUpClick(sender, e);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.F5)
+        {
+            OnRefreshClick(sender, e);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Enter && FileListView.SelectedItem is FileEntryItem item)
+        {
+            OpenItem(item);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Delete && FileListView.SelectedItems.Count > 0)
+        {
+            var targets = FileListView.SelectedItems.Cast<FileEntryItem>().ToList();
+            var confirm = System.Windows.MessageBox.Show(
+                $"确定将选中的 {targets.Count} 项移入 Windows 回收站吗？",
+                "顺压安全删除", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (confirm == MessageBoxResult.Yes)
+            {
+                foreach (var t in targets)
+                {
+                    try { DiskAnalyzerService.MoveToRecycleBin(t.FullPath); } catch { }
+                }
+                NavigateTo(_currentDir, recordHistory: false);
+            }
+            e.Handled = true;
+        }
+    }
+
     private void OnUpClick(object sender, RoutedEventArgs e)
     {
         var parent = Directory.GetParent(_currentDir);

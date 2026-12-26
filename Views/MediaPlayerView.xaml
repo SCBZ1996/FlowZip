@@ -160,6 +160,12 @@
                               MouseLeave="OnSeekBarMouseLeave">
                             <!-- Unplayed Track -->
                             <Border x:Name="SeekTrackBg" Height="5" CornerRadius="2.5" Background="#36FFFFFF" VerticalAlignment="Center"/>
+                            <!-- A-B Loop Highlight Segment -->
+                            <Border x:Name="AbRangeFill" Visibility="Collapsed" Height="5" CornerRadius="2.5" Background="#88F59E0B" HorizontalAlignment="Left" VerticalAlignment="Center" Width="0" IsHitTestVisible="False">
+                                <Border.RenderTransform>
+                                    <TranslateTransform x:Name="AbRangeTransform" X="0"/>
+                                </Border.RenderTransform>
+                            </Border>
                             <!-- Hover Preview Fill -->
                             <Border x:Name="SeekHoverFill" Height="5" CornerRadius="2.5" Background="#28FFFFFF" HorizontalAlignment="Left" VerticalAlignment="Center" Width="0" IsHitTestVisible="False"/>
                             <!-- Played Track (Liquid Cyan-Blue Gradient) -->
@@ -205,33 +211,33 @@
                         </Grid>
                     </DockPanel>
 
-                    <!-- Buttons Row -->
+                    <!-- Buttons Row (Focusable=False prevents Spacebar from re-clicking toolbar buttons) -->
                     <DockPanel Grid.Row="1" LastChildFill="False">
                         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Button Style="{StaticResource GhostButton}" Content="⏮" Padding="7,4" Click="OnPrevClick" ToolTip="上一个媒体"/>
-                            <Button Style="{StaticResource GhostButton}" Content="⏪" Padding="7,4" Click="OnRewindClick" ToolTip="快退 5s (←)"/>
-                            <Button x:Name="PlayPauseBtn" Style="{StaticResource AccentButton}" Content="⏸" Padding="14,5" Click="OnPlayPauseClick" Margin="4,0" ToolTip="播放/暂停 (Space)"/>
-                            <Button Style="{StaticResource GhostButton}" Content="⏩" Padding="7,4" Click="OnForwardClick" ToolTip="快进 5s (→)"/>
-                            <Button Style="{StaticResource GhostButton}" Content="⏭" Padding="7,4" Click="OnNextClick" ToolTip="下一个媒体"/>
-                            <Button Style="{StaticResource GhostButton}" Content="⏭帧" Padding="6,4" Click="OnStepFrameClick" ToolTip="单帧步进 (.)" Margin="4,0,0,0"/>
-                            <Button x:Name="AbLoopBtn" Style="{StaticResource GhostButton}" Content="A-B" Padding="7,4" Click="OnAbLoopClick" ToolTip="A-B 区间循环复读"/>
-                            <Button x:Name="AbExportBtn" Style="{StaticResource ModernButton}" Content="✂️ 导出片段" Visibility="Collapsed" Padding="8,4" Margin="4,0,0,0" Click="OnExportAbClipClick" ToolTip="基于 FFmpeg 流拷贝 1 秒零重编码无损导出 A-B 片段"/>
-                            <Button Style="{StaticResource GhostButton}" Content="🔇 去音" Padding="6,4" Margin="2,0,0,0" Click="OnMuteExportClick" ToolTip="1 秒无损去除视频音轨导出"/>
-                            <Button Style="{StaticResource GhostButton}" Content="🔄 旋90°" Padding="6,4" Margin="2,0,0,0" Click="OnRotateExportClick" ToolTip="无损旋转视频 90° 导出"/>
+                            <Button Focusable="False" Style="{StaticResource GhostButton}" Content="⏮" Padding="7,4" Click="OnPrevClick" ToolTip="上一个媒体"/>
+                            <Button Focusable="False" Style="{StaticResource GhostButton}" Content="⏪" Padding="7,4" Click="OnRewindClick" ToolTip="快退 5s (←)"/>
+                            <Button Focusable="False" x:Name="PlayPauseBtn" Style="{StaticResource AccentButton}" Content="⏸" Padding="14,5" Click="OnPlayPauseClick" Margin="4,0" ToolTip="播放/暂停 (Space)"/>
+                            <Button Focusable="False" Style="{StaticResource GhostButton}" Content="⏩" Padding="7,4" Click="OnForwardClick" ToolTip="快进 5s (→)"/>
+                            <Button Focusable="False" Style="{StaticResource GhostButton}" Content="⏭" Padding="7,4" Click="OnNextClick" ToolTip="下一个媒体"/>
+                            <Button Focusable="False" Style="{StaticResource GhostButton}" Content="⏭帧" Padding="6,4" Click="OnStepFrameClick" ToolTip="单帧步进 (.)" Margin="4,0,0,0"/>
+                            <Button Focusable="False" x:Name="AbLoopBtn" Style="{StaticResource GhostButton}" Content="A-B" Padding="7,4" Click="OnAbLoopClick" ToolTip="A-B 区间循环复读"/>
+                            <Button Focusable="False" x:Name="AbExportBtn" Style="{StaticResource ModernButton}" Content="✂️ 导出片段" Visibility="Collapsed" Padding="8,4" Margin="4,0,0,0" Click="OnExportAbClipClick" ToolTip="基于 FFmpeg 流拷贝 1 秒零重编码无损导出 A-B 片段"/>
+                            <Button Focusable="False" Style="{StaticResource GhostButton}" Content="🔇 去音" Padding="6,4" Margin="2,0,0,0" Click="OnMuteExportClick" ToolTip="1 秒无损去除视频音轨导出"/>
+                            <Button Focusable="False" Style="{StaticResource GhostButton}" Content="🔄 旋90°" Padding="6,4" Margin="2,0,0,0" Click="OnRotateExportClick" ToolTip="无损旋转视频 90° 导出"/>
                             <TextBlock x:Name="FileInfoText" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0" MaxWidth="170" TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
 
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Button x:Name="SubBtn" Style="{StaticResource GhostButton}" Content="💬 字幕" Padding="7,4" Click="OnLoadSubtitleClick" ToolTip="加载外挂 .srt/.vtt 字幕"/>
-                            <Button x:Name="AspectBtn" Style="{StaticResource GhostButton}" Content="📐 适应" Padding="7,4" Click="OnAspectCycleClick" ToolTip="切换画面比例（适应/铺满/拉伸）"/>
-                            <Button x:Name="LoopModeBtn" Style="{StaticResource GhostButton}" Content="🔁 列表" Padding="7,4" Click="OnLoopModeCycleClick" ToolTip="切换循环模式（列表/单曲/不循环）"/>
-                            <Button Style="{StaticResource GhostButton}" Content="📸" Padding="7,4" Click="OnSnapshotClick" ToolTip="当前帧截图 (S)"/>
-                            <Button Style="{StaticResource GhostButton}" Content="ℹ️" Padding="7,4" Click="OnMediaInfoClick" ToolTip="媒体编码信息"/>
-                            <Button x:Name="SpeedBtn" Style="{StaticResource ModernButton}" Content="1.0x" Padding="8,4" Click="OnSpeedCycleClick" Margin="4,0,6,0" ToolTip="切换倍速 ([ / ])"/>
-                            <Button x:Name="MuteBtn" Style="{StaticResource GhostButton}" Content="🔊" Padding="6,4" Click="OnMuteClick" ToolTip="静音 (M)"/>
-                            <Slider x:Name="VolumeSlider" Style="{StaticResource LiquidSliderStyle}" Width="78" Minimum="0" Maximum="1" Value="0.8" VerticalAlignment="Center" ValueChanged="OnVolumeChanged"/>
-                            <Button x:Name="PlaylistToggleBtn" Style="{StaticResource GhostButton}" Content="☰" Padding="8,4" Margin="4,0,0,0" Click="OnTogglePlaylistClick" ToolTip="展开/收起播放列表 (L)"/>
-                            <Button x:Name="FullscreenBtn" Style="{StaticResource GhostButton}" Content="⛶" Padding="8,4" Click="OnToggleFullscreenClick" ToolTip="双击画面或按 Enter/F11 全屏"/>
+                            <Button Focusable="False" x:Name="SubBtn" Style="{StaticResource GhostButton}" Content="💬 字幕" Padding="7,4" Click="OnLoadSubtitleClick" ToolTip="加载外挂 .srt/.vtt 字幕"/>
+                            <Button Focusable="False" x:Name="AspectBtn" Style="{StaticResource GhostButton}" Content="📐 适应" Padding="7,4" Click="OnAspectCycleClick" ToolTip="切换画面比例（适应/铺满/拉伸）"/>
+                            <Button Focusable="False" x:Name="LoopModeBtn" Style="{StaticResource GhostButton}" Content="🔁 列表" Padding="7,4" Click="OnLoopModeCycleClick" ToolTip="切换循环模式（列表/单曲/不循环）"/>
+                            <Button Focusable="False" Style="{StaticResource GhostButton}" Content="📸" Padding="7,4" Click="OnSnapshotClick" ToolTip="当前帧截图 (S)"/>
+                            <Button Focusable="False" Style="{StaticResource GhostButton}" Content="ℹ️" Padding="7,4" Click="OnMediaInfoClick" ToolTip="媒体编码信息"/>
+                            <Button Focusable="False" x:Name="SpeedBtn" Style="{StaticResource ModernButton}" Content="1.0x" Padding="8,4" Click="OnSpeedCycleClick" Margin="4,0,6,0" ToolTip="切换倍速 ([ / ])"/>
+                            <Button Focusable="False" x:Name="MuteBtn" Style="{StaticResource GhostButton}" Content="🔊" Padding="6,4" Click="OnMuteClick" ToolTip="静音 (M)"/>
+                            <Slider Focusable="False" x:Name="VolumeSlider" Style="{StaticResource LiquidSliderStyle}" Width="78" Minimum="0" Maximum="1" Value="0.8" VerticalAlignment="Center" ValueChanged="OnVolumeChanged"/>
+                            <Button Focusable="False" x:Name="PlaylistToggleBtn" Style="{StaticResource GhostButton}" Content="☰" Padding="8,4" Margin="4,0,0,0" Click="OnTogglePlaylistClick" ToolTip="展开/收起播放列表 (L)"/>
+                            <Button Focusable="False" x:Name="FullscreenBtn" Style="{StaticResource GhostButton}" Content="⛶" Padding="8,4" Click="OnToggleFullscreenClick" ToolTip="双击画面或按 Enter/F11 全屏"/>
                         </StackPanel>
                     </DockPanel>
                 </Grid>

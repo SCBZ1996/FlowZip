@@ -98,6 +98,30 @@ public partial class ArchiveView : UserControl, IDisposable
         NavigateTo(idx >= 0 ? _currentVirtualDir[..idx] : string.Empty);
     }
 
+    private void OnArchivePreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.F)
+        {
+            FilterBox.Focus();
+            FilterBox.SelectAll();
+            e.Handled = true;
+            return;
+        }
+        if (FilterBox.IsFocused) return;
+
+        if (e.Key == Key.Back)
+        {
+            OnUpClick(sender, e);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Enter && EntryListView.SelectedItem is FileEntryItem item)
+        {
+            if (item.IsDirectory) NavigateTo(item.ArchiveKey);
+            else _onDirectPreview(item, _currentItems, _workingPassword);
+            e.Handled = true;
+        }
+    }
+
     private void OnEntryDoubleClick(object sender, MouseButtonEventArgs e)
     {
         if (EntryListView.SelectedItem is not FileEntryItem item) return;

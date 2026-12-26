@@ -725,10 +725,17 @@ public partial class ImageViewerView : UserControl, IDisposable
 
     private void OnPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
+        if (WatermarkBox.IsFocused) return;
+        if (Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            if (e.Key == Key.C) { OnCopyImageClick(sender, e); e.Handled = true; return; }
+            if (e.Key == Key.S) { OnSaveAsClick(sender, e); e.Handled = true; return; }
+        }
         switch (e.Key)
         {
             case Key.Left: StepPage(_rightToLeft ? 1 : -1); e.Handled = true; break;
-            case Key.Right: StepPage(_rightToLeft ? -1 : 1); e.Handled = true; break;
+            case Key.Right or Key.Space: StepPage(_rightToLeft ? -1 : 1); e.Handled = true; break;
+            case Key.Delete: OnDeleteImageClick(sender, e); e.Handled = true; break;
             case Key.D: OnToggleDualPageClick(sender, e); e.Handled = true; break;
             case Key.F11: ToggleFullscreen(); e.Handled = true; break;
             case Key.Escape when _isFullscreen: ToggleFullscreen(); e.Handled = true; break;
