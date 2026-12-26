@@ -99,10 +99,10 @@ public partial class SetupWindow : Window
             var btn = new System.Windows.Controls.Button
             {
                 Style = (Style)FindResource("GlassBtn"),
-                Content = $"💾 {root.TrimEnd('\\')} ({freeText})",
-                Padding = new Thickness(10, 4, 10, 4),
+                Content = $"🖴 {root.TrimEnd('\\')} ({freeText})",
+                Padding = new Thickness(11, 5, 11, 5),
                 Margin = new Thickness(0, 0, 8, 4),
-                FontSize = 11.5,
+                FontSize = 12,
                 Tag = root
             };
             btn.Click += (s, _) =>
@@ -474,6 +474,14 @@ public partial class SetupWindow : Window
             Process.Start(new ProcessStartInfo(_installedExePath) { UseShellExecute = true });
         Close();
     }
+
+    private void OnTitleBarMouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (e.LeftButton == System.Windows.Input.MouseButtonState.Pressed)
+            DragMove();
+    }
+
+    private void OnMinimizeClick(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
 
     private void OnCloseClick(object sender, RoutedEventArgs e) => Close();
 }
