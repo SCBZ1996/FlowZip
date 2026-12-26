@@ -9,8 +9,8 @@ $StageAppDir = Join-Path $DistDir "stage_app"
 $PayloadDir = Join-Path $RepoRoot "Installer\Payload"
 $PayloadZip = Join-Path $PayloadDir "app.zip"
 $SetupPublishDir = Join-Path $DistDir "stage_setup"
-$FinalSetupExe = Join-Path $DistDir "FlowZipSetup-v0.0.2-x64.exe"
-$FinalPortableZip = Join-Path $DistDir "FlowZip-v0.0.2-win-x64-Portable.zip"
+$FinalSetupExe = Join-Path $DistDir "FlowZipSetup-v0.0.3-x64.exe"
+$FinalPortableZip = Join-Path $DistDir "FlowZip-v0.0.3-win-x64-Portable.zip"
 
 Get-Process FlowZip, FlowZipSetup -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep -Milliseconds 300

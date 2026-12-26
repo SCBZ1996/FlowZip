@@ -10,7 +10,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <AssemblyName>FlowZip</AssemblyName>
     <RootNamespace>FlowZip</RootNamespace>
-    <Version>0.0.2</Version>
+    <Version>0.0.3</Version>
     <Product>顺压 FlowZip</Product>
     <ApplicationIcon>Assets\FlowZip.ico</ApplicationIcon>
     <DefaultItemExcludes>$(DefaultItemExcludes);Installer\**;ShellExtension\**;Packaging\**</DefaultItemExcludes>

@@ -579,7 +579,7 @@ body::before {
           <div class="section-head">
             <div>
               <h3 class="section-title">🔄 三源并发软件更新</h3>
-              <p class="section-sub" id="updateMeta">v0.0.2 · Gitee / GitCode 国内镜像 + GitHub 官方源</p>
+              <p class="section-sub" id="updateMeta">v0.0.3 · Gitee / GitCode 国内镜像 + GitHub 官方源</p>
             </div>
             <button class="btn btn-primary" id="btnCheckUpdate">🔍 立即检查更新</button>
           </div>
@@ -930,7 +930,7 @@ function renderState(s) {
   document.getElementById('chkAutoUpdate').checked = !!s.autoCheckUpdates;
   document.getElementById('chkDeleteAfterExtract').checked = !!s.deleteAfterExtract;
   document.getElementById('lblFfmpegPath').textContent = s.ffmpegStatus || '自动检测 PATH';
-  document.getElementById('updateMeta').textContent = `v${s.version || '0.0.2'} · Gitee / GitCode + GitHub`;
+  document.getElementById('updateMeta').textContent = `v${s.version || '0.0.3'} · Gitee / GitCode + GitHub`;
 
   // Personal password removable chips
   const tagsBox = document.getElementById('pwdTags');

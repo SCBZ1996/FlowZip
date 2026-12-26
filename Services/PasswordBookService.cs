@@ -21,7 +21,7 @@ public static class PasswordBookService
     private static HttpClient CreateClient()
     {
         var c = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
-        c.DefaultRequestHeaders.UserAgent.ParseAdd("FlowZip-PasswordBook/0.0.2");
+        c.DefaultRequestHeaders.UserAgent.ParseAdd("FlowZip-PasswordBook/0.0.3");
         return c;
     }
 
