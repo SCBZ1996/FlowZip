@@ -19,8 +19,10 @@ public partial class SettingsInstallView : UserControl
         VersionInfoText.Text = $"当前版本：v{UpdateService.GetCurrentVersionString()}  ·  三源并发：Gitee / GitCode / GitHub";
         AutoCheckUpdateBox.IsChecked = s.AutoCheckUpdates;
 
-        LanguageComboBox.ItemsSource = LocalizationService.Languages;
-        LanguageComboBox.SelectedItem = LocalizationService.Current;
+        var langChoices = LocalizationService.GetSelectableChoices();
+        string selCode = LocalizationService.GetSelectedCode();
+        LanguageComboBox.ItemsSource = langChoices;
+        LanguageComboBox.SelectedItem = langChoices.FirstOrDefault(c => string.Equals(c.Code, selCode, StringComparison.OrdinalIgnoreCase)) ?? langChoices[0];
         ApplyLocalization(LocalizationService.Current);
 
         SkinComboBox.ItemsSource = ThemeService.Skins;
@@ -51,9 +53,9 @@ public partial class SettingsInstallView : UserControl
 
     private void OnLanguageSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (!IsLoaded || LanguageComboBox.SelectedItem is not AppLanguageOption lang) return;
-        LocalizationService.SetLanguage(lang);
-        ApplyLocalization(lang);
+        if (!IsLoaded || LanguageComboBox.SelectedItem is not LanguageChoiceItem choice) return;
+        LocalizationService.SetLanguageByCode(choice.Code);
+        ApplyLocalization(LocalizationService.Current);
     }
 
     private void ApplyLocalization(AppLanguageOption lang)

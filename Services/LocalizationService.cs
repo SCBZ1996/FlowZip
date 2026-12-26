@@ -31,6 +31,11 @@ public record AppLanguageOption(
     public override string ToString() => DisplayName;
 }
 
+public record LanguageChoiceItem(string Code, string DisplayName)
+{
+    public override string ToString() => DisplayName;
+}
+
 public static class LocalizationService
 {
     public static readonly List<AppLanguageOption> Languages = new()
@@ -186,18 +191,8 @@ public static class LocalizationService
         }
     }
 
-    private static AppLanguageOption ResolveInitialLanguage()
+    public static AppLanguageOption DetectSystemLanguage()
     {
-        string code = SettingsService.Current.Language;
-        if (string.IsNullOrWhiteSpace(code))
-            code = TryReadInstallerLanguage();
-
-        if (!string.IsNullOrWhiteSpace(code))
-        {
-            var found = Languages.FirstOrDefault(l => string.Equals(l.Code, code, StringComparison.OrdinalIgnoreCase));
-            if (found != null) return found;
-        }
-
         string ui = CultureInfo.CurrentUICulture.Name.ToLowerInvariant();
         if (ui.StartsWith("zh-tw") || ui.StartsWith("zh-hk") || ui.StartsWith("zh-mo") || ui.Contains("hant"))
             return Languages.First(l => l.Code == "zh-TW");
@@ -208,6 +203,38 @@ public static class LocalizationService
         if (ui.StartsWith("fr")) return Languages.First(l => l.Code == "fr-FR");
         if (ui.StartsWith("es")) return Languages.First(l => l.Code == "es-ES");
         return Languages.First(l => l.Code == "en-US");
+    }
+
+    public static List<LanguageChoiceItem> GetSelectableChoices()
+    {
+        var sys = DetectSystemLanguage();
+        var list = new List<LanguageChoiceItem>
+        {
+            new("auto", $"🌐 自动识别 ({sys.DisplayName})")
+        };
+        list.AddRange(Languages.Select(l => new LanguageChoiceItem(l.Code, l.DisplayName)));
+        return list;
+    }
+
+    public static string GetSelectedCode()
+    {
+        string code = SettingsService.Current.Language;
+        if (string.IsNullOrWhiteSpace(code))
+            code = TryReadInstallerLanguage();
+        if (string.IsNullOrWhiteSpace(code) || string.Equals(code, "auto", StringComparison.OrdinalIgnoreCase))
+            return "auto";
+        return Languages.Any(l => string.Equals(l.Code, code, StringComparison.OrdinalIgnoreCase)) ? code : "auto";
+    }
+
+    private static AppLanguageOption ResolveInitialLanguage()
+    {
+        string code = GetSelectedCode();
+        if (!string.Equals(code, "auto", StringComparison.OrdinalIgnoreCase))
+        {
+            var found = Languages.FirstOrDefault(l => string.Equals(l.Code, code, StringComparison.OrdinalIgnoreCase));
+            if (found != null) return found;
+        }
+        return DetectSystemLanguage();
     }
 
     private static string TryReadInstallerLanguage()
@@ -224,18 +251,25 @@ public static class LocalizationService
         return string.Empty;
     }
 
-    public static void SetLanguage(AppLanguageOption lang)
+    public static void SetLanguageByCode(string code)
     {
-        _current = lang;
-        SettingsService.Current.Language = lang.Code;
+        bool isAuto = string.IsNullOrWhiteSpace(code) || string.Equals(code, "auto", StringComparison.OrdinalIgnoreCase);
+        var resolved = isAuto
+            ? DetectSystemLanguage()
+            : (Languages.FirstOrDefault(l => string.Equals(l.Code, code, StringComparison.OrdinalIgnoreCase)) ?? DetectSystemLanguage());
+
+        _current = resolved;
+        SettingsService.Current.Language = isAuto ? "auto" : resolved.Code;
         SettingsService.Save();
         try
         {
             string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FlowZip");
             Directory.CreateDirectory(dir);
-            File.WriteAllText(Path.Combine(dir, "language.json"), JsonSerializer.Serialize(new { Language = lang.Code }));
+            File.WriteAllText(Path.Combine(dir, "language.json"), JsonSerializer.Serialize(new { Language = SettingsService.Current.Language }));
         }
         catch { }
-        LanguageChanged?.Invoke(lang);
+        LanguageChanged?.Invoke(resolved);
     }
+
+    public static void SetLanguage(AppLanguageOption lang) => SetLanguageByCode(lang.Code);
 }
