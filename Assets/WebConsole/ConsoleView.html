@@ -108,18 +108,6 @@ body::before {
   background: var(--glass-sidebar); backdrop-filter: blur(22px);
   border-right: 1px solid var(--divider);
 }
-.brand {
-  display: flex; align-items: center; gap: 10px; padding: 8px 10px 14px;
-  border-bottom: 1px solid var(--divider); margin-bottom: 6px;
-}
-.brand-mark {
-  width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
-  background: linear-gradient(135deg, var(--accent), var(--accent-deep));
-  color: #fff; font-weight: 800; font-size: 16px;
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.38);
-}
-.brand-title { font-weight: 700; font-size: 15px; letter-spacing: 0.2px; }
-.brand-ver { font-size: 11px; color: var(--accent); font-family: var(--font-mono); }
 
 .nav-btn {
   display: flex; align-items: center; gap: 10px; width: 100%;
@@ -279,7 +267,8 @@ body::before {
 .switch input:checked + .switch-track { background: var(--accent); border-color: var(--accent); }
 .switch input:checked + .switch-track::after { transform: translateX(18px); }
 
-.check-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.check-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; transition: opacity 140ms; }
+.check-grid.disabled { opacity: 0.42; pointer-events: none; }
 .check-item {
   display: flex; align-items: center; justify-content: space-between;
   padding: 10px 12px; border-radius: var(--radius-md);
@@ -341,7 +330,7 @@ body::before {
         <span id="engineBadge">四车道调度就绪</span>
         <span class="dot-live"></span>
       </div>
-      <button class="btn" id="btnOpenClassicSettings" style="width:100%;">⚙️ <span id="lblClassicSettings">完整设置页</span></button>
+      <button class="btn" id="btnOpenClassicSettings" style="width:100%;">⚙️ 完整设置页</button>
     </div>
   </aside>
 
@@ -468,7 +457,7 @@ body::before {
           <span style="font-weight:600;">启用 Windows 鼠标右键菜单总开关</span>
           <label class="switch"><input type="checkbox" id="chkCtxMaster"><span class="switch-track"></span></label>
         </div>
-        <div class="check-grid">
+        <div class="check-grid" id="ctxSubGrid">
           <div class="check-item"><span>🗜️ 压缩包（智能解压/直看）</span><label class="switch"><input type="checkbox" id="chkCtxArchive"><span class="switch-track"></span></label></div>
           <div class="check-item"><span>🖼️ 图片（顺压看图）</span><label class="switch"><input type="checkbox" id="chkCtxImage"><span class="switch-track"></span></label></div>
           <div class="check-item"><span>🎬 视频与音频（顺压播放器）</span><label class="switch"><input type="checkbox" id="chkCtxMedia"><span class="switch-track"></span></label></div>
@@ -589,6 +578,9 @@ document.getElementById('btnAddFeed').onclick = () => {
 };
 document.getElementById('chkDeleteAfterExtract').onchange = e => post('setDeleteAfterExtract', { enabled: e.target.checked });
 document.getElementById('btnPickFfmpeg').onclick = () => post('pickFfmpeg');
+document.getElementById('chkCtxMaster').onchange = e => {
+  document.getElementById('ctxSubGrid').classList.toggle('disabled', !e.target.checked);
+};
 document.getElementById('btnToggleCtxReg').onclick = () => post('toggleContextMenuReg');
 document.getElementById('btnApplyCtx').onclick = () => post('applyContextMenu', {
   enabled: document.getElementById('chkCtxMaster').checked,
@@ -611,28 +603,48 @@ function hexToRgba(hex, alpha) {
 
 function renderState(s) {
   if (!s) return;
-  document.documentElement.setAttribute('data-theme', s.colorMode === 'light' ? 'light' : 'dark');
-  if (s.activeSkin) {
-    const r = document.documentElement.style;
-    if (s.colorMode !== 'light') {
-      r.setProperty('--bg-canvas', s.activeSkin.bgStart);
-      r.setProperty('--aurora-1', hexToRgba(s.activeSkin.glow1, 0.24));
-      r.setProperty('--aurora-2', hexToRgba(s.activeSkin.glow2, 0.18));
-      r.setProperty('--aurora-3', hexToRgba(s.activeSkin.glow3, 0.16));
-    }
+  const isLight = s.colorMode === 'light';
+  document.documentElement.setAttribute('data-theme', isLight ? 'light' : 'dark');
+  document.getElementById('btnDark').classList.toggle('btn-primary', !isLight);
+  document.getElementById('btnLight').classList.toggle('btn-primary', isLight);
+
+  const r = document.documentElement.style;
+  if (isLight) {
+    r.removeProperty('--bg-canvas');
+    r.removeProperty('--aurora-1');
+    r.removeProperty('--aurora-2');
+    r.removeProperty('--aurora-3');
+    r.removeProperty('--accent');
+    r.removeProperty('--accent-deep');
+  } else if (s.activeSkin) {
+    r.setProperty('--bg-canvas', s.activeSkin.bgStart);
+    r.setProperty('--aurora-1', hexToRgba(s.activeSkin.glow1, 0.24));
+    r.setProperty('--aurora-2', hexToRgba(s.activeSkin.glow2, 0.18));
+    r.setProperty('--aurora-3', hexToRgba(s.activeSkin.glow3, 0.16));
     r.setProperty('--accent', s.activeSkin.accentSecondary || '#38bdf8');
     r.setProperty('--accent-deep', s.activeSkin.accentPrimary || '#2563eb');
+  }
+  if (s.activeSkin) {
     document.getElementById('skinBadge').textContent = s.activeSkin.badgeText || 'Liquid Glass';
   }
 
-  document.getElementById('heroTitle').textContent = `${s.appName || '顺压'} FlowZip`;
+  const brandDisplay = (!s.appName || s.appName === 'FlowZip') ? 'FlowZip' : `${s.appName} FlowZip`;
+  document.getElementById('heroTitle').textContent = brandDisplay;
   if (s.heroSubtitle) document.getElementById('heroSub').textContent = s.heroSubtitle;
   if (s.recentTitle) document.getElementById('lblRecentTitle').textContent = s.recentTitle;
   if (s.clearRecentLabel) document.getElementById('btnClearRecent').textContent = s.clearRecentLabel;
   if (s.openFileLabel) document.getElementById('btnOpenFile').textContent = s.openFileLabel;
   if (s.createZipLabel) document.getElementById('btnCreateZip').textContent = s.createZipLabel;
   if (s.ui) {
-    if (s.ui.settingsBtn) document.getElementById('lblClassicSettings').textContent = s.ui.settingsBtn;
+    if (s.ui.settingsBtn) document.getElementById('btnOpenClassicSettings').textContent = s.ui.settingsBtn;
+    if (s.ui.navHome) document.getElementById('navHome').textContent = s.ui.navHome;
+    if (s.ui.navAppear) document.getElementById('navAppear').textContent = s.ui.navAppear;
+    if (s.ui.navSystem) document.getElementById('navSystem').textContent = s.ui.navSystem;
+    if (s.ui.navEngine) document.getElementById('navEngine').textContent = s.ui.navEngine;
+    if (s.ui.drivesTitle) document.getElementById('lblDrivesTitle').textContent = s.ui.drivesTitle;
+    if (s.ui.langTitle) document.getElementById('lblLangTitle').textContent = s.ui.langTitle;
+    if (s.ui.skinTitle) document.getElementById('lblSkinTitle').textContent = s.ui.skinTitle;
+    if (s.ui.pwdTitle) document.getElementById('lblPwdTitle').textContent = s.ui.pwdTitle;
   }
 
   // Render 9 Bento Cards
@@ -732,6 +744,7 @@ function renderState(s) {
   document.getElementById('statCommunityPwd').textContent = s.communityPwdCount ?? 0;
   document.getElementById('statCustomFeeds').textContent = s.customFeedCount ?? 0;
   document.getElementById('chkCtxMaster').checked = !!s.ctxEnabled;
+  document.getElementById('ctxSubGrid').classList.toggle('disabled', !s.ctxEnabled);
   document.getElementById('chkCtxArchive').checked = !!s.ctxArchives;
   document.getElementById('chkCtxImage').checked = !!s.ctxImages;
   document.getElementById('chkCtxMedia').checked = !!s.ctxMedia;

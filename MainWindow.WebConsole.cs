@@ -141,7 +141,18 @@ public partial class MainWindow
             savedPasswords = s.SavedPasswords.Take(24).ToList(),
             deleteAfterExtract = s.DeleteArchiveAfterExtract,
             ffmpegStatus = SettingsService.ResolveFfmpegPath() is string fp && !string.IsNullOrEmpty(fp) ? fp : "未检测到（可手动指定）",
-            ui = new { settingsBtn = LocalizationService.T("⚙️ 设置") },
+            ui = new
+            {
+                settingsBtn = LocalizationService.T("⚙️ 设置"),
+                navHome = lang.HomeTab,
+                navAppear = LocalizationService.T("🎨 节日液态玻璃皮肤（覆盖主流国家与国际节日）").Split('（')[0].Replace("🎨 ", ""),
+                navSystem = LocalizationService.T("🔑 智能解压密码本（剪贴板嗅探 · 命中排序 · 在线三源更新）").Split('（')[0].Replace("🔑 ", ""),
+                navEngine = LocalizationService.T("🔍 立即检查更新").Replace("🔍 ", ""),
+                drivesTitle = $"💾 {LocalizationService.T("本机磁盘")}",
+                langTitle = LocalizationService.T("🌐 界面语言 (Language)"),
+                skinTitle = LocalizationService.T("🎨 节日液态玻璃皮肤（覆盖主流国家与国际节日）"),
+                pwdTitle = LocalizationService.T("🔑 智能解压密码本（剪贴板嗅探 · 命中排序 · 在线三源更新）")
+            },
             ctxEnabled = s.ContextMenuEnabled,
             ctxArchives = s.ContextMenuArchives,
             ctxImages = s.ContextMenuImages,

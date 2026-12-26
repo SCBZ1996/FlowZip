@@ -84,7 +84,7 @@
                         <!-- Brand Logo -->
                         <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,16,0">
                             <Image Source="pack://application:,,,/Assets/FlowZip_512.png" Width="24" Height="24" Margin="0,0,8,0" RenderOptions.BitmapScalingMode="HighQuality"/>
-                            <TextBlock Text="顺压" Foreground="{StaticResource TextPrimaryBrush}" FontWeight="Bold" FontSize="14" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="BrandZhText" Text="顺压" Foreground="{StaticResource TextPrimaryBrush}" FontWeight="Bold" FontSize="14" VerticalAlignment="Center"/>
                             <TextBlock Text="FlowZip" Foreground="{StaticResource AccentCyanBrush}" FontSize="11.5" Margin="5,1,0,0" VerticalAlignment="Center"/>
                             <Border x:Name="HolidayBadgeBorder" Background="#28FFFFFF" CornerRadius="8" Padding="6,2" Margin="8,0,0,0" VerticalAlignment="Center">
                                 <TextBlock x:Name="HolidayBadgeText" Text="Liquid Glass" Foreground="{StaticResource TextPrimaryBrush}" FontSize="10.5"/>

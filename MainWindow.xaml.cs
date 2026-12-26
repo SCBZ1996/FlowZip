@@ -175,6 +175,13 @@ public partial class MainWindow : Window
 
     private void ApplyLanguageToTabs(AppLanguageOption lang)
     {
+        if (BrandZhText != null)
+        {
+            BrandZhText.Visibility = string.Equals(lang.AppName, "FlowZip", StringComparison.OrdinalIgnoreCase)
+                ? Visibility.Collapsed
+                : Visibility.Visible;
+            BrandZhText.Text = lang.AppName;
+        }
         foreach (var tab in _tabs)
         {
             if (tab.UniqueKey == "dashboard") tab.Title = lang.HomeTab;
