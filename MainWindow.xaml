@@ -12,7 +12,8 @@
         Background="#090D16"
         AllowDrop="True"
         Drop="OnWindowDrop"
-        DragOver="OnWindowDragOver">
+        DragOver="OnWindowDragOver"
+        PreviewKeyDown="OnWindowPreviewKeyDown">
 
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="46"
@@ -23,8 +24,8 @@
 
     <Border BorderBrush="{StaticResource GlassBorderBrush}" BorderThickness="1">
         <Grid>
-            <!-- Apple Liquid Glass Ambient Aurora Backdrop (Dynamic Holiday Skins) -->
-            <Grid IsHitTestVisible="False">
+            <!-- Apple Liquid Glass Ambient Aurora Backdrop (Dynamic Holiday Skins, BitmapCache for smooth resizing) -->
+            <Grid IsHitTestVisible="False" CacheMode="BitmapCache">
                 <Grid.Background>
                     <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
                         <GradientStop x:Name="BgStop1" Color="#090D18" Offset="0.0"/>

@@ -41,6 +41,8 @@
                   Background="Transparent"
                   BorderThickness="0"
                   SelectionMode="Extended"
+                  VirtualizingPanel.IsVirtualizing="True"
+                  VirtualizingPanel.VirtualizationMode="Recycling"
                   ItemContainerStyle="{StaticResource DarkListViewItem}"
                   MouseDoubleClick="OnEntryDoubleClick">
             <ListView.View>

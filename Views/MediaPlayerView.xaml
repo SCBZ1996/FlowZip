@@ -115,7 +115,10 @@
                             <Button Style="{StaticResource GhostButton}" Content="⏭" Padding="7,4" Click="OnNextClick" ToolTip="下一个媒体"/>
                             <Button Style="{StaticResource GhostButton}" Content="⏭帧" Padding="6,4" Click="OnStepFrameClick" ToolTip="单帧步进 (.)" Margin="4,0,0,0"/>
                             <Button x:Name="AbLoopBtn" Style="{StaticResource GhostButton}" Content="A-B" Padding="7,4" Click="OnAbLoopClick" ToolTip="A-B 区间循环复读"/>
-                            <TextBlock x:Name="FileInfoText" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0" MaxWidth="200" TextTrimming="CharacterEllipsis"/>
+                            <Button x:Name="AbExportBtn" Style="{StaticResource ModernButton}" Content="✂️ 导出片段" Visibility="Collapsed" Padding="8,4" Margin="4,0,0,0" Click="OnExportAbClipClick" ToolTip="基于 FFmpeg 流拷贝 1 秒零重编码无损导出 A-B 片段"/>
+                            <Button Style="{StaticResource GhostButton}" Content="🔇 去音" Padding="6,4" Margin="2,0,0,0" Click="OnMuteExportClick" ToolTip="1 秒无损去除视频音轨导出"/>
+                            <Button Style="{StaticResource GhostButton}" Content="🔄 旋90°" Padding="6,4" Margin="2,0,0,0" Click="OnRotateExportClick" ToolTip="无损旋转视频 90° 导出"/>
+                            <TextBlock x:Name="FileInfoText" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0" MaxWidth="170" TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
 
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">

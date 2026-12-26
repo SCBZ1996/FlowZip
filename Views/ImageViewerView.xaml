@@ -46,6 +46,7 @@
                     <Button Style="{StaticResource GhostButton}" Content="📦 压缩" Click="OnQuickCompressClick" Margin="0,0,4,0"/>
                     <Button Style="{StaticResource GhostButton}" Content="📋 复制" Click="OnCopyImageClick" Margin="0,0,4,0"/>
                     <Button Style="{StaticResource GhostButton}" Content="🖼️ 设为壁纸" Click="OnSetWallpaperClick" Margin="0,0,4,0" ToolTip="一键设为 Windows 桌面壁纸"/>
+                    <Button x:Name="GifSplitBtn" Style="{StaticResource ModernButton}" Content="🎞️ 拆帧导出" Visibility="Collapsed" Click="OnSplitGifClick" Margin="0,0,4,0" ToolTip="导出 GIF 所有帧为 PNG"/>
                     <Button Style="{StaticResource GhostButton}" Content="🗑 删除" Click="OnDeleteImageClick" Margin="0,0,8,0"/>
                 </StackPanel>
 
@@ -79,11 +80,12 @@
                         <UniformGrid Columns="2" Margin="0,0,0,12">
                             <Button Style="{StaticResource ModernButton}" Content="✂️ 1:1裁剪" Margin="0,0,5,6" Padding="6,7" Click="OnCropSquareClick"/>
                             <Button Style="{StaticResource ModernButton}" Content="✂️ 16:9裁剪" Margin="0,0,0,6" Padding="6,7" Click="OnCropWideClick"/>
-                            <Button Style="{StaticResource ModernButton}" Content="🧱 马赛克" Margin="0,0,5,6" Padding="6,7" Click="OnMosaicClick"/>
-                            <Button Style="{StaticResource ModernButton}" Content="🌓 灰度" Margin="0,0,0,6" Padding="6,7" Click="OnGrayscaleClick"/>
-                            <Button Style="{StaticResource ModernButton}" Content="🔄 反色" Margin="0,0,5,0" Padding="6,7" Click="OnInvertClick"/>
-                            <Button Style="{StaticResource GhostButton}" Content="↩ 复原" Margin="0,0,0,0" Padding="6,7" Click="OnRevertEditsClick"/>
+                            <Button Style="{StaticResource ModernButton}" Content="✂️ 裁白/透明边" Margin="0,0,5,6" Padding="6,7" Click="OnTrimBorderClick"/>
+                            <Button Style="{StaticResource ModernButton}" Content="🧱 马赛克" Margin="0,0,0,6" Padding="6,7" Click="OnMosaicClick"/>
+                            <Button Style="{StaticResource ModernButton}" Content="🌓 灰度" Margin="0,0,5,6" Padding="6,7" Click="OnGrayscaleClick"/>
+                            <Button Style="{StaticResource ModernButton}" Content="🔄 反色" Margin="0,0,0,6" Padding="6,7" Click="OnInvertClick"/>
                         </UniformGrid>
+                        <Button Style="{StaticResource GhostButton}" Content="↩ 复原原图" Margin="0,0,0,10" Click="OnRevertEditsClick"/>
 
                         <Border BorderBrush="#22FFFFFF" BorderThickness="0,1,0,0" Padding="0,10,0,10">
                             <StackPanel>

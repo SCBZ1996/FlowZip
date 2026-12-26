@@ -91,6 +91,32 @@
                     <ListBox x:Name="EmptyFoldersList" Grid.Row="1" Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextPrimaryBrush}" FontSize="12.5"/>
                 </Grid>
             </TabItem>
+
+            <TabItem Header="🤖 一键智能整理">
+                <Grid Margin="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <DockPanel Grid.Row="0" Margin="0,0,0,8">
+                        <TextBlock x:Name="OrganizeSummaryText" DockPanel.Dock="Left" Text="自动按文件类型归类（先 Dry Run 预览，确认无误再执行，支持一键撤销；已屏蔽系统盘与 Git 目录）" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" VerticalAlignment="Center"/>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button Style="{StaticResource ModernButton}" Content="👁 预览归类方案 (Dry Run)" Click="OnPreviewOrganizeClick" Margin="0,0,8,0"/>
+                            <Button x:Name="UndoOrganizeBtn" Style="{StaticResource GhostButton}" Content="↩ 撤销上次整理" IsEnabled="False" Click="OnUndoOrganizeClick" Margin="0,0,8,0"/>
+                            <Button x:Name="ExecOrganizeBtn" Style="{StaticResource AccentButton}" Content="✅ 确认执行整理" IsEnabled="False" Click="OnExecuteOrganizeClick"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <ListView x:Name="OrganizePlanList" Grid.Row="1" Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource DarkListViewItem}" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                        <ListView.View>
+                            <GridView ColumnHeaderContainerStyle="{StaticResource DarkGridViewColumnHeader}">
+                                <GridViewColumn Header="原文件名" Width="260" DisplayMemberBinding="{Binding FileName}"/>
+                                <GridViewColumn Header="归类目录" Width="130" DisplayMemberBinding="{Binding TargetCategory}"/>
+                                <GridViewColumn Header="目标完整路径" Width="460" DisplayMemberBinding="{Binding DestinationPath}"/>
+                            </GridView>
+                        </ListView.View>
+                    </ListView>
+                </Grid>
+            </TabItem>
         </TabControl>
 
         <TextBlock x:Name="StatusText" Grid.Row="3" Text="请选择目录后点击开始扫描。" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,10,0,0"/>

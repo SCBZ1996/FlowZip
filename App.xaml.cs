@@ -8,6 +8,8 @@ namespace FlowZip;
 
 public partial class App : System.Windows.Application
 {
+    private SingleInstanceService? _singleInstance;
+
     protected override void OnStartup(StartupEventArgs e)
     {
         // Ensure TLS 1.2 is enabled on Windows 7 SP1 / 8.1 for Gitee / GitCode / GitHub update checks
@@ -69,9 +71,23 @@ public partial class App : System.Windows.Application
             }
         }
 
+        // Single-instance check for main window (quick context-menu tasks above run independently in parallel)
+        _singleInstance = new SingleInstanceService();
+        if (!_singleInstance.TryAcquirePrimary())
+        {
+            SingleInstanceService.ForwardArgsToPrimary(e.Args.Length > 0 ? e.Args : new[] { "--activate" });
+            Shutdown();
+            return;
+        }
+
         var mainWindow = new MainWindow(e.Args);
         MainWindow = mainWindow;
         mainWindow.Show();
+
+        _singleInstance.StartListening(incomingArgs =>
+        {
+            Dispatcher.Invoke(() => mainWindow.HandleExternalArgs(incomingArgs));
+        });
     }
 
     private static bool TryParseQuickMode(string flag, out QuickTaskMode mode)
@@ -101,6 +117,7 @@ public partial class App : System.Windows.Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _singleInstance?.Dispose();
         ArchiveService.CleanupTempCache();
         base.OnExit(e);
     }

@@ -38,8 +38,11 @@ public partial class SettingsInstallView : UserControl
 
     private void RefreshPasswords()
     {
+        var s = SettingsService.Current;
         PasswordListBox.ItemsSource = null;
-        PasswordListBox.ItemsSource = SettingsService.Current.SavedPasswords.ToList();
+        PasswordListBox.ItemsSource = s.SavedPasswords.ToList();
+        if (PasswordBookSummaryText != null)
+            PasswordBookSummaryText.Text = $"个人私密库：{s.SavedPasswords.Count} 条  ·  在线社区库：{s.CommunityPasswords.Count} 条  ·  自定义订阅源：{s.CustomPasswordUrls.Count} 个（3 秒熔断保护）";
     }
 
     private void OnSkinSelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -246,6 +249,63 @@ public partial class SettingsInstallView : UserControl
             SettingsService.RemovePassword(pwd);
             RefreshPasswords();
         }
+    }
+
+    private async void OnSyncPasswordBookClick(object sender, RoutedEventArgs e)
+    {
+        SyncPwdBookBtn.IsEnabled = false;
+        PwdSyncStatusText.Text = "正在并发拉取 Gitee / GitCode / GitHub 社区密码本...";
+        try
+        {
+            var res = await PasswordBookService.UpdateFromOnlineAsync();
+            PwdSyncStatusText.Text = res.Message;
+            RefreshPasswords();
+        }
+        catch (Exception ex) { PwdSyncStatusText.Text = $"同步失败：{ex.Message}"; }
+        finally { SyncPwdBookBtn.IsEnabled = true; }
+    }
+
+    private void OnAddCustomPwdUrlClick(object sender, RoutedEventArgs e)
+    {
+        string url = CustomPwdUrlBox.Text.Trim();
+        if (!url.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+        {
+            System.Windows.MessageBox.Show("请输入有效的 http(s):// 密码本 Raw 订阅地址。", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        if (!SettingsService.Current.CustomPasswordUrls.Contains(url))
+        {
+            SettingsService.Current.CustomPasswordUrls.Add(url);
+            SettingsService.Save();
+        }
+        CustomPwdUrlBox.Clear();
+        PwdSyncStatusText.Text = $"✅ 已添加订阅源：{url}（点击「三源在线更新密码本」即可拉取）";
+        RefreshPasswords();
+    }
+
+    private void OnImportPasswordsClick(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog { Title = "导入密码本 (.txt)", Filter = "文本文件 (*.txt)|*.txt|所有文件 (*.*)|*.*" };
+        if (dlg.ShowDialog() != true) return;
+        try
+        {
+            int added = PasswordBookService.ImportFromFile(dlg.FileName);
+            RefreshPasswords();
+            PwdSyncStatusText.Text = $"✅ 导入完成：新增 {added} 条个人密码。";
+        }
+        catch (Exception ex) { System.Windows.MessageBox.Show($"导入失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error); }
+    }
+
+    private void OnExportPasswordsClick(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.SaveFileDialog { Title = "导出密码本 (.txt)", FileName = "FlowZip_passwords.txt", Filter = "文本文件 (*.txt)|*.txt" };
+        if (dlg.ShowDialog() != true) return;
+        try
+        {
+            PasswordBookService.ExportToFile(dlg.FileName);
+            PwdSyncStatusText.Text = $"✅ 已导出全部密码至：{dlg.FileName}";
+        }
+        catch (Exception ex) { System.Windows.MessageBox.Show($"导出失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error); }
     }
 
     private void OnPrefsChanged(object sender, RoutedEventArgs e)

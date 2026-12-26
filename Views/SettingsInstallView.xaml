@@ -112,16 +112,32 @@
                 </StackPanel>
             </Border>
 
-            <!-- 4. Password Codebook -->
+            <!-- 4. Password Codebook (Local + 3-Source Online Sync + Custom URL) -->
             <Border Background="{StaticResource GlassSurfaceBrush}" BorderBrush="{StaticResource GlassBorderBrush}" BorderThickness="1" CornerRadius="16" Padding="20,16" Margin="0,0,0,16">
                 <StackPanel>
-                    <TextBlock Text="🔑 常用解压密码本（自动静默尝试）" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15" FontWeight="SemiBold"/>
-                    <TextBlock Text="遇到加密的 ZIP / 7z / RAR 时，顺压会先依次用下列密码静默尝试解密。" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,3,0,12"/>
+                    <DockPanel Margin="0,0,0,8">
+                        <StackPanel DockPanel.Dock="Left">
+                            <TextBlock Text="🔑 智能解压密码本（剪贴板嗅探 · 命中排序 · 在线三源更新）" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="PasswordBookSummaryText" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,3,0,0"/>
+                        </StackPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="SyncPwdBookBtn" Style="{StaticResource AccentButton}" Content="🔄 三源在线更新密码本" Click="OnSyncPasswordBookClick" Margin="0,0,6,0"/>
+                            <Button Style="{StaticResource ModernButton}" Content="📂 导入 txt" Click="OnImportPasswordsClick" Margin="0,0,6,0"/>
+                            <Button Style="{StaticResource GhostButton}" Content="💾 导出 txt" Click="OnExportPasswordsClick"/>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <TextBlock x:Name="PwdSyncStatusText" Foreground="{StaticResource AccentCyanBrush}" FontSize="11.5" TextWrapping="Wrap" Margin="0,0,0,8"/>
+
+                    <DockPanel Margin="0,0,0,8">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource ModernButton}" Content="➕ 添加自定义订阅源" Click="OnAddCustomPwdUrlClick" Margin="8,0,0,0"/>
+                        <TextBox x:Name="CustomPwdUrlBox" Style="{StaticResource ModernTextBox}" ToolTip="输入任意 raw passwords.txt 网址（每行一个密码，支持 # 注释）"/>
+                    </DockPanel>
 
                     <DockPanel Margin="0,0,0,10">
-                        <Button DockPanel.Dock="Right" Style="{StaticResource AccentButton}" Content="➕ 添加密码" Click="OnAddPasswordClick" Margin="8,0,0,0"/>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource AccentButton}" Content="➕ 添加个人密码" Click="OnAddPasswordClick" Margin="8,0,0,0"/>
                         <Button DockPanel.Dock="Right" Style="{StaticResource ModernButton}" Content="🗑 删除选中" Click="OnRemovePasswordClick" Margin="8,0,0,0"/>
-                        <TextBox x:Name="NewPasswordBox" Style="{StaticResource ModernTextBox}"/>
+                        <TextBox x:Name="NewPasswordBox" Style="{StaticResource ModernTextBox}" ToolTip="输入常用个人密码（与社区在线库隔离，永不被覆盖）"/>
                     </DockPanel>
 
                     <ListBox x:Name="PasswordListBox" Height="100" Background="#4D0A101E" BorderBrush="{StaticResource GlassBorderBrush}" Foreground="{StaticResource TextPrimaryBrush}" FontFamily="Consolas" FontSize="13"/>

@@ -49,22 +49,45 @@ public static class ArchiveService
         return ArchiveFactory.Open(archivePath, opts);
     }
 
+    public static string? TryReadClipboardPassword()
+    {
+        try
+        {
+            string? clip = null;
+            var app = System.Windows.Application.Current;
+            if (app != null && !app.Dispatcher.CheckAccess())
+                app.Dispatcher.Invoke(() => { if (System.Windows.Clipboard.ContainsText()) clip = System.Windows.Clipboard.GetText(); });
+            else if (System.Windows.Clipboard.ContainsText())
+                clip = System.Windows.Clipboard.GetText();
+            return clip;
+        }
+        catch { return null; }
+    }
+
     /// <summary>
-    /// Tries opening & validating an archive with explicit password, then no password, then SavedPasswords codebook.
+    /// Tries opening & validating an archive with explicit password, no password, clipboard sniff,
+    /// then hit-ranked user + community password book with a 3-second circuit breaker.
     /// </summary>
     public static string? ResolveWorkingPassword(string archivePath, string? explicitPassword = null)
     {
         var candidates = new List<string?>();
         if (!string.IsNullOrEmpty(explicitPassword)) candidates.Add(explicitPassword);
         candidates.Add(null);
-        foreach (string pwd in SettingsService.Current.SavedPasswords)
+
+        string? clip = TryReadClipboardPassword();
+        foreach (string pwd in PasswordBookService.BuildOrderedCandidates(clip))
         {
             if (!candidates.Contains(pwd)) candidates.Add(pwd);
         }
 
         bool sawEncrypted = false;
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+
         foreach (string? pwd in candidates)
         {
+            if (pwd != null && pwd != explicitPassword && sw.ElapsedMilliseconds > 3000)
+                break; // 3-second circuit breaker to prevent UI hang on slow KDF archives
+
             try
             {
                 using var archive = OpenWithPassword(archivePath, pwd);
@@ -76,24 +99,17 @@ public static class ArchiveService
                     byte[] probe = new byte[64];
                     _ = stream.Read(probe, 0, probe.Length);
                 }
+                if (!string.IsNullOrEmpty(pwd))
+                    PasswordBookService.RecordHit(pwd);
                 return pwd;
             }
-            catch (CryptographicException)
-            {
-                sawEncrypted = true;
-            }
-            catch (InvalidFormatException)
-            {
-                sawEncrypted = true;
-            }
-            catch
-            {
-                if (pwd != null) sawEncrypted = true;
-            }
+            catch (CryptographicException) { sawEncrypted = true; }
+            catch (InvalidFormatException) { sawEncrypted = true; }
+            catch { if (pwd != null) sawEncrypted = true; }
         }
 
         if (sawEncrypted)
-            throw new ArchivePasswordRequiredException("压缩包已加密，常用密码本未匹配，请输入解压密码。");
+            throw new ArchivePasswordRequiredException("压缩包已加密，常用密码本与剪贴板均未匹配，请输入解压密码。");
 
         return null;
     }

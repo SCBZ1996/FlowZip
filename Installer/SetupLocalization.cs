@@ -38,7 +38,7 @@ public static class SetupLocalization
     public static readonly List<SetupLanguagePack> Packs = new()
     {
         new("zh-CN", "简体中文",
-            "顺压 FlowZip v0.0.1 安装向导", "顺压", "开源纯净版",
+            "顺压 FlowZip v0.0.2 安装向导", "顺压", "开源纯净版",
             "极速压缩解压 · 免解压直看图包/视频 · 格式转换 · 文件三件套",
             "安装目录（可快捷切盘或手动浏览）", "浏览...",
             "系统集成选项（均可在卸载时彻底清理）",
@@ -52,7 +52,7 @@ public static class SetupLocalization
             "🎉 安装完成！已注册系统集成与卸载项。", "安装失败", "选择顺压 FlowZip 安装目录"),
 
         new("zh-TW", "繁體中文",
-            "順壓 FlowZip v0.0.1 安裝精靈", "順壓", "開源純淨版",
+            "順壓 FlowZip v0.0.2 安裝精靈", "順壓", "開源純淨版",
             "極速壓縮解壓 · 免解壓直看圖包/影片 · 格式轉換 · 檔案三件套",
             "安裝目錄（可快速切換磁碟或手動瀏覽）", "瀏覽...",
             "系統整合選項（皆可於解除安裝時徹底清除）",
@@ -66,7 +66,7 @@ public static class SetupLocalization
             "🎉 安裝完成！已註冊系統整合與解除安裝項目。", "安裝失敗", "選擇順壓 FlowZip 安裝目錄"),
 
         new("en-US", "English",
-            "FlowZip v0.0.1 Setup Wizard", "FlowZip", "Open Source",
+            "FlowZip v0.0.2 Setup Wizard", "FlowZip", "Open Source",
             "Fast Archiver · Direct Image/Video Preview · Converter · File Utilities",
             "Installation Folder (Quick-switch drive or browse)", "Browse...",
             "System Integration (Cleanly removable on uninstall)",
@@ -80,7 +80,7 @@ public static class SetupLocalization
             "🎉 Installed! Ready to launch FlowZip.", "Installation failed", "Select FlowZip Installation Folder"),
 
         new("ja-JP", "日本語",
-            "FlowZip v0.0.1 セットアップ", "FlowZip", "オープンソース",
+            "FlowZip v0.0.2 セットアップ", "FlowZip", "オープンソース",
             "高速圧縮・解凍 · 書庫内画像/動画プレビュー · 形式変換 · ファイルツール",
             "インストール先（ドライブ切替または手動選択）", "参照...",
             "システム統合オプション（アンインストール時に完全削除）",
@@ -94,7 +94,7 @@ public static class SetupLocalization
             "🎉 インストールが完了しました！", "インストールに失敗しました", "インストール先フォルダーを選択"),
 
         new("ko-KR", "한국어",
-            "FlowZip v0.0.1 설치 마법사", "FlowZip", "오픈소스",
+            "FlowZip v0.0.2 설치 마법사", "FlowZip", "오픈소스",
             "초고속 압축/해제 · 압축 없이 이미지/동영상 미리보기 · 변환 · 파일 도구",
             "설치 경로 (드라이브 빠른 전환 또는 직접 선택)", "찾아보기...",
             "시스템 통합 옵션 (제거 시 깔끔하게 삭제됨)",
@@ -108,7 +108,7 @@ public static class SetupLocalization
             "🎉 설치가 완료되었습니다!", "설치 실패", "FlowZip 설치 폴더 선택"),
 
         new("de-DE", "Deutsch",
-            "FlowZip v0.0.1 Installationsassistent", "FlowZip", "Open Source",
+            "FlowZip v0.0.2 Installationsassistent", "FlowZip", "Open Source",
             "Schnelles Entpacken · Direkte Medienvorschau · Konverter · Datei-Tools",
             "Installationsordner (Laufwerk wählen oder durchsuchen)", "Durchsuchen...",
             "Systemintegration (Bei Deinstallation rückstandsfrei entfernbar)",
@@ -122,7 +122,7 @@ public static class SetupLocalization
             "🎉 Installation abgeschlossen!", "Installation fehlgeschlagen", "Installationsordner auswählen"),
 
         new("fr-FR", "Français",
-            "Assistant d'installation FlowZip v0.0.1", "FlowZip", "Open Source",
+            "Assistant d'installation FlowZip v0.0.2", "FlowZip", "Open Source",
             "Compression rapide · Aperçu direct média · Convertisseur · Outils fichiers",
             "Dossier d'installation (Changer de lecteur ou parcourir)", "Parcourir...",
             "Intégration système (Nettoyage complet à la désinstallation)",
@@ -136,7 +136,7 @@ public static class SetupLocalization
             "🎉 Installation terminée !", "Échec de l'installation", "Choisir le dossier d'installation"),
 
         new("es-ES", "Español",
-            "Asistente de instalación FlowZip v0.0.1", "FlowZip", "Código Abierto",
+            "Asistente de instalación FlowZip v0.0.2", "FlowZip", "Código Abierto",
             "Compresión rápida · Vista previa directa · Conversor · Utilidades",
             "Carpeta de instalación (Cambiar unidad o examinar)", "Examinar...",
             "Integración del sistema (Se limpia por completo al desinstalar)",

@@ -45,6 +45,46 @@ public partial class MainWindow : Window
         }
     }
 
+    public void HandleExternalArgs(string[] args)
+    {
+        if (WindowState == WindowState.Minimized)
+            WindowState = WindowState.Normal;
+        Activate();
+        Topmost = true;
+        Topmost = false;
+        Focus();
+
+        foreach (string arg in args)
+        {
+            if (arg == "--activate") continue;
+            if (File.Exists(arg)) OpenFile(arg);
+            else if (Directory.Exists(arg)) OpenNewBrowserTab(arg, canClose: true);
+        }
+    }
+
+    private void OnWindowPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            if (e.Key == Key.W && _activeTab != null && _activeTab.CanClose)
+            {
+                CloseTab(_activeTab);
+                e.Handled = true;
+            }
+            else if (e.Key == Key.T)
+            {
+                OpenNewBrowserTab(canClose: true);
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Tab && _tabs.Count > 1 && _activeTab != null)
+            {
+                int next = (_tabs.IndexOf(_activeTab) + 1) % _tabs.Count;
+                ActivateTab(_tabs[next]);
+                e.Handled = true;
+            }
+        }
+    }
+
     private async void OnMainWindowLoaded(object sender, RoutedEventArgs e)
     {
         if (!SettingsService.Current.AutoCheckUpdates) return;

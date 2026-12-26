@@ -7,7 +7,11 @@ namespace FlowZip.Services;
 public class AppSettings
 {
     public List<string> SavedPasswords { get; set; } = new() { "123456", "888888", "000000" };
+    public List<string> CommunityPasswords { get; set; } = new() { "666666", "12345678", "www.ghxi.com", "www.aihao.cc", "52pojie" };
+    public List<string> CustomPasswordUrls { get; set; } = new();
+    public Dictionary<string, int> PasswordHitCounts { get; set; } = new(StringComparer.Ordinal);
     public List<string> RecentFiles { get; set; } = new();
+    public Dictionary<string, string> FileTags { get; set; } = new(StringComparer.OrdinalIgnoreCase); // path -> tag label
     public Dictionary<string, int> ReadingProgress { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public bool DeleteArchiveAfterExtract { get; set; }
     public string FfmpegPath { get; set; } = string.Empty;

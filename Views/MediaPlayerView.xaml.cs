@@ -34,6 +34,7 @@ public partial class MediaPlayerView : UserControl, IDisposable
     private TimeSpan? _abPointA;
     private TimeSpan? _abPointB;
     private List<SubtitleCue> _subtitles = new();
+    private readonly CancellationTokenSource _ffmpegCts = new();
 
     public event Action<string>? TitleChanged;
 
@@ -390,6 +391,7 @@ public partial class MediaPlayerView : UserControl, IDisposable
             {
                 _abPointB = Player.Position;
                 AbLoopBtn.Content = "A⇄B";
+                AbExportBtn.Visibility = Visibility.Visible;
                 ShowOsd($"🔁 A-B 循环：{FormatTime(_abPointA.Value)} → {FormatTime(_abPointB.Value)}");
             }
         }
@@ -398,8 +400,49 @@ public partial class MediaPlayerView : UserControl, IDisposable
             _abPointA = null;
             _abPointB = null;
             AbLoopBtn.Content = "A-B";
+            AbExportBtn.Visibility = Visibility.Collapsed;
             ShowOsd("已取消 A-B 循环");
         }
+    }
+
+    private async void OnExportAbClipClick(object sender, RoutedEventArgs e)
+    {
+        if (!_abPointA.HasValue || !_abPointB.HasValue || _playlist.Count == 0) return;
+        string path = _playlist[_currentIndex];
+        string outDir = Path.GetDirectoryName(path) ?? Environment.CurrentDirectory;
+        ShowOsd("✂️ 正在零重编码无损导出 A-B 片段...");
+        try
+        {
+            string outFile = await MediaConverterService.LosslessCutMediaAsync(path, _abPointA.Value, _abPointB.Value, outDir, _ffmpegCts.Token);
+            ShowOsd($"✅ 已无损导出：{Path.GetFileName(outFile)}");
+        }
+        catch (Exception ex) { System.Windows.MessageBox.Show(ex.Message, "顺压无损剪辑", MessageBoxButton.OK, MessageBoxImage.Warning); }
+    }
+
+    private async void OnMuteExportClick(object sender, RoutedEventArgs e)
+    {
+        if (_playlist.Count == 0) return;
+        string path = _playlist[_currentIndex];
+        ShowOsd("🔇 正在 1 秒无损去音轨导出...");
+        try
+        {
+            string outFile = await MediaConverterService.LosslessMuteOrRotateAsync(path, Path.GetDirectoryName(path) ?? Environment.CurrentDirectory, mute: true, ct: _ffmpegCts.Token);
+            ShowOsd($"✅ 已导出静音版：{Path.GetFileName(outFile)}");
+        }
+        catch (Exception ex) { System.Windows.MessageBox.Show(ex.Message, "顺压播放器", MessageBoxButton.OK, MessageBoxImage.Warning); }
+    }
+
+    private async void OnRotateExportClick(object sender, RoutedEventArgs e)
+    {
+        if (_playlist.Count == 0) return;
+        string path = _playlist[_currentIndex];
+        ShowOsd("🔄 正在无损旋转 90° 导出...");
+        try
+        {
+            string outFile = await MediaConverterService.LosslessMuteOrRotateAsync(path, Path.GetDirectoryName(path) ?? Environment.CurrentDirectory, mute: false, rotateDegrees: 90, ct: _ffmpegCts.Token);
+            ShowOsd($"✅ 已导出旋转版：{Path.GetFileName(outFile)}");
+        }
+        catch (Exception ex) { System.Windows.MessageBox.Show(ex.Message, "顺压播放器", MessageBoxButton.OK, MessageBoxImage.Warning); }
     }
 
     private void OnLoadSubtitleClick(object sender, RoutedEventArgs e)
@@ -554,6 +597,7 @@ public partial class MediaPlayerView : UserControl, IDisposable
 
     public void Dispose()
     {
+        try { _ffmpegCts.Cancel(); _ffmpegCts.Dispose(); } catch { }
         if (_isFullscreen && Window.GetWindow(this) is MainWindow mainWin)
             mainWin.SetTrueFullscreen(false);
         _timer.Stop();

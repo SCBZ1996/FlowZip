@@ -114,7 +114,9 @@ public partial class ImageViewerView : UserControl, IDisposable
             bmp.Freeze();
         }
 
-        if (_preloadCache.Count > 8) _preloadCache.Clear();
+        // Strict 3-frame sliding cache [cur-1, cur, cur+1] to keep memory footprint minimal
+        foreach (int oldKey in _preloadCache.Keys.Where(k => Math.Abs(k - _currentIndex) > 1).ToList())
+            _preloadCache.Remove(oldKey);
         _preloadCache[idx] = bmp;
         return bmp;
     }
@@ -161,6 +163,9 @@ public partial class ImageViewerView : UserControl, IDisposable
             string pageText = showSecond ? $"{_currentIndex + 1}-{secondIdx + 1}/{_playlist.Count}" : $"{_currentIndex + 1}/{_playlist.Count}";
             FileNameText.Text = pageText;
             MetaInfoText.Text = $"{displayName}  ·  {FileEntryItem.FormatBytes(fi.Length)}  ·  {bmp1.PixelWidth}×{bmp1.PixelHeight}";
+            GifSplitBtn.Visibility = Path.GetExtension(_currentLocalPath).Equals(".gif", StringComparison.OrdinalIgnoreCase)
+                ? Visibility.Visible
+                : Visibility.Collapsed;
             TitleChanged?.Invoke(displayName);
 
             PreloadNextPagesAsync(_currentIndex + (_dualPageMode ? 2 : 1));
@@ -214,6 +219,39 @@ public partial class ImageViewerView : UserControl, IDisposable
     private void OnToggleEditDrawerClick(object sender, RoutedEventArgs e)
     {
         EditDrawer.Visibility = EditDrawer.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void OnTrimBorderClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var src = EnsureEditableBitmap();
+            var trimmed = MediaConverterService.TrimImageBorders(src);
+            _editableBitmap?.Dispose();
+            _editableBitmap = trimmed;
+            CommitEditedBitmap(_editableBitmap);
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show($"裁边失败：{ex.Message}", "顺压看图", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void OnSplitGifClick(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrEmpty(_currentLocalPath) || !File.Exists(_currentLocalPath)) return;
+        try
+        {
+            string outDir = Path.Combine(Path.GetDirectoryName(_currentLocalPath) ?? Environment.CurrentDirectory,
+                $"{Path.GetFileNameWithoutExtension(_currentLocalPath)}_GIF帧");
+            int count = MediaConverterService.SplitGifFrames(_currentLocalPath, outDir);
+            System.Windows.MessageBox.Show($"🎞️ 已拆出 {count} 帧 PNG：\n{outDir}", "顺压看图", MessageBoxButton.OK, MessageBoxImage.Information);
+            System.Diagnostics.Process.Start("explorer.exe", outDir);
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show($"GIF 拆帧失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     private void OnCropSquareClick(object sender, RoutedEventArgs e) => CropToAspect(1.0);
@@ -621,8 +659,22 @@ public partial class ImageViewerView : UserControl, IDisposable
 
     private void OnCanvasMouseWheel(object sender, MouseWheelEventArgs e)
     {
+        // Pointer-anchored smooth zoom (WPS Photo / Photoshop feel)
+        double oldZoom = _zoom;
         double factor = e.Delta > 0 ? 1.15 : 1 / 1.15;
-        _zoom = Math.Clamp(_zoom * factor, 0.1, 8.0);
+        double newZoom = Math.Clamp(oldZoom * factor, 0.1, 8.0);
+        if (Math.Abs(newZoom - oldZoom) < 0.0001) return;
+
+        var pos = e.GetPosition(CanvasHost);
+        double cx = CanvasHost.ActualWidth / 2.0;
+        double cy = CanvasHost.ActualHeight / 2.0;
+        double dx = pos.X - cx - ImgTranslate.X;
+        double dy = pos.Y - cy - ImgTranslate.Y;
+        double ratio = newZoom / oldZoom;
+
+        ImgTranslate.X -= dx * (ratio - 1.0);
+        ImgTranslate.Y -= dy * (ratio - 1.0);
+        _zoom = newZoom;
         ApplyTransform();
     }
 

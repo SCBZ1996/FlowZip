@@ -11,6 +11,8 @@ namespace FlowZip.Views;
 public partial class CleanerView : UserControl
 {
     private DiskScanReport? _lastReport;
+    private List<OrganizePlanItem> _organizePlan = new();
+    private List<(string OldPath, string NewPath)> _organizeUndoStack = new();
 
     public CleanerView(string? initialDir = null)
     {
@@ -138,5 +140,65 @@ public partial class CleanerView : UserControl
         }
         StatusText.Text = $"已清理 {removed} 个空文件夹。";
         OnScanClick(sender, e);
+    }
+
+    private void OnPreviewOrganizeClick(object sender, RoutedEventArgs e)
+    {
+        string dir = DirBox.Text.Trim();
+        if (!Directory.Exists(dir)) return;
+        try
+        {
+            _organizePlan = FileOpsService.BuildSmartOrganizePlan(dir);
+            OrganizePlanList.ItemsSource = _organizePlan;
+            ExecOrganizeBtn.IsEnabled = _organizePlan.Count > 0;
+            OrganizeSummaryText.Text = $"预览完成：共 {_organizePlan.Count} 个散落文件将被归类到对应子文件夹（尚未移动任何文件）。";
+            StatusText.Text = OrganizeSummaryText.Text;
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show(ex.Message, "安全护栏拦截", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void OnExecuteOrganizeClick(object sender, RoutedEventArgs e)
+    {
+        if (_organizePlan.Count == 0) return;
+        var res = System.Windows.MessageBox.Show(
+            $"确定要按预览方案整理 {_organizePlan.Count} 个文件吗？\n执行后随时可点击「撤销上次整理」还原。",
+            "顺压智能整理", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (res != MessageBoxResult.Yes) return;
+
+        try
+        {
+            _organizeUndoStack = FileOpsService.ExecuteOrganizePlan(_organizePlan);
+            _organizePlan.Clear();
+            OrganizePlanList.ItemsSource = null;
+            ExecOrganizeBtn.IsEnabled = false;
+            UndoOrganizeBtn.IsEnabled = _organizeUndoStack.Count > 0;
+            OrganizeSummaryText.Text = $"✅ 已成功归类整理 {_organizeUndoStack.Count} 个文件！";
+            StatusText.Text = OrganizeSummaryText.Text;
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show($"整理失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void OnUndoOrganizeClick(object sender, RoutedEventArgs e)
+    {
+        if (_organizeUndoStack.Count == 0) return;
+        try
+        {
+            FileToolsService.UndoBatchRename(_organizeUndoStack);
+            int restored = _organizeUndoStack.Count;
+            _organizeUndoStack.Clear();
+            UndoOrganizeBtn.IsEnabled = false;
+            OrganizeSummaryText.Text = $"↩ 已将 {restored} 个文件原路还原回原位置！";
+            StatusText.Text = OrganizeSummaryText.Text;
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show($"撤销失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 }

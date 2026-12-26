@@ -19,6 +19,7 @@ public partial class HomeView : UserControl
     private readonly Stack<string> _forwardStack = new();
     private List<FileEntryItem> _allItems = new();
     private FileEntryItem? _selectedItem;
+    private CancellationTokenSource? _previewCts;
 
     public event Action<string>? TitleChanged;
 
@@ -28,11 +29,55 @@ public partial class HomeView : UserControl
         _openFileCallback = openFileCallback;
         _openToolCallback = openToolCallback;
         LoadDrives();
+        LoadTags();
 
         string startDir = !string.IsNullOrEmpty(initialDir) && Directory.Exists(initialDir)
             ? initialDir
             : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         NavigateTo(startDir);
+        Unloaded += (_, _) => { _previewCts?.Cancel(); _previewCts?.Dispose(); _previewCts = null; };
+    }
+
+    private void LoadTags()
+    {
+        if (TagsPanel == null) return;
+        TagsPanel.Children.Clear();
+        var tags = SettingsService.Current.FileTags;
+        if (tags.Count == 0)
+        {
+            TagsPanel.Children.Add(new TextBlock
+            {
+                Text = "右键文件可添加收藏",
+                Foreground = (System.Windows.Media.Brush)FindResource("TextMutedBrush"),
+                FontSize = 11,
+                Margin = new Thickness(8, 2, 0, 2)
+            });
+            return;
+        }
+
+        foreach (var kv in tags.Take(20))
+        {
+            string path = kv.Key;
+            string name = Path.GetFileName(path.TrimEnd('\\'));
+            if (string.IsNullOrEmpty(name)) name = path;
+            var btn = new System.Windows.Controls.Button
+            {
+                Style = (Style)FindResource("GhostButton"),
+                HorizontalContentAlignment = System.Windows.HorizontalAlignment.Left,
+                Content = $"⭐ {name}",
+                ToolTip = path,
+                Tag = path
+            };
+            btn.Click += (s, _) =>
+            {
+                if (s is System.Windows.Controls.Button b && b.Tag is string p)
+                {
+                    if (Directory.Exists(p)) NavigateTo(p);
+                    else if (File.Exists(p)) _openFileCallback(p, false);
+                }
+            };
+            TagsPanel.Children.Add(btn);
+        }
     }
 
     private void LoadDrives()
@@ -189,10 +234,22 @@ public partial class HomeView : UserControl
     private void OnQuickVideosClick(object sender, RoutedEventArgs e) =>
         NavigateTo(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos));
 
-    private void OnFileSelectionChanged(object sender, SelectionChangedEventArgs e)
+    private async void OnFileSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         _selectedItem = FileListView.SelectedItem as FileEntryItem;
-        UpdatePreviewPane(_selectedItem);
+        _previewCts?.Cancel();
+        _previewCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _previewCts = cts;
+        var item = _selectedItem;
+
+        try
+        {
+            await Task.Delay(120, cts.Token);
+            if (!cts.IsCancellationRequested)
+                UpdatePreviewPane(item);
+        }
+        catch (TaskCanceledException) { }
     }
 
     private void UpdatePreviewPane(FileEntryItem? item)
@@ -386,5 +443,109 @@ public partial class HomeView : UserControl
     {
         if (FileListView.SelectedItem is FileEntryItem item)
             System.Windows.Clipboard.SetText(item.FullPath);
+    }
+
+    private void OnContextMagicFixClick(object sender, RoutedEventArgs e)
+    {
+        if (FileListView.SelectedItem is not FileEntryItem item || item.IsDirectory) return;
+        try
+        {
+            var detected = FileOpsService.DetectRealFileType(item.FullPath);
+            if (detected == null)
+            {
+                System.Windows.MessageBox.Show("未能通过文件头魔数识别出常见二进制格式（可能是纯文本或未知格式）。", "顺压魔数检测", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            string currentExt = Path.GetExtension(item.FullPath);
+            if (string.Equals(currentExt, detected.Value.DetectedExt, StringComparison.OrdinalIgnoreCase))
+            {
+                System.Windows.MessageBox.Show($"✅ 文件头校验正常：{detected.Value.Description} ({detected.Value.DetectedExt})", "顺压魔数检测", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            var res = System.Windows.MessageBox.Show(
+                $"检测到真实格式为：{detected.Value.Description} ({detected.Value.DetectedExt})\n当前后缀为：{(string.IsNullOrEmpty(currentExt) ? "(无)" : currentExt)}\n\n是否自动修复扩展名？",
+                "顺压魔数修复", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (res == MessageBoxResult.Yes)
+            {
+                string fixedPath = Path.ChangeExtension(item.FullPath, detected.Value.DetectedExt);
+                if (File.Exists(fixedPath))
+                    fixedPath = Path.Combine(Path.GetDirectoryName(item.FullPath)!, $"{Path.GetFileNameWithoutExtension(item.FullPath)}_fixed{detected.Value.DetectedExt}");
+                File.Move(item.FullPath, fixedPath);
+                NavigateTo(_currentDir, recordHistory: false);
+                StatusText.Text = $"✅ 已修复真实后缀：{Path.GetFileName(fixedPath)}";
+            }
+        }
+        catch (Exception ex) { System.Windows.MessageBox.Show($"检测失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error); }
+    }
+
+    private async void OnContextFlattenFolderClick(object sender, RoutedEventArgs e)
+    {
+        string targetDir = (FileListView.SelectedItem is FileEntryItem item && item.IsDirectory) ? item.FullPath : _currentDir;
+        if (!Directory.Exists(targetDir)) return;
+        var res = System.Windows.MessageBox.Show(
+            $"确定要将「{targetDir}」下所有子目录中的文件平铺提取到该目录并清理空子目录吗？",
+            "平铺提取确认", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (res != MessageBoxResult.Yes) return;
+
+        try
+        {
+            int moved = await Task.Run(() => FileOpsService.FlattenFolder(targetDir));
+            NavigateTo(_currentDir, recordHistory: false);
+            StatusText.Text = $"✅ 已平铺提取 {moved} 个子目录文件。";
+        }
+        catch (Exception ex) { System.Windows.MessageBox.Show(ex.Message, "安全拦截 / 失败", MessageBoxButton.OK, MessageBoxImage.Warning); }
+    }
+
+    private async void OnContextExportTreeClick(object sender, RoutedEventArgs e)
+    {
+        string targetDir = (FileListView.SelectedItem is FileEntryItem item && item.IsDirectory) ? item.FullPath : _currentDir;
+        if (!Directory.Exists(targetDir)) return;
+        try
+        {
+            string md = await Task.Run(() => FileOpsService.ExportDirectoryTreeMarkdown(targetDir));
+            System.Windows.Clipboard.SetText(md);
+            string outFile = Path.Combine(targetDir, "目录树_FlowZip.md");
+            File.WriteAllText(outFile, md, Encoding.UTF8);
+            NavigateTo(_currentDir, recordHistory: false);
+            StatusText.Text = $"✅ 目录树已复制到剪贴板并导出为：{Path.GetFileName(outFile)}";
+        }
+        catch (Exception ex) { System.Windows.MessageBox.Show($"导出目录树失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error); }
+    }
+
+    private async void OnContextRepackZipClick(object sender, RoutedEventArgs e)
+    {
+        if (FileListView.SelectedItem is not FileEntryItem item || item.Kind != FileKind.Archive)
+        {
+            System.Windows.MessageBox.Show("请先选中一个压缩包文件（如 RAR / 7z / TAR）。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        string outZip = Path.Combine(Path.GetDirectoryName(item.FullPath) ?? _currentDir, $"{Path.GetFileNameWithoutExtension(item.FullPath)}_repack.zip");
+        StatusText.Text = $"正在将 {item.Name} 重压为通用 ZIP...";
+        try
+        {
+            await Task.Run(() => FileOpsService.RepackArchiveToZip(item.FullPath, outZip));
+            NavigateTo(_currentDir, recordHistory: false);
+            StatusText.Text = $"✅ 已重压为标准 ZIP：{Path.GetFileName(outZip)}";
+        }
+        catch (Exception ex) { System.Windows.MessageBox.Show($"重压失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error); }
+    }
+
+    private void OnContextToggleTagClick(object sender, RoutedEventArgs e)
+    {
+        if (FileListView.SelectedItem is not FileEntryItem item) return;
+        var tags = SettingsService.Current.FileTags;
+        if (tags.ContainsKey(item.FullPath))
+        {
+            tags.Remove(item.FullPath);
+            StatusText.Text = $"已取消收藏：{item.Name}";
+        }
+        else
+        {
+            tags[item.FullPath] = "收藏";
+            StatusText.Text = $"⭐ 已收藏至左侧标签栏：{item.Name}";
+        }
+        SettingsService.Save();
+        LoadTags();
     }
 }

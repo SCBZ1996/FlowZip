@@ -1,4 +1,5 @@
 using System.IO;
+using PdfSharpCore.Drawing;
 using PdfSharpCore.Pdf;
 using PdfSharpCore.Pdf.IO;
 
@@ -57,6 +58,45 @@ public static class PdfToolsService
             single.Save(Path.Combine(outputDir, $"{baseName}_page_{i + 1:D3}.pdf"));
         }
         return inDoc.PageCount;
+    }
+
+    public static string RotateAllPages(string inputPdfPath, int degrees, string outputPdfPath)
+    {
+        using var doc = PdfReader.Open(inputPdfPath, PdfDocumentOpenMode.Modify);
+        foreach (var page in doc.Pages)
+            page.Rotate = (page.Rotate + degrees) % 360;
+        doc.Save(outputPdfPath);
+        return outputPdfPath;
+    }
+
+    public static string AddWatermark(string inputPdfPath, string watermarkText, string outputPdfPath)
+    {
+        using var doc = PdfReader.Open(inputPdfPath, PdfDocumentOpenMode.Modify);
+        var font = new XFont("Arial", 36, XFontStyle.Bold);
+        var brush = new XSolidBrush(XColor.FromArgb(65, 180, 40, 40));
+
+        foreach (var page in doc.Pages)
+        {
+            using var gfx = XGraphics.FromPdfPage(page, XGraphicsPdfPageOptions.Append);
+            double cx = page.Width.Point / 2.0;
+            double cy = page.Height.Point / 2.0;
+            gfx.TranslateTransform(cx, cy);
+            gfx.RotateTransform(-40);
+            gfx.DrawString(watermarkText, font, brush, new XPoint(0, 0), XStringFormats.Center);
+        }
+        doc.Save(outputPdfPath);
+        return outputPdfPath;
+    }
+
+    public static string EncryptPdf(string inputPdfPath, string password, string outputPdfPath)
+    {
+        using var doc = PdfReader.Open(inputPdfPath, PdfDocumentOpenMode.Modify);
+        doc.SecuritySettings.UserPassword = password;
+        doc.SecuritySettings.OwnerPassword = password;
+        doc.SecuritySettings.PermitPrint = true;
+        doc.SecuritySettings.PermitModifyDocument = false;
+        doc.Save(outputPdfPath);
+        return outputPdfPath;
     }
 
     private static List<int> ParsePageRange(string expr, int maxPage)

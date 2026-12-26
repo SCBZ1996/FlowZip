@@ -57,6 +57,9 @@
 
                         <TextBlock Text="本机磁盘" Foreground="{StaticResource TextMutedBrush}" FontSize="11.5" FontWeight="SemiBold" Margin="8,16,0,6"/>
                         <StackPanel x:Name="DrivesPanel"/>
+
+                        <TextBlock Text="🏷️ 收藏与标签" Foreground="{StaticResource TextMutedBrush}" FontSize="11.5" FontWeight="SemiBold" Margin="8,16,0,6"/>
+                        <StackPanel x:Name="TagsPanel"/>
                     </StackPanel>
                 </ScrollViewer>
             </Border>
@@ -67,6 +70,8 @@
                       Background="Transparent"
                       BorderThickness="0"
                       SelectionMode="Extended"
+                      VirtualizingPanel.IsVirtualizing="True"
+                      VirtualizingPanel.VirtualizationMode="Recycling"
                       ItemContainerStyle="{StaticResource DarkListViewItem}"
                       SelectionChanged="OnFileSelectionChanged"
                       MouseDoubleClick="OnFileDoubleClick">
@@ -94,6 +99,12 @@
                         <MenuItem Header="🗜️ 压缩选中项为 ZIP" Click="OnCreateZipClick"/>
                         <Separator/>
                         <MenuItem Header="🔄 格式转换 / 合并 PDF" Click="OnContextConvertClick"/>
+                        <MenuItem Header="📦 压缩包一键重压为 ZIP" Click="OnContextRepackZipClick"/>
+                        <MenuItem Header="🧬 魔数检测 / 修复真实后缀" Click="OnContextMagicFixClick"/>
+                        <MenuItem Header="📂 平铺提取子目录全部文件" Click="OnContextFlattenFolderClick"/>
+                        <MenuItem Header="🌳 导出目录树 (Markdown)" Click="OnContextExportTreeClick"/>
+                        <MenuItem Header="🏷️ 收藏 / 取消标签" Click="OnContextToggleTagClick"/>
+                        <Separator/>
                         <MenuItem Header="🔢 哈希校验 (MD5/SHA256)" Click="OnContextHashClick"/>
                         <MenuItem Header="🔓 检测 / 解除文件占用" Click="OnContextUnlockClick"/>
                         <MenuItem Header="✏️ 批量重命名" Click="OnContextRenameClick"/>
@@ -161,7 +172,7 @@
         <Border Grid.Row="2" Background="{StaticResource BgSecondaryBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="14,6">
             <DockPanel>
                 <TextBlock x:Name="StatusText" DockPanel.Dock="Left" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"/>
-                <TextBlock Text="顺压 FlowZip v0.1.0 · 支持拖拽压缩包 / 图片 / 视频 / 文档直接打开" DockPanel.Dock="Right" Foreground="{StaticResource TextMutedBrush}" FontSize="11.5"/>
+                <TextBlock Text="顺压 FlowZip v0.0.2 · 支持拖拽压缩包 / 图片 / 视频 / 文档直接打开" DockPanel.Dock="Right" Foreground="{StaticResource TextMutedBrush}" FontSize="11.5"/>
             </DockPanel>
         </Border>
     </Grid>

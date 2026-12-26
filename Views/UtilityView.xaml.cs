@@ -17,7 +17,7 @@ public partial class UtilityView : UserControl
     public UtilityView(int initialTabIndex = 0, IEnumerable<string>? initialFiles = null)
     {
         InitializeComponent();
-        ToolTabs.SelectedIndex = Math.Clamp(initialTabIndex, 0, 2);
+        ToolTabs.SelectedIndex = Math.Clamp(initialTabIndex, 0, 3);
 
         if (initialFiles != null)
         {
@@ -280,5 +280,62 @@ public partial class UtilityView : UserControl
         {
             System.Windows.MessageBox.Show($"撤销失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
         }
+    }
+
+    // ==================== 4. Large File Split & Join ====================
+    private void OnSplitFileDrop(object sender, System.Windows.DragEventArgs e)
+    {
+        if (e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop) &&
+            e.Data.GetData(System.Windows.DataFormats.FileDrop) is string[] paths &&
+            paths.Length > 0 && File.Exists(paths[0]))
+        {
+            if (paths[0].Contains(".part", StringComparison.OrdinalIgnoreCase))
+                JoinFilePathBox.Text = paths[0];
+            else
+                SplitFilePathBox.Text = paths[0];
+        }
+    }
+
+    private void OnPickSplitFileClick(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog { Title = "选择要切分的大文件" };
+        if (dlg.ShowDialog() == true) SplitFilePathBox.Text = dlg.FileName;
+    }
+
+    private void OnPickJoinFileClick(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog { Title = "选择 .part001 分卷文件", Filter = "分卷文件 (*.part*)|*.part*|所有文件 (*.*)|*.*" };
+        if (dlg.ShowDialog() == true) JoinFilePathBox.Text = dlg.FileName;
+    }
+
+    private async void OnExecuteSplitClick(object sender, RoutedEventArgs e)
+    {
+        string path = SplitFilePathBox.Text.Trim();
+        if (!File.Exists(path)) { System.Windows.MessageBox.Show("请先选择要切分的文件。", "提示", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+        if (!int.TryParse(SplitChunkMbBox.Text.Trim(), out int mb) || mb < 1) mb = 95;
+        string outDir = Path.Combine(Path.GetDirectoryName(path) ?? Environment.CurrentDirectory, $"{Path.GetFileNameWithoutExtension(path)}_Split_{mb}MB");
+        SplitStatusText.Text = $"正在按每片 {mb} MB 流式切分...";
+        try
+        {
+            int parts = await Task.Run(() => FileOpsService.SplitFile(path, mb, outDir));
+            SplitStatusText.Text = $"✅ 切分完成！共生成 {parts} 个分卷：{outDir}";
+            System.Diagnostics.Process.Start("explorer.exe", outDir);
+        }
+        catch (Exception ex) { SplitStatusText.Text = "切分失败"; System.Windows.MessageBox.Show($"切分失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error); }
+    }
+
+    private async void OnExecuteJoinClick(object sender, RoutedEventArgs e)
+    {
+        string path = JoinFilePathBox.Text.Trim();
+        if (!File.Exists(path)) { System.Windows.MessageBox.Show("请先选择 .part001 分卷文件。", "提示", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+        string outDir = Path.GetDirectoryName(path) ?? Environment.CurrentDirectory;
+        SplitStatusText.Text = "正在无损流式合并全部分卷...";
+        try
+        {
+            string outFile = await Task.Run(() => FileOpsService.JoinSplitFiles(path, outDir));
+            SplitStatusText.Text = $"✅ 合并完成：{outFile}";
+            System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{outFile}\"");
+        }
+        catch (Exception ex) { SplitStatusText.Text = "合并失败"; System.Windows.MessageBox.Show($"合并失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error); }
     }
 }
