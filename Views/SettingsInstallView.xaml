@@ -177,6 +177,26 @@
                     </DockPanel>
                 </StackPanel>
             </Border>
+
+            <!-- 6. Feedback & Diagnostics Card -->
+            <Border Background="{StaticResource GlassSurfaceBrush}" BorderBrush="{StaticResource GlassBorderBrush}" BorderThickness="1" CornerRadius="16" Padding="20,16" Margin="0,16,0,0">
+                <StackPanel>
+                    <DockPanel LastChildFill="False" Margin="0,0,0,10">
+                        <StackPanel DockPanel.Dock="Left">
+                            <TextBlock Text="💬 意见反馈与问题上报" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock Text="提交 Bug、功能建议或界面优化，一键附带系统诊断环境信息" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,3,0,0"/>
+                        </StackPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Style="{StaticResource ModernButton}" Content="📋 复制诊断信息" Click="OnCopyDiagnosticsClick" Margin="0,0,8,0"/>
+                            <Button Style="{StaticResource GhostButton}" Content="📂 打开日志目录" Click="OnOpenLogsClick"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Button Style="{StaticResource AccentButton}" Content="🚀 提交至 GitHub Issues" Click="OnOpenGithubFeedbackClick" Margin="0,0,10,0"/>
+                        <Button Style="{StaticResource ModernButton}" Content="🇨🇳 国内 Gitee 反馈" Click="OnOpenGiteeFeedbackClick"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

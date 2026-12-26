@@ -387,4 +387,32 @@ public partial class SettingsInstallView : UserControl
         SettingsService.Save();
         System.Windows.MessageBox.Show("FFmpeg 路径已保存。", "顺压 FlowZip", MessageBoxButton.OK, MessageBoxImage.Information);
     }
+
+    private static string BuildDiagText() =>
+        $"FlowZip: v{UpdateService.GetCurrentVersionString()}\nOS: {Environment.OSVersion}\nCores: {Environment.ProcessorCount}\nLang: {LocalizationService.Current.Code}\nWin11Menu: {Win11SparsePackageService.IsInstalled()}\nFFmpeg: {SettingsService.ResolveFfmpegPath() ?? "None"}";
+
+    private void OnCopyDiagnosticsClick(object sender, RoutedEventArgs e)
+    {
+        System.Windows.Clipboard.SetText(BuildDiagText());
+        System.Windows.MessageBox.Show("📋 系统诊断信息已复制到剪贴板。", "顺压 FlowZip", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private void OnOpenLogsClick(object sender, RoutedEventArgs e)
+    {
+        string logDir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FlowZip", "logs");
+        System.IO.Directory.CreateDirectory(logDir);
+        Process.Start("explorer.exe", logDir);
+    }
+
+    private void OnOpenGithubFeedbackClick(object sender, RoutedEventArgs e)
+    {
+        string url = $"https://github.com/SCBZ1996/FlowZip/issues/new?title={Uri.EscapeDataString("[Feedback] FlowZip 意见反馈")}&body={Uri.EscapeDataString(BuildDiagText())}";
+        Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+    }
+
+    private void OnOpenGiteeFeedbackClick(object sender, RoutedEventArgs e)
+    {
+        System.Windows.Clipboard.SetText(BuildDiagText());
+        Process.Start(new ProcessStartInfo("https://gitee.com/zhuocang/flowzip-releases/issues/new") { UseShellExecute = true });
+    }
 }

@@ -362,7 +362,42 @@ public partial class MainWindow
                 SettingsService.Save();
                 PushWebConsoleState("✅ 自动更新检查设置已保存");
                 break;
+            case "copyDiagnostics":
+                string diag = BuildDiagnosticsSummary();
+                System.Windows.Clipboard.SetText(diag);
+                PushWebConsoleState("📋 系统诊断信息已复制到剪贴板");
+                break;
+            case "openLogsFolder":
+                string logDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FlowZip", "logs");
+                Directory.CreateDirectory(logDir);
+                System.Diagnostics.Process.Start("explorer.exe", logDir);
+                break;
+            case "submitFeedback":
+                string ch = payload.TryGetProperty("channel", out var chp) ? (chp.GetString() ?? "github") : "github";
+                string ftype = payload.TryGetProperty("type", out var ftp) ? (ftp.GetString() ?? "bug") : "bug";
+                string ftitle = payload.TryGetProperty("title", out var ftip) ? (ftip.GetString() ?? "") : "";
+                string fbody = payload.TryGetProperty("body", out var fbp) ? (fbp.GetString() ?? "") : "";
+                string prefix = ftype switch { "feature" => "[Feature] ", "ui" => "[UI] ", _ => "[Bug] " };
+                string fullTitle = string.IsNullOrWhiteSpace(ftitle) ? $"{prefix}FlowZip 反馈" : $"{prefix}{ftitle}";
+                string fullBody = $"{(string.IsNullOrWhiteSpace(fbody) ? "（请补充详细描述）" : fbody)}\n\n---\n{BuildDiagnosticsSummary()}";
+                string targetUrl = ch == "gitee"
+                    ? "https://gitee.com/zhuocang/flowzip-releases/issues/new"
+                    : $"https://github.com/SCBZ1996/FlowZip/issues/new?title={Uri.EscapeDataString(fullTitle)}&body={Uri.EscapeDataString(fullBody)}";
+                if (ch == "gitee") System.Windows.Clipboard.SetText($"{fullTitle}\n\n{fullBody}");
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(targetUrl) { UseShellExecute = true });
+                PushWebConsoleState(ch == "gitee" ? "🇨🇳 已打开 Gitee 反馈页（反馈正文已复制到剪贴板）" : "🚀 已打开 GitHub Issues 提交页");
+                break;
         }
+    }
+
+    private static string BuildDiagnosticsSummary()
+    {
+        return $"FlowZip Version: v{UpdateService.GetCurrentVersionString()}\n" +
+               $"OS: {Environment.OSVersion}\n" +
+               $"64-Bit OS: {Environment.Is64BitOperatingSystem} | CPU Cores: {Environment.ProcessorCount}\n" +
+               $"Language: {LocalizationService.Current.Code} ({LocalizationService.GetSelectedCode()})\n" +
+               $"Win11 Sparse Menu: {Win11SparsePackageService.IsInstalled()}\n" +
+               $"FFmpeg: {SettingsService.ResolveFfmpegPath() ?? "Not configured"}";
     }
 
     private static List<object> BuildDriveSnapshots()
