@@ -18,16 +18,17 @@ namespace FlowZip.Views;
 public sealed class WebConsoleHost : System.Windows.Controls.UserControl, IDisposable
 {
     private const string ConsoleOrigin = "https://console.flowzip.local/";
-    private static readonly TimeSpan IdleReleaseDelay = TimeSpan.FromSeconds(120);
+    private static readonly TimeSpan IdleSuspendDelay = TimeSpan.FromSeconds(15);
 
     private WebView2? _webView;
     private Task? _initTask;
     private bool _ready;
+    private bool _isSuspended;
     private bool _failedPermanently;
     private bool _disposed;
     private string? _pendingStateJson;
     private System.Drawing.Color _bgColor = System.Drawing.Color.FromArgb(255, 11, 16, 29);
-    private readonly DispatcherTimer _idleReleaseTimer;
+    private readonly DispatcherTimer _idleSuspendTimer;
 
     public event Action<string, JsonElement>? ActionReceived;
     public event Action<string>? FileDropped;
@@ -40,11 +41,11 @@ public sealed class WebConsoleHost : System.Windows.Controls.UserControl, IDispo
     public WebConsoleHost()
     {
         Background = System.Windows.Media.Brushes.Transparent;
-        _idleReleaseTimer = new DispatcherTimer { Interval = IdleReleaseDelay };
-        _idleReleaseTimer.Tick += (_, _) =>
+        _idleSuspendTimer = new DispatcherTimer { Interval = IdleSuspendDelay };
+        _idleSuspendTimer.Tick += async (_, _) =>
         {
-            _idleReleaseTimer.Stop();
-            ReleaseRuntime();
+            _idleSuspendTimer.Stop();
+            await SuspendRuntimeAsync();
         };
         Loaded += (_, _) => SetActive(true);
     }
@@ -66,15 +67,39 @@ public sealed class WebConsoleHost : System.Windows.Controls.UserControl, IDispo
         if (_disposed) return;
         if (active)
         {
-            _idleReleaseTimer.Stop();
+            _idleSuspendTimer.Stop();
+            if (_isSuspended && OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763) && _webView?.CoreWebView2 != null)
+            {
+                try
+                {
+                    _webView.Visibility = Visibility.Visible;
+                    _webView.CoreWebView2.Resume();
+                    _isSuspended = false;
+                }
+                catch { }
+            }
             if (!_failedPermanently && _webView == null)
                 _ = EnsureLoadedAsync();
         }
         else if (_webView != null)
         {
-            _idleReleaseTimer.Stop();
-            _idleReleaseTimer.Start();
+            _idleSuspendTimer.Stop();
+            _idleSuspendTimer.Start();
         }
+    }
+
+    private async Task SuspendRuntimeAsync()
+    {
+        if (_disposed || _isSuspended || !OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763)) return;
+        if (_webView?.CoreWebView2 == null) return;
+        try
+        {
+            // Official WebView2 low-memory suspend (0% CPU, trims working set, zero WPF HwndHost teardown risk)
+            _webView.Visibility = Visibility.Hidden;
+            await _webView.CoreWebView2.TrySuspendAsync();
+            _isSuspended = true;
+        }
+        catch { }
     }
 
     public void PostStateJson(string json)
@@ -242,8 +267,9 @@ public sealed class WebConsoleHost : System.Windows.Controls.UserControl, IDispo
 
     public void ReleaseRuntime()
     {
-        _idleReleaseTimer.Stop();
+        _idleSuspendTimer.Stop();
         _ready = false;
+        _isSuspended = false;
         _initTask = null;
         if (_webView != null)
         {
