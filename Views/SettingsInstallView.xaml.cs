@@ -34,6 +34,7 @@ public partial class SettingsInstallView : UserControl
         CtxMediaCheck.IsChecked = s.ContextMenuMedia;
         CtxGeneralCheck.IsChecked = s.ContextMenuGeneral;
         CtxSubOptionsPanel.IsEnabled = s.ContextMenuEnabled;
+        RefreshCtxRegStatusBtn();
 
         InstallDirBox.Text = new InstallOptions().InstallDirectory;
         DeleteAfterExtractCheck.IsChecked = s.DeleteArchiveAfterExtract;
@@ -124,6 +125,44 @@ public partial class SettingsInstallView : UserControl
     }
 
     // ==================== Granular Context Menu Toggles ====================
+    private void RefreshCtxRegStatusBtn()
+    {
+        if (ToggleRegCtxBtn == null) return;
+        bool win11 = Win11SparsePackageService.IsInstalled();
+        bool classic = FlowZip.Services.ContextMenuService.IsRegistered();
+        ToggleRegCtxBtn.Content = win11
+            ? LocalizationService.T("✅ Win11 右键已启用")
+            : (classic ? LocalizationService.T("✅ 右键已注册") : LocalizationService.T("🖱️ 注册右键"));
+    }
+
+    private void OnToggleRegisterContextMenuClick(object sender, RoutedEventArgs e)
+    {
+        bool win11 = Win11SparsePackageService.IsInstalled();
+        bool classic = FlowZip.Services.ContextMenuService.IsRegistered();
+        try
+        {
+            if (win11 || classic)
+            {
+                var confirm = System.Windows.MessageBox.Show("确定要从 Windows 右键菜单中移除「顺压 FlowZip」吗？", "顺压 FlowZip", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                if (confirm != MessageBoxResult.Yes) return;
+                if (win11) Win11SparsePackageService.Uninstall();
+                if (classic) FlowZip.Services.ContextMenuService.Unregister();
+            }
+            else if (Win11SparsePackageService.IsWindows11 && Win11SparsePackageService.HasMsixPackage)
+            {
+                FlowZip.Services.ContextMenuService.Unregister();
+                Win11SparsePackageService.Install();
+            }
+            else
+            {
+                FlowZip.Services.ContextMenuService.Register();
+            }
+            RefreshCtxRegStatusBtn();
+            _onContextMenuChanged();
+        }
+        catch (Exception ex) { System.Windows.MessageBox.Show($"操作失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error); }
+    }
+
     private void OnCtxMasterChanged(object sender, RoutedEventArgs e)
     {
         if (CtxSubOptionsPanel != null)

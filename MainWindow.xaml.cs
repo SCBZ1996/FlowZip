@@ -571,17 +571,10 @@ public partial class MainWindow : Window
 
     private void RefreshContextMenuButton()
     {
-        bool win11Reg = Win11SparsePackageService.IsInstalled();
-        bool classicReg = ContextMenuService.IsRegistered();
-        if (win11Reg)
-            ContextMenuBtn.Content = LocalizationService.T("✅ Win11 右键已启用");
-        else if (classicReg)
-            ContextMenuBtn.Content = LocalizationService.T("✅ 右键已注册");
-        else
-            ContextMenuBtn.Content = LocalizationService.T("🖱️ 注册右键");
+        PushWebConsoleState();
     }
 
-    private void OnToggleContextMenuClick(object sender, RoutedEventArgs e)
+    private void ToggleSystemContextMenuRegistration()
     {
         bool win11Reg = Win11SparsePackageService.IsInstalled();
         bool classicReg = ContextMenuService.IsRegistered();
@@ -606,7 +599,6 @@ public partial class MainWindow : Window
 
             if (Win11SparsePackageService.IsWindows11 && Win11SparsePackageService.HasMsixPackage)
             {
-                // Clean up HKCU classic keys first so IExplorerCommand is the single unified menu
                 ContextMenuService.Unregister();
                 Win11SparsePackageService.Install();
                 RefreshContextMenuButton();
@@ -621,7 +613,7 @@ public partial class MainWindow : Window
                 ContextMenuService.Register();
                 RefreshContextMenuButton();
                 System.Windows.MessageBox.Show(
-                    "已成功注册 Windows 经典右键菜单！\n如需 Win11 第一层现代右键菜单，请运行 Packaging\\Build-Win11ContextMenu.ps1 -Install。",
+                    "已成功注册 Windows 经典右键菜单！",
                     "顺压 FlowZip",
                     MessageBoxButton.OK,
                     MessageBoxImage.Information);

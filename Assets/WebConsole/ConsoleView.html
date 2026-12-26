@@ -430,6 +430,7 @@ body::before {
             <p class="section-sub">所有选项统一聚合在「顺压 FlowZip」下，支持分项开关</p>
           </div>
           <div class="cta-group">
+            <button class="btn" id="btnToggleCtxReg">✅ Win11 右键已启用</button>
             <button class="btn btn-primary" id="btnApplyCtx">✅ 应用右键</button>
             <button class="btn" id="btnDefaultApps">⭐ 系统默认程序</button>
           </div>
@@ -529,6 +530,7 @@ document.getElementById('btnAddPwd').onclick = () => {
 document.getElementById('inpNewPwd').addEventListener('keydown', e => {
   if (e.key === 'Enter') document.getElementById('btnAddPwd').click();
 });
+document.getElementById('btnToggleCtxReg').onclick = () => post('toggleContextMenuReg');
 document.getElementById('btnApplyCtx').onclick = () => post('applyContextMenu', {
   enabled: document.getElementById('chkCtxMaster').checked,
   archives: document.getElementById('chkCtxArchive').checked,
@@ -644,6 +646,7 @@ function renderState(s) {
   document.getElementById('chkCtxImage').checked = !!s.ctxImages;
   document.getElementById('chkCtxMedia').checked = !!s.ctxMedia;
   document.getElementById('chkCtxGeneral').checked = !!s.ctxGeneral;
+  if (s.ctxRegLabel) document.getElementById('btnToggleCtxReg').textContent = s.ctxRegLabel;
   document.getElementById('chkAutoUpdate').checked = !!s.autoCheckUpdates;
   document.getElementById('statFfmpegThreads').textContent = s.ffmpegThreads ?? 4;
   document.getElementById('updateMeta').textContent = `v${s.version || '0.0.2'} · Gitee / GitCode + GitHub`;

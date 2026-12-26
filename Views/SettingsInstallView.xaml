@@ -59,7 +59,10 @@
                             <TextBlock x:Name="ContextCardTitleText" Text="🖱️ 鼠标右键菜单开关（所有选项统一聚在「顺压 FlowZip」下）" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15" FontWeight="SemiBold"/>
                             <TextBlock Text="可随时关闭总开关，或单独关闭压缩包 / 看图 / 视频播放 / 通用文件右键项，立即生效" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,3,0,0"/>
                         </StackPanel>
-                        <Button x:Name="ApplyContextBtn" DockPanel.Dock="Right" Style="{StaticResource AccentButton}" Content="✅ 应用右键设置" VerticalAlignment="Center" Click="OnApplyContextMenuSettingsClick"/>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="ToggleRegCtxBtn" Style="{StaticResource ModernButton}" Content="🖱️ 注册右键" Margin="0,0,8,0" Click="OnToggleRegisterContextMenuClick"/>
+                            <Button x:Name="ApplyContextBtn" Style="{StaticResource AccentButton}" Content="✅ 应用右键设置" Click="OnApplyContextMenuSettingsClick"/>
+                        </StackPanel>
                     </DockPanel>
 
                     <CheckBox x:Name="CtxMasterCheck" Content="启用 Windows 鼠标右键菜单（取消勾选则彻底隐藏/关闭所有顺压右键）" FontWeight="SemiBold" Margin="0,4,0,10" Checked="OnCtxMasterChanged" Unchecked="OnCtxMasterChanged"/>

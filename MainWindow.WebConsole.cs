@@ -137,6 +137,9 @@ public partial class MainWindow
             ctxImages = s.ContextMenuImages,
             ctxMedia = s.ContextMenuMedia,
             ctxGeneral = s.ContextMenuGeneral,
+            ctxRegLabel = Win11SparsePackageService.IsInstalled()
+                ? LocalizationService.T("✅ Win11 右键已启用")
+                : (FlowZip.Services.ContextMenuService.IsRegistered() ? LocalizationService.T("✅ 右键已注册") : LocalizationService.T("🖱️ 注册右键")),
             autoCheckUpdates = s.AutoCheckUpdates,
             ffmpegThreads = FlowScheduler.RecommendedFfmpegThreads,
             toast,
@@ -248,6 +251,9 @@ public partial class MainWindow
                     PushWebConsoleState("✅ 右键菜单设置已立即生效");
                 }
                 catch (Exception ex) { PushWebConsoleState($"右键设置失败：{ex.Message}"); }
+                break;
+            case "toggleContextMenuReg":
+                ToggleSystemContextMenuRegistration();
                 break;
             case "openDefaultApps":
                 InstallerService.OpenWindowsDefaultAppsSettings();
