@@ -65,6 +65,12 @@ public partial class MainWindow : Window
 
     private void OnWindowPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
+        if (Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift) && e.Key == Key.U)
+        {
+            OnToggleConsoleModeClick(sender, e);
+            e.Handled = true;
+            return;
+        }
         if (Keyboard.Modifiers == ModifierKeys.Control)
         {
             if (e.Key == Key.W && _activeTab != null && _activeTab.CanClose)

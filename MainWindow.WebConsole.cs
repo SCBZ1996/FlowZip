@@ -85,9 +85,10 @@ public partial class MainWindow
     {
         if (ConsoleModeBtn == null) return;
         bool modern = SettingsService.Current.UseModernWebConsole && (_webConsoleHost == null || !_webConsoleHost.IsFailedPermanently);
+        ConsoleModeBtn.Content = modern ? "旧版" : "新版";
         ConsoleModeBtn.ToolTip = modern
-            ? "当前：液态玻璃现代主控台（点击切换经典视图）"
-            : "当前：经典原生视图（点击切换液态玻璃现代主控台）";
+            ? "当前：液态玻璃现代主控台 · 点击切回经典视图 (Ctrl+Shift+U)"
+            : "当前：经典原生视图 · 点击切换液态玻璃现代主控台 (Ctrl+Shift+U)";
     }
 
     private void SyncWebConsoleActivity()
