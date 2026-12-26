@@ -10,7 +10,7 @@ using FlowZip.Services;
 
 namespace FlowZip.Views;
 
-public partial class HomeView : UserControl
+public partial class HomeView : UserControl, IDisposable
 {
     private readonly Action<string, bool> _openFileCallback;
     private readonly Action<string, List<string>>? _openToolCallback;
@@ -20,6 +20,13 @@ public partial class HomeView : UserControl
     private List<FileEntryItem> _allItems = new();
     private FileEntryItem? _selectedItem;
     private CancellationTokenSource? _previewCts;
+    private CancellationTokenSource? _navCts;
+
+    public void Dispose()
+    {
+        _previewCts?.Cancel(); _previewCts?.Dispose(); _previewCts = null;
+        _navCts?.Cancel(); _navCts?.Dispose(); _navCts = null;
+    }
 
     public event Action<string>? TitleChanged;
 
@@ -102,7 +109,7 @@ public partial class HomeView : UserControl
         }
     }
 
-    public void NavigateTo(string dirPath, bool recordHistory = true)
+    public async void NavigateTo(string dirPath, bool recordHistory = true)
     {
         if (string.IsNullOrWhiteSpace(dirPath) || !Directory.Exists(dirPath)) return;
         if (recordHistory && !string.IsNullOrEmpty(_currentDir) && !string.Equals(_currentDir, dirPath, StringComparison.OrdinalIgnoreCase))
@@ -111,49 +118,67 @@ public partial class HomeView : UserControl
             _forwardStack.Clear();
         }
 
+        _navCts?.Cancel();
+        _navCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _navCts = cts;
+        var ct = cts.Token;
+
+        StatusText.Text = $"正在读取目录 {dirPath}...";
         try
         {
-            var items = new List<FileEntryItem>();
-            var di = new DirectoryInfo(dirPath);
-
-            foreach (var sub in di.EnumerateDirectories())
+            var (fullName, dirName, sorted) = await FlowScheduler.RunInteractiveAsync(() =>
             {
-                if ((sub.Attributes & FileAttributes.System) != 0) continue;
-                items.Add(new FileEntryItem
-                {
-                    Name = sub.Name,
-                    FullPath = sub.FullName,
-                    IsDirectory = true,
-                    Kind = FileKind.Folder,
-                    ModifiedTime = sub.LastWriteTime
-                });
-            }
+                var items = new List<FileEntryItem>();
+                var di = new DirectoryInfo(dirPath);
 
-            foreach (var file in di.EnumerateFiles())
-            {
-                if ((file.Attributes & FileAttributes.System) != 0) continue;
-                items.Add(new FileEntryItem
+                foreach (var sub in di.EnumerateDirectories())
                 {
-                    Name = file.Name,
-                    FullPath = file.FullName,
-                    IsDirectory = false,
-                    Kind = FileClassifier.Classify(file.FullName),
-                    Size = file.Length,
-                    ModifiedTime = file.LastWriteTime
-                });
-            }
+                    ct.ThrowIfCancellationRequested();
+                    if ((sub.Attributes & FileAttributes.System) != 0) continue;
+                    items.Add(new FileEntryItem
+                    {
+                        Name = sub.Name,
+                        FullPath = sub.FullName,
+                        IsDirectory = true,
+                        Kind = FileKind.Folder,
+                        ModifiedTime = sub.LastWriteTime
+                    });
+                }
 
-            _currentDir = di.FullName;
+                foreach (var file in di.EnumerateFiles())
+                {
+                    ct.ThrowIfCancellationRequested();
+                    if ((file.Attributes & FileAttributes.System) != 0) continue;
+                    items.Add(new FileEntryItem
+                    {
+                        Name = file.Name,
+                        FullPath = file.FullName,
+                        IsDirectory = false,
+                        Kind = FileClassifier.Classify(file.FullName),
+                        Size = file.Length,
+                        ModifiedTime = file.LastWriteTime
+                    });
+                }
+
+                var ordered = items
+                    .OrderByDescending(i => i.IsDirectory)
+                    .ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+                return (di.FullName, di.Name, ordered);
+            }, ct);
+
+            if (ct.IsCancellationRequested) return;
+
+            _currentDir = fullName;
             PathBox.Text = _currentDir;
-            _allItems = items
-                .OrderByDescending(i => i.IsDirectory)
-                .ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
-                .ToList();
+            _allItems = sorted;
 
             ApplyFilter();
-            string tabName = string.IsNullOrEmpty(di.Name) ? di.FullName : di.Name;
+            string tabName = string.IsNullOrEmpty(dirName) ? fullName : dirName;
             TitleChanged?.Invoke(tabName);
         }
+        catch (OperationCanceledException) { }
         catch (Exception ex)
         {
             StatusText.Text = $"无法访问目录：{ex.Message}";
@@ -247,12 +272,12 @@ public partial class HomeView : UserControl
         {
             await Task.Delay(120, cts.Token);
             if (!cts.IsCancellationRequested)
-                UpdatePreviewPane(item);
+                await UpdatePreviewPaneAsync(item, cts.Token);
         }
-        catch (TaskCanceledException) { }
+        catch (OperationCanceledException) { }
     }
 
-    private void UpdatePreviewPane(FileEntryItem? item)
+    private async Task UpdatePreviewPaneAsync(FileEntryItem? item, CancellationToken ct)
     {
         PreviewEmptyPanel.Visibility = Visibility.Collapsed;
         PreviewImageBorder.Visibility = Visibility.Collapsed;
@@ -275,32 +300,44 @@ public partial class HomeView : UserControl
         {
             try
             {
-                var bmp = new BitmapImage();
-                using var fs = new FileStream(item.FullPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-                bmp.BeginInit();
-                bmp.DecodePixelWidth = 360;
-                bmp.CacheOption = BitmapCacheOption.OnLoad;
-                bmp.StreamSource = fs;
-                bmp.EndInit();
-                bmp.Freeze();
+                var bmp = await FlowScheduler.RunInteractiveAsync(() =>
+                {
+                    var b = new BitmapImage();
+                    using var fs = new FileStream(item.FullPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                    b.BeginInit();
+                    b.DecodePixelWidth = 360;
+                    b.CacheOption = BitmapCacheOption.OnLoad;
+                    b.StreamSource = fs;
+                    b.EndInit();
+                    b.Freeze();
+                    return b;
+                }, ct);
+                if (ct.IsCancellationRequested) return;
                 PreviewImage.Source = bmp;
                 PreviewImageBorder.Visibility = Visibility.Visible;
                 return;
             }
+            catch (OperationCanceledException) { return; }
             catch { }
         }
         else if (item.Kind == FileKind.Text)
         {
             try
             {
-                using var fs = new FileStream(item.FullPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-                int len = (int)Math.Min(fs.Length, 4096);
-                byte[] buf = new byte[len];
-                int read = fs.Read(buf, 0, len);
-                PreviewText.Text = Encoding.UTF8.GetString(buf, 0, read);
+                string snippet = await FlowScheduler.RunInteractiveAsync(() =>
+                {
+                    using var fs = new FileStream(item.FullPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                    int len = (int)Math.Min(fs.Length, 4096);
+                    byte[] buf = new byte[len];
+                    int read = fs.Read(buf, 0, len);
+                    return Encoding.UTF8.GetString(buf, 0, read);
+                }, ct);
+                if (ct.IsCancellationRequested) return;
+                PreviewText.Text = snippet;
                 PreviewTextBorder.Visibility = Visibility.Visible;
                 return;
             }
+            catch (OperationCanceledException) { return; }
             catch { }
         }
 

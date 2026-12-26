@@ -18,8 +18,9 @@ public partial class ImageViewerView : UserControl, IDisposable
     private readonly List<string> _playlist;
     private readonly Func<int, string>? _archiveResolver;
     private readonly string _bookKey;
-    private readonly Dictionary<int, BitmapSource> _preloadCache = new();
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<int, BitmapSource> _preloadCache = new();
     private readonly DispatcherTimer _slideshowTimer;
+    private CancellationTokenSource? _pageLoadCts;
 
     private int _currentIndex;
     private string _currentLocalPath = string.Empty;
@@ -115,61 +116,80 @@ public partial class ImageViewerView : UserControl, IDisposable
         }
 
         // Strict 3-frame sliding cache [cur-1, cur, cur+1] to keep memory footprint minimal
-        foreach (int oldKey in _preloadCache.Keys.Where(k => Math.Abs(k - _currentIndex) > 1).ToList())
-            _preloadCache.Remove(oldKey);
+        int anchor = Volatile.Read(ref _currentIndex);
+        foreach (int oldKey in _preloadCache.Keys)
+        {
+            if (Math.Abs(oldKey - anchor) > 1)
+                _preloadCache.TryRemove(oldKey, out _);
+        }
         _preloadCache[idx] = bmp;
         return bmp;
     }
 
-    private void LoadCurrentPage()
+    private async void LoadCurrentPage()
     {
         if (_playlist.Count == 0) return;
+
+        _pageLoadCts?.Cancel();
+        _pageLoadCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _pageLoadCts = cts;
+        var ct = cts.Token;
 
         _editableBitmap?.Dispose();
         _editableBitmap = null;
         BrightnessSlider.Value = 0;
+
+        int curIdx = _currentIndex;
+        int secondIdx = curIdx + 1;
+        bool showSecond = _dualPageMode && secondIdx < _playlist.Count;
 
         try
         {
             ErrorText.Visibility = Visibility.Collapsed;
             PagesContainer.Visibility = Visibility.Visible;
 
-            var bmp1 = LoadBitmap(_currentIndex, out string path1);
-            _currentLocalPath = path1;
-            _currentBitmap = bmp1;
-
-            int secondIdx = _currentIndex + 1;
-            bool showSecond = _dualPageMode && secondIdx < _playlist.Count;
-
-            if (showSecond)
+            var loaded = await FlowScheduler.RunInteractiveAsync(() =>
             {
-                var bmp2 = LoadBitmap(secondIdx, out _);
-                MainImage.Source = _rightToLeft ? bmp2 : bmp1;
-                SecondImage.Source = _rightToLeft ? bmp1 : bmp2;
+                var b1 = LoadBitmap(curIdx, out string p1);
+                BitmapSource? b2 = showSecond ? LoadBitmap(secondIdx, out _) : null;
+                long size = File.Exists(p1) ? new FileInfo(p1).Length : 0;
+                return (b1, b2, p1, size);
+            }, ct);
+
+            if (ct.IsCancellationRequested) return;
+
+            _currentLocalPath = loaded.p1;
+            _currentBitmap = loaded.b1;
+
+            if (showSecond && loaded.b2 != null)
+            {
+                MainImage.Source = _rightToLeft ? loaded.b2 : loaded.b1;
+                SecondImage.Source = _rightToLeft ? loaded.b1 : loaded.b2;
                 SecondImage.Visibility = Visibility.Visible;
             }
             else
             {
-                MainImage.Source = bmp1;
+                MainImage.Source = loaded.b1;
                 SecondImage.Source = null;
                 SecondImage.Visibility = Visibility.Collapsed;
             }
 
             ResetTransform();
-            SettingsService.SaveReadingIndex(_bookKey, _currentIndex);
+            SettingsService.SaveReadingIndex(_bookKey, curIdx);
 
-            string displayName = Path.GetFileName(_playlist[_currentIndex]);
-            var fi = new FileInfo(_currentLocalPath);
-            string pageText = showSecond ? $"{_currentIndex + 1}-{secondIdx + 1}/{_playlist.Count}" : $"{_currentIndex + 1}/{_playlist.Count}";
+            string displayName = Path.GetFileName(_playlist[curIdx]);
+            string pageText = showSecond ? $"{curIdx + 1}-{secondIdx + 1}/{_playlist.Count}" : $"{curIdx + 1}/{_playlist.Count}";
             FileNameText.Text = pageText;
-            MetaInfoText.Text = $"{displayName}  ·  {FileEntryItem.FormatBytes(fi.Length)}  ·  {bmp1.PixelWidth}×{bmp1.PixelHeight}";
+            MetaInfoText.Text = $"{displayName}  ·  {FileEntryItem.FormatBytes(loaded.size)}  ·  {loaded.b1.PixelWidth}×{loaded.b1.PixelHeight}";
             GifSplitBtn.Visibility = Path.GetExtension(_currentLocalPath).Equals(".gif", StringComparison.OrdinalIgnoreCase)
                 ? Visibility.Visible
                 : Visibility.Collapsed;
             TitleChanged?.Invoke(displayName);
 
-            PreloadNextPagesAsync(_currentIndex + (_dualPageMode ? 2 : 1));
+            PreloadNextPagesAsync(curIdx + (_dualPageMode ? 2 : 1), ct);
         }
+        catch (OperationCanceledException) { }
         catch (Exception ex)
         {
             PagesContainer.Visibility = Visibility.Collapsed;
@@ -178,14 +198,13 @@ public partial class ImageViewerView : UserControl, IDisposable
         }
     }
 
-    private void PreloadNextPagesAsync(int startIdx)
+    private void PreloadNextPagesAsync(int startIdx, CancellationToken ct)
     {
-        for (int offset = 0; offset < 2; offset++)
+        if (startIdx < 0 || startIdx >= _playlist.Count || _preloadCache.ContainsKey(startIdx)) return;
+        _ = FlowScheduler.RunPrefetchAsync(() =>
         {
-            int idx = startIdx + offset;
-            if (idx < 0 || idx >= _playlist.Count || _preloadCache.ContainsKey(idx)) continue;
-            Task.Run(() => { try { LoadBitmap(idx, out _); } catch { } });
-        }
+            try { LoadBitmap(startIdx, out _); } catch { }
+        }, ct);
     }
 
     // ==================== WPS-Style Local Editing Tools ====================
@@ -722,6 +741,9 @@ public partial class ImageViewerView : UserControl, IDisposable
 
     public void Dispose()
     {
+        _pageLoadCts?.Cancel();
+        _pageLoadCts?.Dispose();
+        _pageLoadCts = null;
         _slideshowTimer.Stop();
         _preloadCache.Clear();
         _editableBitmap?.Dispose();

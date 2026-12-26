@@ -7,12 +7,19 @@ using FlowZip.Services;
 
 namespace FlowZip.Views;
 
-public partial class UtilityView : UserControl
+public partial class UtilityView : UserControl, IDisposable
 {
     private FileHashResult? _lastHash;
     private readonly List<string> _renamePaths = new();
     private List<RenamePreviewItem> _renamePreview = new();
     private List<(string OldPath, string NewPath)> _undoStack = new();
+    private readonly CancellationTokenSource _tabCts = new();
+
+    public void Dispose()
+    {
+        _tabCts.Cancel();
+        _tabCts.Dispose();
+    }
 
     public UtilityView(int initialTabIndex = 0, IEnumerable<string>? initialFiles = null)
     {
@@ -87,7 +94,7 @@ public partial class UtilityView : UserControl
         HashStatusText.Text = "正在高速计算 MD5 / SHA1 / SHA256 / CRC32...";
         try
         {
-            _lastHash = await Task.Run(() => FileToolsService.ComputeHashes(path));
+            _lastHash = await FlowScheduler.RunDiskIoAsync(() => FileToolsService.ComputeHashes(path), _tabCts.Token);
             Md5Box.Text = _lastHash.Md5;
             Sha1Box.Text = _lastHash.Sha1;
             Sha256Box.Text = _lastHash.Sha256;
@@ -317,10 +324,11 @@ public partial class UtilityView : UserControl
         SplitStatusText.Text = $"正在按每片 {mb} MB 流式切分...";
         try
         {
-            int parts = await Task.Run(() => FileOpsService.SplitFile(path, mb, outDir));
+            int parts = await FlowScheduler.RunDiskIoAsync(() => FileOpsService.SplitFile(path, mb, outDir, _tabCts.Token), _tabCts.Token);
             SplitStatusText.Text = $"✅ 切分完成！共生成 {parts} 个分卷：{outDir}";
             System.Diagnostics.Process.Start("explorer.exe", outDir);
         }
+        catch (OperationCanceledException) { }
         catch (Exception ex) { SplitStatusText.Text = "切分失败"; System.Windows.MessageBox.Show($"切分失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error); }
     }
 
@@ -332,10 +340,11 @@ public partial class UtilityView : UserControl
         SplitStatusText.Text = "正在无损流式合并全部分卷...";
         try
         {
-            string outFile = await Task.Run(() => FileOpsService.JoinSplitFiles(path, outDir));
+            string outFile = await FlowScheduler.RunDiskIoAsync(() => FileOpsService.JoinSplitFiles(path, outDir, _tabCts.Token), _tabCts.Token);
             SplitStatusText.Text = $"✅ 合并完成：{outFile}";
             System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{outFile}\"");
         }
+        catch (OperationCanceledException) { }
         catch (Exception ex) { SplitStatusText.Text = "合并失败"; System.Windows.MessageBox.Show($"合并失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error); }
     }
 }

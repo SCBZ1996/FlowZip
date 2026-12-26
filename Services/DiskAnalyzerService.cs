@@ -68,7 +68,15 @@ public static class DiskAnalyzerService
             }
 
             foreach (string sub in subDirs)
-                stack.Push(sub);
+            {
+                try
+                {
+                    // Skip Windows junctions / symlinks to prevent infinite recursion or duplicate counting
+                    if ((File.GetAttributes(sub) & FileAttributes.ReparsePoint) != 0) continue;
+                    stack.Push(sub);
+                }
+                catch { }
+            }
 
             foreach (string f in files)
             {

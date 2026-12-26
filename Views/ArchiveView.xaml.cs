@@ -8,15 +8,22 @@ using FlowZip.Services;
 
 namespace FlowZip.Views;
 
-public partial class ArchiveView : UserControl
+public partial class ArchiveView : UserControl, IDisposable
 {
     private readonly string _archivePath;
     private readonly Action<FileEntryItem, List<FileEntryItem>, string?> _onDirectPreview;
+    private readonly CancellationTokenSource _tabCts = new();
     private List<FileEntryItem> _allEntries = new();
     private List<FileEntryItem> _currentItems = new();
     private ArchiveStats _stats = new();
     private string _currentVirtualDir = string.Empty;
     private string? _workingPassword;
+
+    public void Dispose()
+    {
+        _tabCts.Cancel();
+        _tabCts.Dispose();
+    }
 
     public ArchiveView(string archivePath, Action<FileEntryItem, List<FileEntryItem>, string?> onDirectPreview)
     {
@@ -109,9 +116,13 @@ public partial class ArchiveView : UserControl
     private async void OnTestIntegrityClick(object sender, RoutedEventArgs e)
     {
         StatusLeftText.Text = "正在校验压缩包完整性...";
-        var (ok, _, msg) = await Task.Run(() => ArchiveService.TestArchiveIntegrity(_archivePath, _workingPassword));
-        StatusLeftText.Text = msg;
-        System.Windows.MessageBox.Show(msg, "顺压完整性校验", MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Error);
+        try
+        {
+            var (ok, _, msg) = await FlowScheduler.RunDiskIoAsync(() => ArchiveService.TestArchiveIntegrity(_archivePath, _workingPassword, _tabCts.Token), _tabCts.Token);
+            StatusLeftText.Text = msg;
+            System.Windows.MessageBox.Show(msg, "顺压完整性校验", MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Error);
+        }
+        catch (OperationCanceledException) { }
     }
 
     private async void OnSmartExtractClick(object sender, RoutedEventArgs e)
@@ -119,13 +130,14 @@ public partial class ArchiveView : UserControl
         StatusLeftText.Text = "正在智能解压...";
         try
         {
-            string dest = await Task.Run(() => ArchiveService.SmartExtract(_archivePath, password: _workingPassword));
+            string dest = await FlowScheduler.RunDiskIoAsync(() => ArchiveService.SmartExtract(_archivePath, ct: _tabCts.Token, password: _workingPassword), _tabCts.Token);
             StatusLeftText.Text = $"智能解压完成：{dest}";
             var res = System.Windows.MessageBox.Show($"智能解压完成！\n目标位置：{dest}\n\n是否打开目标文件夹？",
                 "顺压 FlowZip", MessageBoxButton.YesNo, MessageBoxImage.Information);
             if (res == MessageBoxResult.Yes)
                 Process.Start("explorer.exe", dest);
         }
+        catch (OperationCanceledException) { }
         catch (Exception ex)
         {
             StatusLeftText.Text = "解压失败";
@@ -141,10 +153,11 @@ public partial class ArchiveView : UserControl
         StatusLeftText.Text = "正在解压全部文件...";
         try
         {
-            await Task.Run(() => ArchiveService.ExtractAll(_archivePath, dest, password: _workingPassword));
+            await FlowScheduler.RunDiskIoAsync(() => ArchiveService.ExtractAll(_archivePath, dest, ct: _tabCts.Token, password: _workingPassword), _tabCts.Token);
             StatusLeftText.Text = $"已解压到：{dest}";
             Process.Start("explorer.exe", dest);
         }
+        catch (OperationCanceledException) { }
         catch (Exception ex)
         {
             StatusLeftText.Text = "解压失败";
@@ -168,10 +181,11 @@ public partial class ArchiveView : UserControl
         try
         {
             var keys = selected.Select(s => s.ArchiveKey).ToList();
-            await Task.Run(() => ArchiveService.ExtractSelected(_archivePath, keys, dest, _workingPassword));
+            await FlowScheduler.RunDiskIoAsync(() => ArchiveService.ExtractSelected(_archivePath, keys, dest, _workingPassword, _tabCts.Token), _tabCts.Token);
             StatusLeftText.Text = $"已解压 {selected.Count} 项到：{dest}";
             Process.Start("explorer.exe", dest);
         }
+        catch (OperationCanceledException) { }
         catch (Exception ex)
         {
             StatusLeftText.Text = "解压失败";

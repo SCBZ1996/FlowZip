@@ -43,6 +43,15 @@ public static class ArchiveService
         catch { }
     }
 
+    public static void PruneTempCache(long maxBytes = 200L * 1024 * 1024)
+        => FlowScheduler.PrunePreviewCache(TempCacheRoot, maxBytes);
+
+    private static string StableShortHash(string input)
+    {
+        byte[] hash = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(input.ToLowerInvariant()));
+        return Convert.ToHexString(hash, 0, 6);
+    }
+
     private static IArchive OpenWithPassword(string archivePath, string? password)
     {
         var opts = string.IsNullOrEmpty(password) ? null : new ReaderOptions { Password = password };
@@ -160,7 +169,7 @@ public static class ArchiveService
         return (entries, stats);
     }
 
-    public static (bool Ok, int CheckedFiles, string Message) TestArchiveIntegrity(string archivePath, string? password = null)
+    public static (bool Ok, int CheckedFiles, string Message) TestArchiveIntegrity(string archivePath, string? password = null, CancellationToken ct = default)
     {
         try
         {
@@ -170,8 +179,10 @@ public static class ArchiveService
             byte[] buf = new byte[65536];
             foreach (var entry in archive.Entries.Where(e => !e.IsDirectory))
             {
+                ct.ThrowIfCancellationRequested();
                 using var s = entry.OpenEntryStream();
-                while (s.Read(buf, 0, buf.Length) > 0) { }
+                while (s.Read(buf, 0, buf.Length) > 0)
+                    ct.ThrowIfCancellationRequested();
                 checkedCount++;
             }
             return (true, checkedCount, $"校验通过！共验证 {checkedCount} 个文件，压缩包完整无损坏。");
@@ -237,9 +248,10 @@ public static class ArchiveService
     public static string ExtractEntryToTemp(string archivePath, string archiveKey, string? password = null)
     {
         Directory.CreateDirectory(TempCacheRoot);
-        string archiveHash = Math.Abs(archivePath.GetHashCode()).ToString("X8");
+        var fi = new FileInfo(archivePath);
+        string archiveHash = StableShortHash($"{archivePath}|{fi.Length}|{fi.LastWriteTimeUtc.Ticks}");
         string safeFileName = Path.GetFileName(archiveKey);
-        string entryHash = Math.Abs(archiveKey.GetHashCode()).ToString("X8");
+        string entryHash = StableShortHash(archiveKey);
         string targetDir = Path.Combine(TempCacheRoot, archiveHash, entryHash);
         Directory.CreateDirectory(targetDir);
         string destPath = Path.Combine(targetDir, safeFileName);
@@ -258,9 +270,13 @@ public static class ArchiveService
         if (match == null)
             throw new FileNotFoundException($"压缩包内未找到文件: {archiveKey}");
 
-        using var entryStream = match.OpenEntryStream();
-        using var fs = File.Create(destPath);
-        entryStream.CopyTo(fs);
+        FlowScheduler.AtomicWriteFile(destPath, tmpPath =>
+        {
+            using var entryStream = match.OpenEntryStream();
+            using var fs = File.Create(tmpPath);
+            entryStream.CopyTo(fs);
+        });
+        _ = Task.Run(() => PruneTempCache());
         return destPath;
     }
 
@@ -338,6 +354,10 @@ public static class ArchiveService
         Directory.CreateDirectory(destinationDir);
         using var archive = OpenWithPassword(archivePath, workingPwd);
         var fileEntries = archive.Entries.Where(e => !e.IsDirectory).ToList();
+
+        long requiredBytes = fileEntries.Sum(e => Math.Max(0, e.Size));
+        FlowScheduler.EnsureEnoughDiskSpace(destinationDir, requiredBytes);
+
         int total = Math.Max(1, fileEntries.Count);
         int done = 0;
 
@@ -345,7 +365,11 @@ public static class ArchiveService
         foreach (var entry in fileEntries)
         {
             ct.ThrowIfCancellationRequested();
-            string name = Path.GetFileName((entry.Key ?? string.Empty).Replace('\\', '/'));
+            string relKey = (entry.Key ?? string.Empty).Replace('\\', '/').TrimStart('/');
+            if (!string.IsNullOrEmpty(relKey))
+                FlowScheduler.EnsurePathInsideRoot(destinationDir, Path.Combine(destinationDir, relKey));
+
+            string name = Path.GetFileName(relKey);
             progress?.Report(new TaskProgressInfo(done * 100 / total, name));
             entry.WriteToDirectory(destinationDir, options);
             done++;
@@ -353,7 +377,7 @@ public static class ArchiveService
         }
     }
 
-    public static void ExtractSelected(string archivePath, IEnumerable<string> keys, string destinationDir, string? password = null)
+    public static void ExtractSelected(string archivePath, IEnumerable<string> keys, string destinationDir, string? password = null, CancellationToken ct = default)
     {
         string? workingPwd = password ?? ResolveWorkingPassword(archivePath);
         Directory.CreateDirectory(destinationDir);
@@ -361,15 +385,24 @@ public static class ArchiveService
         using var archive = OpenWithPassword(archivePath, workingPwd);
         var options = new ExtractionOptions { ExtractFullPath = true, Overwrite = true };
 
-        foreach (var entry in archive.Entries.Where(e => !e.IsDirectory))
+        var matchedEntries = archive.Entries.Where(e =>
         {
-            string normalized = (entry.Key ?? string.Empty).Replace('\\', '/').Trim('/');
-            bool matched = keyList.Any(k =>
+            if (e.IsDirectory) return false;
+            string normalized = (e.Key ?? string.Empty).Replace('\\', '/').Trim('/');
+            return keyList.Any(k =>
                 string.Equals(normalized, k, StringComparison.OrdinalIgnoreCase) ||
                 normalized.StartsWith(k + "/", StringComparison.OrdinalIgnoreCase));
+        }).ToList();
 
-            if (matched)
-                entry.WriteToDirectory(destinationDir, options);
+        FlowScheduler.EnsureEnoughDiskSpace(destinationDir, matchedEntries.Sum(e => Math.Max(0, e.Size)));
+
+        foreach (var entry in matchedEntries)
+        {
+            ct.ThrowIfCancellationRequested();
+            string normalized = (entry.Key ?? string.Empty).Replace('\\', '/').TrimStart('/');
+            if (!string.IsNullOrEmpty(normalized))
+                FlowScheduler.EnsurePathInsideRoot(destinationDir, Path.Combine(destinationDir, normalized));
+            entry.WriteToDirectory(destinationDir, options);
         }
     }
 

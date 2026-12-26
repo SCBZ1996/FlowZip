@@ -291,12 +291,13 @@ public static class MediaConverterService
         var psi = new ProcessStartInfo
         {
             FileName = ffmpeg,
-            Arguments = args,
+            Arguments = $"-threads {FlowScheduler.RecommendedFfmpegThreads} {args}",
             UseShellExecute = false,
             RedirectStandardError = true,
             CreateNoWindow = true
         };
         using var proc = Process.Start(psi) ?? throw new InvalidOperationException("无法启动 FFmpeg。");
+        FlowScheduler.ConfigureBackgroundProcess(proc);
         string err = await proc.StandardError.ReadToEndAsync();
         await proc.WaitForExitAsync();
         if (proc.ExitCode != 0)
@@ -335,13 +336,14 @@ public static class MediaConverterService
         var psi = new ProcessStartInfo
         {
             FileName = ffmpeg,
-            Arguments = args,
+            Arguments = $"-threads {FlowScheduler.RecommendedFfmpegThreads} {args}",
             UseShellExecute = false,
             RedirectStandardError = true,
             CreateNoWindow = true
         };
 
         using var proc = Process.Start(psi) ?? throw new InvalidOperationException("无法启动 FFmpeg。");
+        FlowScheduler.ConfigureBackgroundProcess(proc);
         string err = await proc.StandardError.ReadToEndAsync();
         await proc.WaitForExitAsync();
 
@@ -470,39 +472,55 @@ public static class MediaConverterService
 
     public static string StitchImages(IEnumerable<string> paths, string outputPath, bool vertical = true)
     {
-        var imgs = paths.Where(File.Exists).Select(p => Image.FromFile(p)).ToList();
-        if (imgs.Count == 0) throw new InvalidOperationException("没有可拼接的图片。");
-        try
+        var validPaths = paths.Where(File.Exists).ToList();
+        if (validPaths.Count == 0) throw new InvalidOperationException("没有可拼接的图片。");
+
+        // Pass 1: measure dimensions only (never hold all decoded bitmaps in GDI+ RAM simultaneously)
+        var dims = new List<(string Path, int W, int H)>(validPaths.Count);
+        foreach (string p in validPaths)
         {
-            int totalW = vertical ? imgs.Max(i => i.Width) : imgs.Sum(i => i.Width);
-            int totalH = vertical ? imgs.Sum(i => i.Height) : imgs.Max(i => i.Height);
-            using var canvas = new Bitmap(totalW, totalH);
-            using (var g = Graphics.FromImage(canvas))
+            using var img = Image.FromFile(p);
+            dims.Add((p, img.Width, img.Height));
+        }
+
+        long rawW = vertical ? dims.Max(d => d.W) : dims.Sum(d => (long)d.W);
+        long rawH = vertical ? dims.Sum(d => (long)d.H) : dims.Max(d => d.H);
+
+        // Safety cap at 16,384 px to prevent GDI+ OutOfMemoryException on 30+ 4K screenshots
+        const double maxCanvasDim = 16384.0;
+        double scale = 1.0;
+        if (rawW > maxCanvasDim) scale = Math.Min(scale, maxCanvasDim / rawW);
+        if (rawH > maxCanvasDim) scale = Math.Min(scale, maxCanvasDim / rawH);
+
+        int totalW = Math.Max(1, (int)Math.Round(rawW * scale));
+        int totalH = Math.Max(1, (int)Math.Round(rawH * scale));
+
+        // Pass 2: draw & dispose one image at a time
+        using var canvas = new Bitmap(totalW, totalH);
+        using (var g = Graphics.FromImage(canvas))
+        {
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            g.Clear(Color.White);
+            int offset = 0;
+            foreach (var d in dims)
             {
-                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-                g.Clear(Color.White);
-                int offset = 0;
-                foreach (var img in imgs)
+                int drawW = Math.Max(1, (int)Math.Round(d.W * scale));
+                int drawH = Math.Max(1, (int)Math.Round(d.H * scale));
+                using var img = Image.FromFile(d.Path);
+                if (vertical)
                 {
-                    if (vertical)
-                    {
-                        g.DrawImage(img, (totalW - img.Width) / 2, offset, img.Width, img.Height);
-                        offset += img.Height;
-                    }
-                    else
-                    {
-                        g.DrawImage(img, offset, (totalH - img.Height) / 2, img.Width, img.Height);
-                        offset += img.Width;
-                    }
+                    g.DrawImage(img, (totalW - drawW) / 2, offset, drawW, drawH);
+                    offset += drawH;
+                }
+                else
+                {
+                    g.DrawImage(img, offset, (totalH - drawH) / 2, drawW, drawH);
+                    offset += drawW;
                 }
             }
-            canvas.Save(outputPath, ImageFormat.Png);
-            return outputPath;
         }
-        finally
-        {
-            foreach (var i in imgs) i.Dispose();
-        }
+        canvas.Save(outputPath, ImageFormat.Png);
+        return outputPath;
     }
 
     public static int SliceImageGrid(string inputPath, string outputDir, int rows = 3, int cols = 3)
@@ -581,12 +599,13 @@ public static class MediaConverterService
         var psi = new ProcessStartInfo
         {
             FileName = ffmpegPath,
-            Arguments = args,
+            Arguments = $"-threads {FlowScheduler.RecommendedFfmpegThreads} {args}",
             UseShellExecute = false,
             RedirectStandardError = true,
             CreateNoWindow = true
         };
         using var proc = Process.Start(psi) ?? throw new InvalidOperationException("无法启动 FFmpeg。");
+        FlowScheduler.ConfigureBackgroundProcess(proc);
         using var reg = ct.Register(() => { try { if (!proc.HasExited) proc.Kill(true); } catch { } });
         string err = await proc.StandardError.ReadToEndAsync();
         await proc.WaitForExitAsync(ct);

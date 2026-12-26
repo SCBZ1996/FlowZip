@@ -38,6 +38,9 @@ public static class SettingsService
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FlowZip");
     private static readonly string ConfigFile = Path.Combine(ConfigDir, "settings.json");
     private static readonly JsonSerializerOptions JsonOpts = new() { WriteIndented = true };
+    private static readonly object SaveLock = new();
+    private static System.Threading.Timer? _debounceTimer;
+    private static bool _hasPendingSave;
 
     private static AppSettings? _current;
 
@@ -69,14 +72,36 @@ public static class SettingsService
 
     public static void Save()
     {
-        try
+        lock (SaveLock)
         {
-            Directory.CreateDirectory(ConfigDir);
-            string json = JsonSerializer.Serialize(Current, JsonOpts);
-            File.WriteAllText(ConfigFile, json);
-            SyncContextMenuFlagsToRegistry();
+            _hasPendingSave = false;
+            try
+            {
+                Directory.CreateDirectory(ConfigDir);
+                string json = JsonSerializer.Serialize(Current, JsonOpts);
+                FlowScheduler.AtomicWriteFile(ConfigFile, tmp => File.WriteAllText(tmp, json));
+                SyncContextMenuFlagsToRegistry();
+            }
+            catch { }
         }
-        catch { }
+    }
+
+    public static void SaveDebounced(int delayMs = 600)
+    {
+        lock (SaveLock)
+        {
+            _hasPendingSave = true;
+            _debounceTimer ??= new System.Threading.Timer(_ =>
+            {
+                if (_hasPendingSave) Save();
+            }, null, Timeout.Infinite, Timeout.Infinite);
+            _debounceTimer.Change(delayMs, Timeout.Infinite);
+        }
+    }
+
+    public static void FlushPendingSave()
+    {
+        if (_hasPendingSave) Save();
     }
 
     /// <summary>
@@ -131,7 +156,7 @@ public static class SettingsService
             var firstKey = Current.ReadingProgress.Keys.First();
             Current.ReadingProgress.Remove(firstKey);
         }
-        Save();
+        SaveDebounced();
     }
 
     public static int GetReadingIndex(string bookKey) =>

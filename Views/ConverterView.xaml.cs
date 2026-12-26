@@ -7,10 +7,17 @@ using FlowZip.Services;
 
 namespace FlowZip.Views;
 
-public partial class ConverterView : UserControl
+public partial class ConverterView : UserControl, IDisposable
 {
     private readonly ObservableCollection<string> _files = new();
     private CancellationTokenSource? _ffmpegCts;
+
+    public void Dispose()
+    {
+        _ffmpegCts?.Cancel();
+        _ffmpegCts?.Dispose();
+        _ffmpegCts = null;
+    }
 
     public ConverterView(IEnumerable<string>? initialFiles = null)
     {
@@ -110,7 +117,7 @@ public partial class ConverterView : UserControl
         StatusText.Text = $"正在二分逼近压缩 {imgs.Count} 张图片至 ≤{targetKb}KB...";
         try
         {
-            await Task.Run(() =>
+            await FlowScheduler.RunHeavyComputeAsync(() =>
             {
                 foreach (string f in imgs)
                     MediaConverterService.CompressImageToTargetKb(f, outDir, targetKb);
@@ -200,7 +207,7 @@ public partial class ConverterView : UserControl
         StatusText.Text = $"正在拼接 {imgs.Count} 张图片...";
         try
         {
-            await Task.Run(() => MediaConverterService.StitchImages(imgs, dlg.FileName, vertical));
+            await FlowScheduler.RunHeavyComputeAsync(() => MediaConverterService.StitchImages(imgs, dlg.FileName, vertical));
             StatusText.Text = $"✅ 拼图完成：{dlg.FileName}";
             Process.Start("explorer.exe", $"/select,\"{dlg.FileName}\"");
         }

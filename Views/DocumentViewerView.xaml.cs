@@ -24,11 +24,11 @@ public partial class DocumentViewerView : UserControl
         try
         {
             string ext = Path.GetExtension(path).ToLowerInvariant();
-            string content = await Task.Run(() => ext switch
+            string content = await FlowZip.Services.FlowScheduler.RunInteractiveAsync(() => ext switch
             {
                 ".docx" => ExtractDocx(path),
                 ".epub" => ExtractEpub(path),
-                _ => File.ReadAllText(path, Encoding.UTF8)
+                _ => ReadTextBounded(path, 2 * 1024 * 1024)
             });
             DocBox.Text = string.IsNullOrWhiteSpace(content) ? "（文档内容为空）" : content;
         }
@@ -36,6 +36,18 @@ public partial class DocumentViewerView : UserControl
         {
             DocBox.Text = $"文档解析失败：{ex.Message}";
         }
+    }
+
+    private static string ReadTextBounded(string path, int maxBytes)
+    {
+        using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        int len = (int)Math.Min(fs.Length, maxBytes);
+        byte[] buf = new byte[len];
+        int read = fs.Read(buf, 0, len);
+        string text = Encoding.UTF8.GetString(buf, 0, read);
+        if (fs.Length > maxBytes)
+            text += $"\n\n... [文件过大，已安全截断前 {maxBytes / 1024 / 1024}MB 预览]";
+        return text;
     }
 
     private static string ExtractDocx(string path)

@@ -7,9 +7,17 @@ using System.Xml.Linq;
 
 namespace FlowZip.Views;
 
-public partial class DataTableViewerView : UserControl
+public partial class DataTableViewerView : UserControl, IDisposable
 {
     private DataTable _table = new();
+    private CancellationTokenSource? _filterCts;
+
+    public void Dispose()
+    {
+        _filterCts?.Cancel();
+        _filterCts?.Dispose();
+        _filterCts = null;
+    }
 
     public DataTableViewerView(string filePath)
     {
@@ -35,8 +43,20 @@ public partial class DataTableViewerView : UserControl
         }
     }
 
-    private void OnFilterChanged(object sender, TextChangedEventArgs e)
+    private async void OnFilterChanged(object sender, TextChangedEventArgs e)
     {
+        _filterCts?.Cancel();
+        _filterCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _filterCts = cts;
+
+        try
+        {
+            await Task.Delay(150, cts.Token);
+            if (cts.IsCancellationRequested) return;
+        }
+        catch (OperationCanceledException) { return; }
+
         string q = FilterBox.Text.Trim().Replace("'", "''");
         if (string.IsNullOrEmpty(q))
         {

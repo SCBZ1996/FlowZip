@@ -29,9 +29,10 @@ public static class FileOpsService
     }
 
     // ==================== 1. Streaming Large File Split & Join ====================
-    public static int SplitFile(string inputPath, int chunkSizeMb, string outputDir)
+    public static int SplitFile(string inputPath, int chunkSizeMb, string outputDir, CancellationToken ct = default)
     {
         Directory.CreateDirectory(outputDir);
+        FlowScheduler.EnsureEnoughDiskSpace(outputDir, new FileInfo(inputPath).Length);
         long chunkBytes = Math.Max(1, chunkSizeMb) * 1024L * 1024L;
         string baseName = Path.GetFileName(inputPath);
         byte[] buffer = new byte[1024 * 1024]; // 1MB streaming buffer (zero OOM risk)
@@ -40,11 +41,13 @@ public static class FileOpsService
         int partIdx = 1;
         while (src.Position < src.Length)
         {
+            ct.ThrowIfCancellationRequested();
             string partPath = Path.Combine(outputDir, $"{baseName}.part{partIdx:D3}");
             using var dst = new FileStream(partPath, FileMode.Create, FileAccess.Write, FileShare.None);
             long written = 0;
             while (written < chunkBytes)
             {
+                ct.ThrowIfCancellationRequested();
                 int toRead = (int)Math.Min(buffer.Length, chunkBytes - written);
                 int read = src.Read(buffer, 0, toRead);
                 if (read <= 0) break;
@@ -56,7 +59,7 @@ public static class FileOpsService
         return partIdx - 1;
     }
 
-    public static string JoinSplitFiles(string firstPartPath, string outputDir)
+    public static string JoinSplitFiles(string firstPartPath, string outputDir, CancellationToken ct = default)
     {
         string dir = Path.GetDirectoryName(firstPartPath) ?? Environment.CurrentDirectory;
         string fileName = Path.GetFileName(firstPartPath);
@@ -70,19 +73,27 @@ public static class FileOpsService
         if (parts.Count == 0) throw new FileNotFoundException("未找到分卷文件。");
 
         Directory.CreateDirectory(outputDir);
+        FlowScheduler.EnsureEnoughDiskSpace(outputDir, parts.Sum(p => new FileInfo(p).Length));
         string outPath = Path.Combine(outputDir, origName);
         if (File.Exists(outPath))
             outPath = Path.Combine(outputDir, $"{Path.GetFileNameWithoutExtension(origName)}_joined{Path.GetExtension(origName)}");
 
-        byte[] buffer = new byte[1024 * 1024];
-        using var dst = new FileStream(outPath, FileMode.Create, FileAccess.Write, FileShare.None);
-        foreach (string part in parts)
+        FlowScheduler.AtomicWriteFile(outPath, tmpPath =>
         {
-            using var src = new FileStream(part, FileMode.Open, FileAccess.Read, FileShare.Read);
-            int read;
-            while ((read = src.Read(buffer, 0, buffer.Length)) > 0)
-                dst.Write(buffer, 0, read);
-        }
+            byte[] buffer = new byte[1024 * 1024];
+            using var dst = new FileStream(tmpPath, FileMode.Create, FileAccess.Write, FileShare.None);
+            foreach (string part in parts)
+            {
+                ct.ThrowIfCancellationRequested();
+                using var src = new FileStream(part, FileMode.Open, FileAccess.Read, FileShare.Read);
+                int read;
+                while ((read = src.Read(buffer, 0, buffer.Length)) > 0)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    dst.Write(buffer, 0, read);
+                }
+            }
+        });
         return outPath;
     }
 
@@ -258,13 +269,17 @@ public static class FileOpsService
     // ==================== 5. Structured Data & Encoding Batch Converters ====================
     public static string ConvertCsvToJson(string csvPath, string outputJsonPath)
     {
-        var lines = File.ReadAllLines(csvPath, Encoding.UTF8).Where(l => !string.IsNullOrWhiteSpace(l)).ToList();
-        if (lines.Count < 2) throw new InvalidOperationException("CSV 行数不足。");
-        string[] headers = lines[0].Split(',').Select(h => h.Trim().Trim('"')).ToArray();
+        string[]? headers = null;
         var rows = new List<Dictionary<string, string>>();
 
-        foreach (string line in lines.Skip(1))
+        foreach (string line in File.ReadLines(csvPath, Encoding.UTF8))
         {
+            if (string.IsNullOrWhiteSpace(line)) continue;
+            if (headers == null)
+            {
+                headers = line.Split(',').Select(h => h.Trim().Trim('"')).ToArray();
+                continue;
+            }
             string[] cols = line.Split(',').Select(c => c.Trim().Trim('"')).ToArray();
             var dict = new Dictionary<string, string>();
             for (int i = 0; i < headers.Length; i++)
@@ -272,7 +287,9 @@ public static class FileOpsService
             rows.Add(dict);
         }
 
-        File.WriteAllText(outputJsonPath, JsonSerializer.Serialize(rows, new JsonSerializerOptions { WriteIndented = true }), Encoding.UTF8);
+        if (headers == null || rows.Count == 0) throw new InvalidOperationException("CSV 行数不足。");
+        FlowScheduler.AtomicWriteFile(outputJsonPath, tmp =>
+            File.WriteAllText(tmp, JsonSerializer.Serialize(rows, new JsonSerializerOptions { WriteIndented = true }), Encoding.UTF8));
         return outputJsonPath;
     }
 
@@ -280,22 +297,26 @@ public static class FileOpsService
     {
         var list = csvPaths.Where(File.Exists).ToList();
         if (list.Count == 0) return 0;
-        using var sw = new StreamWriter(outputCsvPath, false, new UTF8Encoding(true));
-        bool wroteHeader = false;
         int rows = 0;
-        foreach (string f in list)
+        FlowScheduler.AtomicWriteFile(outputCsvPath, tmp =>
         {
-            var lines = File.ReadAllLines(f, Encoding.UTF8);
-            for (int i = 0; i < lines.Length; i++)
+            using var sw = new StreamWriter(tmp, false, new UTF8Encoding(true));
+            bool wroteHeader = false;
+            foreach (string f in list)
             {
-                if (i == 0)
+                bool isFirst = true;
+                foreach (string line in File.ReadLines(f, Encoding.UTF8))
                 {
-                    if (!wroteHeader) { sw.WriteLine(lines[0]); wroteHeader = true; }
-                    continue;
+                    if (isFirst)
+                    {
+                        isFirst = false;
+                        if (!wroteHeader) { sw.WriteLine(line); wroteHeader = true; }
+                        continue;
+                    }
+                    if (!string.IsNullOrWhiteSpace(line)) { sw.WriteLine(line); rows++; }
                 }
-                if (!string.IsNullOrWhiteSpace(lines[i])) { sw.WriteLine(lines[i]); rows++; }
             }
-        }
+        });
         return rows;
     }
 
@@ -306,16 +327,20 @@ public static class FileOpsService
         int count = 0;
         foreach (string p in filePaths.Where(File.Exists))
         {
+            var fi = new FileInfo(p);
+            if (fi.Length == 0 || fi.Length > 20L * 1024 * 1024) continue; // Guard against huge/binary files
+
             byte[] raw = File.ReadAllBytes(p);
+            if (Array.IndexOf(raw, (byte)0) >= 0) continue; // Skip binary files containing NUL byte
+
             try
             {
-                // Skip if already valid strict UTF-8
                 _ = new UTF8Encoding(false, true).GetString(raw);
             }
             catch
             {
                 string text = gbk.GetString(raw);
-                File.WriteAllText(p, text, utf8);
+                FlowScheduler.AtomicWriteFile(p, tmp => File.WriteAllText(tmp, text, utf8));
                 count++;
             }
         }

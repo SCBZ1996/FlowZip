@@ -8,11 +8,19 @@ using FlowZip.Services;
 
 namespace FlowZip.Views;
 
-public partial class CleanerView : UserControl
+public partial class CleanerView : UserControl, IDisposable
 {
     private DiskScanReport? _lastReport;
     private List<OrganizePlanItem> _organizePlan = new();
     private List<(string OldPath, string NewPath)> _organizeUndoStack = new();
+    private CancellationTokenSource? _scanCts;
+
+    public void Dispose()
+    {
+        _scanCts?.Cancel();
+        _scanCts?.Dispose();
+        _scanCts = null;
+    }
 
     public CleanerView(string? initialDir = null)
     {
@@ -48,9 +56,14 @@ public partial class CleanerView : UserControl
         StatusText.Text = "正在扫描中...";
         var progress = new Progress<string>(msg => StatusText.Text = msg);
 
+        _scanCts?.Cancel();
+        _scanCts?.Dispose();
+        _scanCts = new CancellationTokenSource();
+        var ct = _scanCts.Token;
+
         try
         {
-            _lastReport = await Task.Run(() => DiskAnalyzerService.ScanDirectory(dir, progress));
+            _lastReport = await FlowScheduler.RunDiskIoAsync(() => DiskAnalyzerService.ScanDirectory(dir, progress, ct), ct);
             DupListView.ItemsSource = _lastReport.Duplicates;
             LargeListView.ItemsSource = _lastReport.LargestFiles;
             EmptyFoldersList.ItemsSource = _lastReport.EmptyFolders;
