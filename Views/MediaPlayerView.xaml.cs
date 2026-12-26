@@ -25,6 +25,10 @@ public partial class MediaPlayerView : UserControl, IDisposable
     private bool _isSeeking;
     private bool _isMuted;
     private bool _isFullscreen;
+    private double _totalDurationSec;
+    private double _currentSeekSec;
+    private long _lastScrubApplyMs;
+    private long _ignoreTimerUntilMs;
 
     private readonly double[] _speeds = { 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0 };
     private int _speedIndex = 2;
@@ -47,7 +51,7 @@ public partial class MediaPlayerView : UserControl, IDisposable
         PlaylistBox.ItemsSource = _playlist.Select(Path.GetFileName).ToList();
         PlaylistCountText.Text = $"{_playlist.Count} 项";
 
-        _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
+        _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
         _timer.Tick += OnTimerTick;
 
         _osdTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1300) };
@@ -195,8 +199,9 @@ public partial class MediaPlayerView : UserControl, IDisposable
         if (Player.NaturalDuration.HasTimeSpan)
         {
             var total = Player.NaturalDuration.TimeSpan;
-            SeekSlider.Maximum = total.TotalSeconds;
+            _totalDurationSec = Math.Max(0.001, total.TotalSeconds);
             TotalTimeText.Text = FormatTime(total);
+            UpdateSeekBarVisual(0);
         }
     }
 
@@ -239,9 +244,10 @@ public partial class MediaPlayerView : UserControl, IDisposable
             pos = _abPointA.Value;
         }
 
-        if (!_isSeeking)
+        if (!_isSeeking && Environment.TickCount64 >= _ignoreTimerUntilMs)
         {
-            SeekSlider.Value = pos.TotalSeconds;
+            _currentSeekSec = pos.TotalSeconds;
+            UpdateSeekBarVisual(_currentSeekSec);
             CurrentTimeText.Text = FormatTime(pos);
         }
 
@@ -314,8 +320,10 @@ public partial class MediaPlayerView : UserControl, IDisposable
         if (!Player.NaturalDuration.HasTimeSpan) return;
         var next = Math.Clamp(Player.Position.TotalSeconds + seconds, 0, Player.NaturalDuration.TimeSpan.TotalSeconds);
         Player.Position = TimeSpan.FromSeconds(next);
-        SeekSlider.Value = next;
-        CurrentTimeText.Text = FormatTime(Player.Position);
+        _currentSeekSec = next;
+        _ignoreTimerUntilMs = Environment.TickCount64 + 160;
+        UpdateSeekBarVisual(next);
+        CurrentTimeText.Text = FormatTime(TimeSpan.FromSeconds(next));
         ShowOsd(seconds > 0 ? $"⏩ +{seconds:0}s ({CurrentTimeText.Text})" : $"⏪ {seconds:0}s ({CurrentTimeText.Text})");
     }
 
@@ -564,11 +572,109 @@ public partial class MediaPlayerView : UserControl, IDisposable
         if (Player != null) Player.Volume = e.NewValue;
     }
 
-    private void OnSeekMouseDown(object sender, MouseButtonEventArgs e) => _isSeeking = true;
-    private void OnSeekMouseUp(object sender, MouseButtonEventArgs e) { _isSeeking = false; Player.Position = TimeSpan.FromSeconds(SeekSlider.Value); }
-    private void OnSeekValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    private void UpdateSeekBarVisual(double seconds)
     {
-        if (_isSeeking) CurrentTimeText.Text = FormatTime(TimeSpan.FromSeconds(e.NewValue));
+        double w = SeekBarHost.ActualWidth;
+        if (w <= 0 || _totalDurationSec <= 0) return;
+        double ratio = Math.Clamp(seconds / _totalDurationSec, 0.0, 1.0);
+        double px = ratio * w;
+        SeekPlayedFill.Width = px;
+        SeekThumbTransform.X = px - (SeekThumb.Width / 2.0);
+    }
+
+    private double PointToSeconds(double x)
+    {
+        double w = Math.Max(1.0, SeekBarHost.ActualWidth);
+        double ratio = Math.Clamp(x / w, 0.0, 1.0);
+        return ratio * _totalDurationSec;
+    }
+
+    private void OnSeekBarSizeChanged(object sender, SizeChangedEventArgs e) => UpdateSeekBarVisual(_currentSeekSec);
+
+    private void OnSeekBarMouseEnter(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        SeekTrackBg.Height = 7;
+        SeekHoverFill.Height = 7;
+        SeekPlayedFill.Height = 7;
+        SeekThumb.Width = 16;
+        SeekThumb.Height = 16;
+        UpdateSeekBarVisual(_currentSeekSec);
+    }
+
+    private void OnSeekBarMouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (!_isSeeking)
+        {
+            SeekTrackBg.Height = 5;
+            SeekHoverFill.Height = 5;
+            SeekPlayedFill.Height = 5;
+            SeekThumb.Width = 14;
+            SeekThumb.Height = 14;
+            SeekHoverFill.Width = 0;
+            SeekHoverTip.Visibility = Visibility.Collapsed;
+            UpdateSeekBarVisual(_currentSeekSec);
+        }
+    }
+
+    private void OnSeekBarMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (_totalDurationSec <= 0) return;
+        _isSeeking = true;
+        SeekBarHost.CaptureMouse();
+
+        double sec = PointToSeconds(e.GetPosition(SeekBarHost).X);
+        _currentSeekSec = sec;
+        UpdateSeekBarVisual(sec);
+        CurrentTimeText.Text = FormatTime(TimeSpan.FromSeconds(sec));
+        Player.Position = TimeSpan.FromSeconds(sec);
+        _lastScrubApplyMs = Environment.TickCount64;
+        e.Handled = true;
+    }
+
+    private void OnSeekBarMouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (_totalDurationSec <= 0) return;
+        double x = Math.Clamp(e.GetPosition(SeekBarHost).X, 0, SeekBarHost.ActualWidth);
+        double sec = PointToSeconds(x);
+
+        // Update floating hover timestamp pill
+        SeekHoverFill.Width = x;
+        SeekHoverTipText.Text = FormatTime(TimeSpan.FromSeconds(sec));
+        SeekHoverTip.Visibility = Visibility.Visible;
+        double tipX = Math.Clamp(x - 24, 0, Math.Max(0, SeekBarHost.ActualWidth - 54));
+        SeekHoverTipTransform.X = tipX;
+
+        if (!_isSeeking) return;
+
+        // 60fps instant visual scrub + 75ms throttled live decoder seek for buttery-smooth frame preview
+        _currentSeekSec = sec;
+        UpdateSeekBarVisual(sec);
+        CurrentTimeText.Text = FormatTime(TimeSpan.FromSeconds(sec));
+
+        long now = Environment.TickCount64;
+        if (now - _lastScrubApplyMs >= 75)
+        {
+            _lastScrubApplyMs = now;
+            Player.Position = TimeSpan.FromSeconds(sec);
+        }
+    }
+
+    private void OnSeekBarMouseUp(object sender, MouseButtonEventArgs e)
+    {
+        if (!_isSeeking) return;
+        _isSeeking = false;
+        SeekBarHost.ReleaseMouseCapture();
+
+        double sec = PointToSeconds(e.GetPosition(SeekBarHost).X);
+        _currentSeekSec = sec;
+        _ignoreTimerUntilMs = Environment.TickCount64 + 180;
+        UpdateSeekBarVisual(sec);
+        CurrentTimeText.Text = FormatTime(TimeSpan.FromSeconds(sec));
+        Player.Position = TimeSpan.FromSeconds(sec);
+
+        if (!SeekBarHost.IsMouseOver)
+            OnSeekBarMouseLeave(sender, e);
+        e.Handled = true;
     }
 
     private void OnPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)

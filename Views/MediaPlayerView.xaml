@@ -4,6 +4,57 @@
              Background="#06080C"
              Focusable="True"
              PreviewKeyDown="OnPreviewKeyDown">
+    <UserControl.Resources>
+        <!-- Apple Liquid Glass Slider (used for Volume) -->
+        <Style x:Key="LiquidSliderStyle" TargetType="Slider">
+            <Setter Property="IsMoveToPointEnabled" Value="True"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Slider">
+                        <Grid VerticalAlignment="Center" Height="18" Background="Transparent">
+                            <Track x:Name="PART_Track">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="Slider.DecreaseLarge" Focusable="False">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate TargetType="RepeatButton">
+                                                <Border Height="4" CornerRadius="2,0,0,2" VerticalAlignment="Center">
+                                                    <Border.Background>
+                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                            <GradientStop Color="#38BDF8" Offset="0"/>
+                                                            <GradientStop Color="#3B82F6" Offset="1"/>
+                                                        </LinearGradientBrush>
+                                                    </Border.Background>
+                                                </Border>
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="Slider.IncreaseLarge" Focusable="False">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate TargetType="RepeatButton">
+                                                <Border Height="4" CornerRadius="0,2,2,0" Background="#38FFFFFF" VerticalAlignment="Center"/>
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.IncreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Width="12" Height="12" Focusable="False">
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Ellipse Fill="#FFFFFF" Stroke="#38BDF8" StrokeThickness="1.5"/>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*"/>
@@ -20,6 +71,7 @@
                 <MediaElement x:Name="Player"
                               LoadedBehavior="Manual"
                               UnloadedBehavior="Stop"
+                              ScrubbingEnabled="True"
                               Stretch="Uniform"
                               MediaOpened="OnMediaOpened"
                               MediaEnded="OnMediaEnded"
@@ -90,19 +142,67 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
-                    <!-- Seek Bar Row -->
+                    <!-- Custom Liquid Glass Smooth Seek Bar (Distinct Played vs Unplayed + Click/Drag + Hover Time) -->
                     <DockPanel Grid.Row="0" Margin="0,0,0,8">
                         <TextBlock x:Name="CurrentTimeText" DockPanel.Dock="Left" Text="00:00" Foreground="{StaticResource TextPrimaryBrush}" FontFamily="Consolas" FontSize="12" VerticalAlignment="Center" Width="56"/>
                         <TextBlock x:Name="TotalTimeText" DockPanel.Dock="Right" Text="00:00" Foreground="{StaticResource TextSecondaryBrush}" FontFamily="Consolas" FontSize="12" VerticalAlignment="Center" Width="56" TextAlignment="Right"/>
-                        <Slider x:Name="SeekSlider"
-                                Minimum="0"
-                                Maximum="100"
-                                IsMoveToPointEnabled="True"
-                                VerticalAlignment="Center"
-                                Margin="8,0"
-                                PreviewMouseLeftButtonDown="OnSeekMouseDown"
-                                PreviewMouseLeftButtonUp="OnSeekMouseUp"
-                                ValueChanged="OnSeekValueChanged"/>
+
+                        <Grid x:Name="SeekBarHost"
+                              Height="24"
+                              Margin="8,0"
+                              Background="Transparent"
+                              Cursor="Hand"
+                              SizeChanged="OnSeekBarSizeChanged"
+                              MouseLeftButtonDown="OnSeekBarMouseDown"
+                              MouseMove="OnSeekBarMouseMove"
+                              MouseLeftButtonUp="OnSeekBarMouseUp"
+                              MouseEnter="OnSeekBarMouseEnter"
+                              MouseLeave="OnSeekBarMouseLeave">
+                            <!-- Unplayed Track -->
+                            <Border x:Name="SeekTrackBg" Height="5" CornerRadius="2.5" Background="#36FFFFFF" VerticalAlignment="Center"/>
+                            <!-- Hover Preview Fill -->
+                            <Border x:Name="SeekHoverFill" Height="5" CornerRadius="2.5" Background="#28FFFFFF" HorizontalAlignment="Left" VerticalAlignment="Center" Width="0" IsHitTestVisible="False"/>
+                            <!-- Played Track (Liquid Cyan-Blue Gradient) -->
+                            <Border x:Name="SeekPlayedFill" Height="5" CornerRadius="2.5" HorizontalAlignment="Left" VerticalAlignment="Center" Width="0" IsHitTestVisible="False">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                        <GradientStop Color="#2563EB" Offset="0.0"/>
+                                        <GradientStop Color="#38BDF8" Offset="0.65"/>
+                                        <GradientStop Color="#7DD3FC" Offset="1.0"/>
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
+                            <!-- Glowing Circular Thumb -->
+                            <Ellipse x:Name="SeekThumb"
+                                     Width="14" Height="14"
+                                     Fill="#FFFFFF"
+                                     Stroke="#38BDF8"
+                                     StrokeThickness="2"
+                                     HorizontalAlignment="Left"
+                                     VerticalAlignment="Center"
+                                     IsHitTestVisible="False">
+                                <Ellipse.RenderTransform>
+                                    <TranslateTransform x:Name="SeekThumbTransform" X="-7"/>
+                                </Ellipse.RenderTransform>
+                            </Ellipse>
+                            <!-- Hover Timestamp Pill -->
+                            <Border x:Name="SeekHoverTip"
+                                    Visibility="Collapsed"
+                                    Background="#E60F172A"
+                                    BorderBrush="#5538BDF8"
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    Padding="6,2"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Top"
+                                    Margin="0,-24,0,0"
+                                    IsHitTestVisible="False">
+                                <Border.RenderTransform>
+                                    <TranslateTransform x:Name="SeekHoverTipTransform" X="0"/>
+                                </Border.RenderTransform>
+                                <TextBlock x:Name="SeekHoverTipText" Foreground="#F8FAFC" FontFamily="Consolas" FontSize="11" Text="00:00"/>
+                            </Border>
+                        </Grid>
                     </DockPanel>
 
                     <!-- Buttons Row -->
@@ -129,7 +229,7 @@
                             <Button Style="{StaticResource GhostButton}" Content="ℹ️" Padding="7,4" Click="OnMediaInfoClick" ToolTip="媒体编码信息"/>
                             <Button x:Name="SpeedBtn" Style="{StaticResource ModernButton}" Content="1.0x" Padding="8,4" Click="OnSpeedCycleClick" Margin="4,0,6,0" ToolTip="切换倍速 ([ / ])"/>
                             <Button x:Name="MuteBtn" Style="{StaticResource GhostButton}" Content="🔊" Padding="6,4" Click="OnMuteClick" ToolTip="静音 (M)"/>
-                            <Slider x:Name="VolumeSlider" Width="78" Minimum="0" Maximum="1" Value="0.8" VerticalAlignment="Center" ValueChanged="OnVolumeChanged"/>
+                            <Slider x:Name="VolumeSlider" Style="{StaticResource LiquidSliderStyle}" Width="78" Minimum="0" Maximum="1" Value="0.8" VerticalAlignment="Center" ValueChanged="OnVolumeChanged"/>
                             <Button x:Name="PlaylistToggleBtn" Style="{StaticResource GhostButton}" Content="☰" Padding="8,4" Margin="4,0,0,0" Click="OnTogglePlaylistClick" ToolTip="展开/收起播放列表 (L)"/>
                             <Button x:Name="FullscreenBtn" Style="{StaticResource GhostButton}" Content="⛶" Padding="8,4" Click="OnToggleFullscreenClick" ToolTip="双击画面或按 Enter/F11 全屏"/>
                         </StackPanel>
