@@ -96,11 +96,32 @@ public partial class SetupWindow : Window
             string root = drive.RootDirectory.FullName;
             double freeGb = Math.Round(drive.AvailableFreeSpace / (1024.0 * 1024 * 1024), 0);
             string freeText = string.Format(_lang.FreeSpaceFmt, freeGb);
+            var driveIcon = new System.Windows.Shapes.Path
+            {
+                Width = 14,
+                Height = 14,
+                Stretch = System.Windows.Media.Stretch.Uniform,
+                Stroke = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x93, 0xB8, 0xE6)),
+                StrokeThickness = 1.6,
+                StrokeStartLineCap = System.Windows.Media.PenLineCap.Round,
+                StrokeEndLineCap = System.Windows.Media.PenLineCap.Round,
+                StrokeLineJoin = System.Windows.Media.PenLineJoin.Round,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 6, 0),
+                Data = System.Windows.Media.Geometry.Parse("M3,6 L21,6 L21,18 L3,18 Z M3,13 L21,13 M7,15.5 L8.5,15.5 M11,15.5 L12.5,15.5")
+            };
+            var contentPanel = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            contentPanel.Children.Add(driveIcon);
+            contentPanel.Children.Add(new TextBlock
+            {
+                Text = $"{root.TrimEnd('\\')} ({freeText})",
+                VerticalAlignment = VerticalAlignment.Center
+            });
             var btn = new System.Windows.Controls.Button
             {
                 Style = (Style)FindResource("GlassBtn"),
-                Content = $"🖴 {root.TrimEnd('\\')} ({freeText})",
-                Padding = new Thickness(11, 5, 11, 5),
+                Content = contentPanel,
+                Padding = new Thickness(11, 5, 12, 5),
                 Margin = new Thickness(0, 0, 8, 4),
                 FontSize = 12,
                 Tag = root
