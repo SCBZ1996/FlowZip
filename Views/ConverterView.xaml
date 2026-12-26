@@ -12,7 +12,7 @@
         </Grid.RowDefinitions>
 
         <!-- Header -->
-        <DockPanel Grid.Row="0" Margin="0,0,0,14">
+        <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,14">
             <StackPanel DockPanel.Dock="Left">
                 <TextBlock Text="🔄 顺压格式工坊 · 图片 · 音视频 · PDF 与文档" Foreground="{StaticResource TextPrimaryBrush}" FontSize="17" FontWeight="SemiBold"/>
                 <TextBlock Text="拖入图片、视频、音频、PDF 或 CSV/文本，三段式工坊一站式无损压缩、拼图切图、水印加密与编码转换" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,3,0,0"/>

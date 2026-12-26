@@ -97,7 +97,7 @@
                         </ListView.View>
                     </ListView>
 
-                    <DockPanel Grid.Row="2" Margin="0,10,0,0">
+                    <DockPanel Grid.Row="2" LastChildFill="False" Margin="0,10,0,0">
                         <TextBlock x:Name="UnlockStatusText" DockPanel.Dock="Left" Text="基于 Windows 原生 Restart Manager API，精准定位锁定文件的进程。" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" FontSize="12"/>
                         <Button DockPanel.Dock="Right" Style="{StaticResource ModernButton}" Content="⚡ 结束选中进程解锁" Click="OnKillSelectedLockClick"/>
                     </DockPanel>
@@ -150,7 +150,7 @@
                         </ListView.View>
                     </ListView>
 
-                    <DockPanel Grid.Row="3" Margin="0,10,0,0">
+                    <DockPanel Grid.Row="3" LastChildFill="False" Margin="0,10,0,0">
                         <TextBlock x:Name="RenameStatusText" DockPanel.Dock="Left" Text="提示：可拖入多个文件，支持 {date} 自动插入修改日期。" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" FontSize="12"/>
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                             <Button x:Name="UndoRenameBtn" Style="{StaticResource ModernButton}" Content="↩ 撤销上次改名" IsEnabled="False" Click="OnUndoRenameClick" Margin="0,0,8,0"/>

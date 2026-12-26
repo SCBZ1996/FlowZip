@@ -27,9 +27,10 @@ public class AppSettings
     public bool AutoCheckUpdates { get; set; } = true;
     public string IgnoredUpdateVersion { get; set; } = string.Empty;
 
-    // Holiday Liquid Glass Skin
+    // Holiday Liquid Glass Skin & Interface Language
     public bool AutoHolidaySkin { get; set; } = true;
     public string SelectedSkinId { get; set; } = "default";
+    public string Language { get; set; } = string.Empty;
 }
 
 public static class SettingsService

@@ -31,7 +31,7 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
-                    <DockPanel Grid.Row="0" Margin="0,0,0,8">
+                    <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,8">
                         <TextBlock x:Name="DupSummaryText" DockPanel.Dock="Left" Text="扫描后将自动勾选多余副本（每组保留 1 份原始文件）" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" VerticalAlignment="Center"/>
                         <Button DockPanel.Dock="Right" Style="{StaticResource AccentButton}" Content="🗑 将勾选副本移入回收站" Click="OnDeleteDuplicatesClick"/>
                     </DockPanel>
@@ -61,7 +61,7 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
-                    <DockPanel Grid.Row="0" Margin="0,0,0,8">
+                    <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,8">
                         <TextBlock Text="按体积从大到小排列，双击可在资源管理器中定位" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" VerticalAlignment="Center"/>
                         <Button DockPanel.Dock="Right" Style="{StaticResource ModernButton}" Content="🗑 选中项移入回收站" Click="OnDeleteLargeClick"/>
                     </DockPanel>
@@ -84,7 +84,7 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
-                    <DockPanel Grid.Row="0" Margin="0,0,0,8">
+                    <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,8">
                         <TextBlock x:Name="EmptySummaryText" Text="扫描后列出所有空目录" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" VerticalAlignment="Center"/>
                         <Button DockPanel.Dock="Right" Style="{StaticResource ModernButton}" Content="🗑 一键清理全部空目录（回收站）" Click="OnCleanEmptyFoldersClick"/>
                     </DockPanel>
@@ -98,7 +98,7 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
-                    <DockPanel Grid.Row="0" Margin="0,0,0,8">
+                    <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,8">
                         <TextBlock x:Name="OrganizeSummaryText" DockPanel.Dock="Left" Text="自动按文件类型归类（先 Dry Run 预览，确认无误再执行，支持一键撤销；已屏蔽系统盘与 Git 目录）" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" VerticalAlignment="Center"/>
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                             <Button Style="{StaticResource ModernButton}" Content="👁 预览归类方案 (Dry Run)" Click="OnPreviewOrganizeClick" Margin="0,0,8,0"/>

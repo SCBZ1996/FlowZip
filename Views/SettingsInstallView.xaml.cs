@@ -19,6 +19,10 @@ public partial class SettingsInstallView : UserControl
         VersionInfoText.Text = $"当前版本：v{UpdateService.GetCurrentVersionString()}  ·  三源并发：Gitee / GitCode / GitHub";
         AutoCheckUpdateBox.IsChecked = s.AutoCheckUpdates;
 
+        LanguageComboBox.ItemsSource = LocalizationService.Languages;
+        LanguageComboBox.SelectedItem = LocalizationService.Current;
+        ApplyLocalization(LocalizationService.Current);
+
         SkinComboBox.ItemsSource = ThemeService.Skins;
         SkinComboBox.SelectedItem = ThemeService.GetById(s.SelectedSkinId);
         AutoHolidaySkinCheck.IsChecked = s.AutoHolidaySkin;
@@ -43,6 +47,31 @@ public partial class SettingsInstallView : UserControl
         PasswordListBox.ItemsSource = s.SavedPasswords.ToList();
         if (PasswordBookSummaryText != null)
             PasswordBookSummaryText.Text = $"个人私密库：{s.SavedPasswords.Count} 条  ·  在线社区库：{s.CommunityPasswords.Count} 条  ·  自定义订阅源：{s.CustomPasswordUrls.Count} 个（3 秒熔断保护）";
+    }
+
+    private void OnLanguageSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || LanguageComboBox.SelectedItem is not AppLanguageOption lang) return;
+        LocalizationService.SetLanguage(lang);
+        ApplyLocalization(lang);
+    }
+
+    private void ApplyLocalization(AppLanguageOption lang)
+    {
+        SettingsHeaderText.Text = lang.SettingsHeader;
+        LangCardTitleText.Text = lang.LangCardTitle;
+        LangCardDescText.Text = lang.LangCardDesc;
+        SkinCardTitleText.Text = lang.SkinCardTitle;
+        SkinCardDescText.Text = lang.SkinCardDesc;
+        AutoHolidaySkinCheck.Content = lang.AutoSkinCheck;
+        UpdateCardTitleText.Text = lang.UpdateCardTitle;
+        CheckUpdateBtn.Content = lang.CheckUpdateBtn;
+        ContextCardTitleText.Text = lang.ContextCardTitle;
+        ApplyContextBtn.Content = lang.ApplyContextBtn;
+        DefaultAppCardTitleText.Text = lang.DefaultAppCardTitle;
+        InstallCardTitleText.Text = lang.InstallCardTitle;
+        PasswordCardTitleText.Text = lang.PasswordCardTitle;
+        PrefsCardTitleText.Text = lang.PrefsCardTitle;
     }
 
     private void OnSkinSelectionChanged(object sender, SelectionChangedEventArgs e)

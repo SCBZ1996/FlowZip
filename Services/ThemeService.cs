@@ -15,7 +15,10 @@ public record HolidaySkin(
     string Glow3,
     string AccentPrimary,
     string AccentSecondary
-);
+)
+{
+    public override string ToString() => DisplayName;
+}
 
 public static class ThemeService
 {

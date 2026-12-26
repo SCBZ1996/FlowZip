@@ -26,6 +26,7 @@ public partial class MainWindow : Window
         TabsItemsControl.ItemsSource = _tabs;
         StateChanged += OnWindowStateChanged;
         ThemeService.SkinChanged += ApplyAuroraSkinToWindow;
+        LocalizationService.LanguageChanged += ApplyLanguageToTabs;
         var activeSkin = ThemeService.ResolveActiveSkin();
         ThemeService.ApplySkin(activeSkin);
         ApplyAuroraSkinToWindow(activeSkin);
@@ -170,6 +171,15 @@ public partial class MainWindow : Window
         catch { }
     }
 
+    private void ApplyLanguageToTabs(AppLanguageOption lang)
+    {
+        foreach (var tab in _tabs)
+        {
+            if (tab.UniqueKey == "dashboard") tab.Title = lang.HomeTab;
+            else if (tab.UniqueKey == "settings") tab.Title = lang.SettingsTab;
+        }
+    }
+
     private void OpenDashboardTab()
     {
         _dashboardView = new DashboardView(
@@ -185,7 +195,7 @@ public partial class MainWindow : Window
 
         var tab = new WorkspaceTab
         {
-            Title = "顺压首页",
+            Title = LocalizationService.Current.HomeTab,
             Icon = "🏠",
             UniqueKey = "dashboard",
             Content = _dashboardView,
@@ -306,7 +316,7 @@ public partial class MainWindow : Window
         }
         AddAndActivateTab(new WorkspaceTab
         {
-            Title = "设置与安装",
+            Title = LocalizationService.Current.SettingsTab,
             Icon = "⚙️",
             UniqueKey = "settings",
             Content = new SettingsInstallView(RefreshContextMenuButton)

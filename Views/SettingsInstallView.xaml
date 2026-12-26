@@ -4,15 +4,26 @@
              Background="Transparent">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel MaxWidth="920" Margin="28,20,28,28">
-            <TextBlock Text="⚙️ 设置 · 右键菜单管理 · 软件更新 · 一键安装" Foreground="{StaticResource TextPrimaryBrush}" FontSize="19" FontWeight="Bold" Margin="0,0,0,16"/>
+            <TextBlock x:Name="SettingsHeaderText" Text="⚙️ 设置 · 多语言 · 节日皮肤 · 右键菜单 · 软件更新" Foreground="{StaticResource TextPrimaryBrush}" FontSize="19" FontWeight="Bold" Margin="0,0,0,16"/>
 
-            <!-- 0. Holiday Liquid Glass Skin Selector -->
+            <!-- 0. Language Selector (8 Mainstream Languages) -->
+            <Border Background="{StaticResource GlassSurfaceBrush}" BorderBrush="{StaticResource GlassBorderBrush}" BorderThickness="1" CornerRadius="16" Padding="20,16" Margin="0,0,0,16">
+                <DockPanel LastChildFill="False">
+                    <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                        <TextBlock x:Name="LangCardTitleText" Text="🌐 界面语言 (Language)" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="LangCardDescText" Text="支持 8 种主流国家语言，切换后立即生效并自动与安装向导保持同步" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,3,0,0"/>
+                    </StackPanel>
+                    <ComboBox x:Name="LanguageComboBox" DockPanel.Dock="Right" Width="210" Height="32" DisplayMemberPath="DisplayName" SelectionChanged="OnLanguageSelectionChanged" VerticalAlignment="Center"/>
+                </DockPanel>
+            </Border>
+
+            <!-- 1. Holiday Liquid Glass Skin Selector -->
             <Border Background="{StaticResource GlassSurfaceBrush}" BorderBrush="{StaticResource GlassBorderBrush}" BorderThickness="1" CornerRadius="16" Padding="20,16" Margin="0,0,0,16">
                 <StackPanel>
-                    <DockPanel Margin="0,0,0,10">
+                    <DockPanel LastChildFill="False" Margin="0,0,0,10">
                         <StackPanel DockPanel.Dock="Left">
-                            <TextBlock Text="🎨 节日液态玻璃皮肤（覆盖主流国家与国际节日）" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15" FontWeight="SemiBold"/>
-                            <TextBlock Text="包含中国春节、中秋、圣诞、元旦、日本樱花季、万圣节、情人节、感恩节、圣帕特里克等 10 套极光皮肤" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,3,0,0"/>
+                            <TextBlock x:Name="SkinCardTitleText" Text="🎨 节日液态玻璃皮肤（覆盖主流国家与国际节日）" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="SkinCardDescText" Text="包含中国春节、中秋、圣诞、元旦、日本樱花季、万圣节、情人节、感恩节、圣帕特里克等 10 套极光皮肤" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,3,0,0"/>
                         </StackPanel>
                         <ComboBox x:Name="SkinComboBox" DockPanel.Dock="Right" Width="210" Height="32" DisplayMemberPath="DisplayName" SelectionChanged="OnSkinSelectionChanged" VerticalAlignment="Center"/>
                     </DockPanel>
@@ -20,12 +31,12 @@
                 </StackPanel>
             </Border>
 
-            <!-- 1. Auto-Update Card (GitHub + Gitee + GitCode + Lanzou) -->
+            <!-- 2. Auto-Update Card (GitHub + Gitee + GitCode + Lanzou) -->
             <Border Background="{StaticResource GlassSurfaceBrush}" BorderBrush="{StaticResource GlassBorderBrush}" BorderThickness="1" CornerRadius="16" Padding="20,16" Margin="0,0,0,16">
                 <StackPanel>
-                    <DockPanel Margin="0,0,0,8">
+                    <DockPanel LastChildFill="False" Margin="0,0,0,8">
                         <StackPanel DockPanel.Dock="Left">
-                            <TextBlock Text="🔄 软件更新检测（Gitee / GitCode 国内镜像 + GitHub 三源并发）" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="UpdateCardTitleText" Text="🔄 软件更新检测（Gitee / GitCode 国内镜像 + GitHub 三源并发）" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15" FontWeight="SemiBold"/>
                             <TextBlock x:Name="VersionInfoText" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,3,0,0"/>
                         </StackPanel>
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
@@ -40,15 +51,15 @@
                 </StackPanel>
             </Border>
 
-            <!-- 2. Granular Context Menu Toggles -->
+            <!-- 3. Granular Context Menu Toggles -->
             <Border Background="{StaticResource GlassSurfaceBrush}" BorderBrush="{StaticResource GlassBorderBrush}" BorderThickness="1" CornerRadius="16" Padding="20,16" Margin="0,0,0,16">
                 <StackPanel>
-                    <DockPanel Margin="0,0,0,10">
+                    <DockPanel LastChildFill="False" Margin="0,0,0,10">
                         <StackPanel DockPanel.Dock="Left">
-                            <TextBlock Text="🖱️ 鼠标右键菜单开关（所有选项统一聚在「顺压 FlowZip」下）" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="ContextCardTitleText" Text="🖱️ 鼠标右键菜单开关（所有选项统一聚在「顺压 FlowZip」下）" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15" FontWeight="SemiBold"/>
                             <TextBlock Text="可随时关闭总开关，或单独关闭压缩包 / 看图 / 视频播放 / 通用文件右键项，立即生效" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,3,0,0"/>
                         </StackPanel>
-                        <Button DockPanel.Dock="Right" Style="{StaticResource AccentButton}" Content="✅ 应用右键设置" VerticalAlignment="Center" Click="OnApplyContextMenuSettingsClick"/>
+                        <Button x:Name="ApplyContextBtn" DockPanel.Dock="Right" Style="{StaticResource AccentButton}" Content="✅ 应用右键设置" VerticalAlignment="Center" Click="OnApplyContextMenuSettingsClick"/>
                     </DockPanel>
 
                     <CheckBox x:Name="CtxMasterCheck" Content="启用 Windows 鼠标右键菜单（取消勾选则彻底隐藏/关闭所有顺压右键）" FontWeight="SemiBold" Margin="0,4,0,10" Checked="OnCtxMasterChanged" Unchecked="OnCtxMasterChanged"/>
@@ -65,9 +76,9 @@
             <!-- 2.5 System Default App Takeover Card -->
             <Border Background="{StaticResource GlassSurfaceBrush}" BorderBrush="{StaticResource GlassBorderBrush}" BorderThickness="1" CornerRadius="16" Padding="20,16" Margin="0,0,0,16">
                 <StackPanel>
-                    <DockPanel Margin="0,0,0,10">
+                    <DockPanel LastChildFill="False" Margin="0,0,0,10">
                         <StackPanel DockPanel.Dock="Left">
-                            <TextBlock Text="⭐ 接管 Windows 系统默认程序（看图 / 视频 / 音乐 / 压缩包）" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="DefaultAppCardTitleText" Text="⭐ 接管 Windows 系统默认程序（看图 / 视频 / 音乐 / 压缩包）" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15" FontWeight="SemiBold"/>
                             <TextBlock Text="将顺压注册为 Windows 10/11 官方可选默认应用，点击右侧按钮直达系统「默认应用」页一键设为默认" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,3,0,0"/>
                         </StackPanel>
                     </DockPanel>
@@ -89,7 +100,7 @@
             <!-- 3. Bandizip-Style One-Click Installer Card -->
             <Border Background="{StaticResource GlassSurfaceBrush}" BorderBrush="{StaticResource GlassBorderBrush}" BorderThickness="1" CornerRadius="16" Padding="20,16" Margin="0,0,0,16">
                 <StackPanel>
-                    <TextBlock Text="📥 一键安装与系统集成（默认 D 盘，参考 Bandizip）" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="InstallCardTitleText" Text="📥 一键安装与系统集成（默认 D 盘，参考 Bandizip）" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15" FontWeight="SemiBold"/>
                     <TextBlock Text="纯净无捆绑、免管理员权限安装，支持在 Windows「应用和功能」中一键完整卸载" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,3,0,10"/>
 
                     <DockPanel Margin="0,4,0,12">
@@ -115,9 +126,9 @@
             <!-- 4. Password Codebook (Local + 3-Source Online Sync + Custom URL) -->
             <Border Background="{StaticResource GlassSurfaceBrush}" BorderBrush="{StaticResource GlassBorderBrush}" BorderThickness="1" CornerRadius="16" Padding="20,16" Margin="0,0,0,16">
                 <StackPanel>
-                    <DockPanel Margin="0,0,0,8">
+                    <DockPanel LastChildFill="False" Margin="0,0,0,8">
                         <StackPanel DockPanel.Dock="Left">
-                            <TextBlock Text="🔑 智能解压密码本（剪贴板嗅探 · 命中排序 · 在线三源更新）" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="PasswordCardTitleText" Text="🔑 智能解压密码本（剪贴板嗅探 · 命中排序 · 在线三源更新）" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15" FontWeight="SemiBold"/>
                             <TextBlock x:Name="PasswordBookSummaryText" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,3,0,0"/>
                         </StackPanel>
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
@@ -147,7 +158,7 @@
             <!-- 5. General Preferences & FFmpeg -->
             <Border Background="{StaticResource GlassSurfaceBrush}" BorderBrush="{StaticResource GlassBorderBrush}" BorderThickness="1" CornerRadius="16" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="🎛️ 解压与媒体偏好" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                    <TextBlock x:Name="PrefsCardTitleText" Text="🎛️ 解压与媒体偏好" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,10"/>
 
                     <CheckBox x:Name="DeleteAfterExtractCheck"
                               Content="智能解压 / 解压到同名文件夹成功后，自动将原压缩包移入回收站"
