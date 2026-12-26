@@ -33,6 +33,7 @@ public class AppSettings
     public string Language { get; set; } = "auto";
     public bool UseModernWebConsole { get; set; } = true;
     public string ConsoleColorMode { get; set; } = "dark"; // "dark" | "light"
+    public int ConsoleZoomPercent { get; set; } = 100; // 90..125 (DeskCabin-style WebConsole zoom)
 }
 
 public static class SettingsService

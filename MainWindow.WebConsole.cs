@@ -38,6 +38,7 @@ public partial class MainWindow
 
         var host = new WebConsoleHost();
         host.SetBackdropColor(ThemeService.ResolveActiveSkin().BgStart);
+        host.SetZoomPercent(SettingsService.Current.ConsoleZoomPercent);
         host.ConsoleReady += () => Dispatcher.Invoke(() => PushWebConsoleState());
         host.ActionReceived += (action, payload) => Dispatcher.Invoke(() => HandleWebConsoleAction(action, payload));
         host.FileDropped += path => Dispatcher.Invoke(() =>
@@ -113,6 +114,7 @@ public partial class MainWindow
             version = UpdateService.GetCurrentVersionString(),
             appName = lang.AppName,
             colorMode = s.ConsoleColorMode,
+            consoleZoom = s.ConsoleZoomPercent,
             heroSubtitle = LocalizationService.T("Windows 全能文件与媒体终端 — 拖入任意压缩包、图片、视频或文件夹即可秒开"),
             recentTitle = LocalizationService.T("🕒 最近打开"),
             clearRecentLabel = LocalizationService.T("清空记录"),
@@ -236,6 +238,14 @@ public partial class MainWindow
                 SettingsService.Current.ConsoleColorMode = mode == "light" ? "light" : "dark";
                 SettingsService.Save();
                 PushWebConsoleState(mode == "light" ? "☀️ 已切换浅色磨砂模式" : "🌙 已切换深色液态玻璃模式");
+                break;
+            case "setConsoleZoom":
+                int zoomPct = payload.TryGetProperty("percent", out var zp) ? zp.GetInt32() : 100;
+                zoomPct = Math.Clamp(zoomPct, 90, 125);
+                SettingsService.Current.ConsoleZoomPercent = zoomPct;
+                SettingsService.Save();
+                _webConsoleHost?.SetZoomPercent(zoomPct);
+                PushWebConsoleState($"🔍 控制台缩放已调整为 {zoomPct}%");
                 break;
             case "setSkin":
                 string skinId = payload.TryGetProperty("id", out var sid) ? (sid.GetString() ?? "default") : "default";

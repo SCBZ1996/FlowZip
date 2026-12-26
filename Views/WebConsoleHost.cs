@@ -27,6 +27,7 @@ public sealed class WebConsoleHost : System.Windows.Controls.UserControl, IDispo
     private bool _failedPermanently;
     private bool _disposed;
     private string? _pendingStateJson;
+    private double _zoomFactor = 1.0;
     private System.Drawing.Color _bgColor = System.Drawing.Color.FromArgb(255, 11, 16, 29);
     private readonly DispatcherTimer _idleSuspendTimer;
 
@@ -48,6 +49,15 @@ public sealed class WebConsoleHost : System.Windows.Controls.UserControl, IDispo
             await SuspendRuntimeAsync();
         };
         Loaded += (_, _) => SetActive(true);
+    }
+
+    public void SetZoomPercent(int percent)
+    {
+        _zoomFactor = Math.Max(0.85, Math.Min(1.35, percent / 100.0));
+        if (_webView != null && OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763))
+        {
+            try { _webView.ZoomFactor = _zoomFactor; } catch { }
+        }
     }
 
     public void SetBackdropColor(string hexColor)
@@ -175,6 +185,7 @@ public sealed class WebConsoleHost : System.Windows.Controls.UserControl, IDispo
 
             if (_disposed || _webView != wv || wv.CoreWebView2 == null) return;
 
+            try { wv.ZoomFactor = _zoomFactor; } catch { }
             var core = wv.CoreWebView2;
             core.Settings.AreDefaultContextMenusEnabled = false;
             core.Settings.AreDevToolsEnabled = false;
