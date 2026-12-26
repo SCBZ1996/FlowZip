@@ -37,6 +37,7 @@ public partial class App : System.Windows.Application
         };
 
         base.OnStartup(e);
+        LocalizationService.RegisterGlobalHooks();
         _ = Task.Run(() => ArchiveService.PruneTempCache());
 
         if (e.Args.Length >= 1 && string.Equals(e.Args[0], "--uninstall", StringComparison.OrdinalIgnoreCase))

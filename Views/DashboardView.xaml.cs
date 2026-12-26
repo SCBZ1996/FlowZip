@@ -38,16 +38,7 @@ public partial class DashboardView : UserControl
         _openLanTransfer = openLanTransfer;
         _openDiff = openDiff;
         _openSecurity = openSecurity;
-        ApplyLocalization(LocalizationService.Current);
-        LocalizationService.LanguageChanged += ApplyLocalization;
         RefreshRecent();
-    }
-
-    private void ApplyLocalization(AppLanguageOption lang)
-    {
-        HeroAppNameText.Text = lang.AppName;
-        HeroSubtitleText.Text = lang.HeroSubtitle;
-        DashSettingsBtn.Content = lang.SettingsBtn;
     }
 
     public void RefreshRecent()

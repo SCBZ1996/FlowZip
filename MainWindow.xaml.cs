@@ -177,7 +177,10 @@ public partial class MainWindow : Window
         {
             if (tab.UniqueKey == "dashboard") tab.Title = lang.HomeTab;
             else if (tab.UniqueKey == "settings") tab.Title = lang.SettingsTab;
+            if (tab.Content is DependencyObject d)
+                LocalizationService.LocalizeTree(d);
         }
+        RefreshContextMenuButton();
     }
 
     private void OpenDashboardTab()
@@ -575,11 +578,11 @@ public partial class MainWindow : Window
         bool win11Reg = Win11SparsePackageService.IsInstalled();
         bool classicReg = ContextMenuService.IsRegistered();
         if (win11Reg)
-            ContextMenuBtn.Content = "✅ Win11 右键已启用";
+            ContextMenuBtn.Content = LocalizationService.T("✅ Win11 右键已启用");
         else if (classicReg)
-            ContextMenuBtn.Content = "✅ 右键已注册";
+            ContextMenuBtn.Content = LocalizationService.T("✅ 右键已注册");
         else
-            ContextMenuBtn.Content = "🖱️ 注册右键";
+            ContextMenuBtn.Content = LocalizationService.T("🖱️ 注册右键");
     }
 
     private void OnToggleContextMenuClick(object sender, RoutedEventArgs e)

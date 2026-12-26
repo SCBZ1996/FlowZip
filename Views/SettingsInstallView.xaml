@@ -11,7 +11,7 @@
                 <DockPanel LastChildFill="False">
                     <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
                         <TextBlock x:Name="LangCardTitleText" Text="🌐 界面语言 (Language)" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock x:Name="LangCardDescText" Text="支持 8 种主流国家语言，切换后立即生效并自动与安装向导保持同步" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,3,0,0"/>
+                        <TextBlock x:Name="LangCardDescText" Text="支持全球 12 种主流语言与自动识别系统语言，切换后全界面立即生效" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,3,0,0"/>
                     </StackPanel>
                     <ComboBox x:Name="LanguageComboBox" DockPanel.Dock="Right" Width="210" Height="32" DisplayMemberPath="DisplayName" SelectionChanged="OnLanguageSelectionChanged" VerticalAlignment="Center"/>
                 </DockPanel>

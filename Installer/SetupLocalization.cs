@@ -150,7 +150,63 @@ public static class SetupLocalization
             "Cerrando instancias de FlowZip...", "Extrayendo archivos...", "Desplegando: {0}",
             "Creando acceso directo...", "Añadiendo al Menú Inicio...", "Registrando menú contextual...",
             "Asociando formatos de archivo...", "Registrando desinstalador de Windows...",
-            "🎉 ¡Instalación completada!", "Error de instalación", "Seleccionar carpeta de instalación")
+            "🎉 ¡Instalación completada!", "Error de instalación", "Seleccionar carpeta de instalación"),
+
+        new("pt-BR", "Português",
+            "Assistente de Instalação FlowZip v0.0.2", "FlowZip", "Código Aberto",
+            "Compactação rápida · Prévia direta · Oficina de Formatos · Utilitários",
+            "Pasta de instalação (Trocar unidade ou procurar)", "Procurar...",
+            "Integração com o sistema (Removível na desinstalação)",
+            "Criar atalho na Área de Trabalho", "Adicionar ao Menu Iniciar", "Registrar menu de contexto do Windows", "Associar arquivos (.zip/.7z/.rar)",
+            "Sem anúncios · Sem bloatware · Windows 7/8/10/11",
+            "⚡ Concordar e instalar", "🚀 Iniciar FlowZip agora",
+            "{0}GB livres",
+            "Encerrando instâncias do FlowZip...", "Extraindo arquivos...", "Instalando: {0}",
+            "Criando atalho...", "Adicionando ao Menu Iniciar...", "Registrando menu de contexto...",
+            "Associando formatos de arquivo...", "Registrando desinstalador do Windows...",
+            "🎉 Instalação concluída!", "Falha na instalação", "Selecionar pasta de instalação"),
+
+        new("ru-RU", "Русский",
+            "Мастер установки FlowZip v0.0.2", "FlowZip", "Open Source",
+            "Быстрый архиватор · Просмотр медиа · Конвертер · Файловые утилиты",
+            "Папка установки (Выберите диск или укажите путь)", "Обзор...",
+            "Интеграция в систему (Полностью удаляется при деинсталляции)",
+            "Создать ярлык на рабочем столе", "Добавить в меню «Пуск»", "Добавить в контекстное меню Windows", "Ассоциировать архивы (.zip/.7z/.rar)",
+            "Без рекламы · Чистый код · Windows 7/8/10/11",
+            "⚡ Принять и установить", "🚀 Запустить FlowZip",
+            "Свободно {0}ГБ",
+            "Закрытие запущенных копий FlowZip...", "Распаковка файлов...", "Установка: {0}",
+            "Создание ярлыка...", "Добавление в меню «Пуск»...", "Регистрация контекстного меню...",
+            "Ассоциация форматов архивов...", "Регистрация деинсталлятора...",
+            "🎉 Установка завершена!", "Ошибка установки", "Выберите папку установки"),
+
+        new("it-IT", "Italiano",
+            "Installazione guidata FlowZip v0.0.2", "FlowZip", "Open Source",
+            "Archiviazione rapida · Anteprima diretta · Convertitore · Utilità",
+            "Cartella di installazione (Cambia unità o sfoglia)", "Sfoglia...",
+            "Integrazione di sistema (Rimozione completa alla disinstallazione)",
+            "Crea collegamento sul Desktop", "Aggiungi al Menu Start", "Registra menu contestuale di Windows", "Associa archivi (.zip/.7z/.rar)",
+            "Senza pubblicità · Pulito · Windows 7/8/10/11",
+            "⚡ Accetta e installa", "🚀 Avvia FlowZip ora",
+            "{0}GB liberi",
+            "Chiusura delle istanze di FlowZip...", "Estrazione dei file...", "Distribuzione: {0}",
+            "Creazione collegamento...", "Aggiunta al Menu Start...", "Registrazione menu contestuale...",
+            "Associazione formati...", "Registrazione programma di disinstallazione...",
+            "🎉 Installazione completata!", "Errore di installazione", "Seleziona cartella di installazione"),
+
+        new("ar-SA", "العربية",
+            "معالج تثبيت FlowZip v0.0.2", "FlowZip", "مفتوح المصدر",
+            "ضغط سريع · معاينة مباشرة للوسائط · محول صيغ · أدوات الملفات",
+            "مجلد التثبيت (اختر القرص أو تصفح يدوياً)", "تصفح...",
+            "التكامل مع النظام (يُزال بالكامل عند إلغاء التثبيت)",
+            "إنشاء اختصار على سطح المكتب", "إضافة إلى قائمة ابدأ", "تسجيل قائمة النقر بزر الماوس الأيمن", "ربط الأرشيفات (.zip/.7z/.rar)",
+            "بدون إعلانات · نظيف · Windows 7/8/10/11",
+            "⚡ موافقة وتثبيت", "🚀 تشغيل FlowZip الآن",
+            "{0}GB متاح",
+            "إغلاق نسخ FlowZip قيد التشغيل...", "استخراج الملفات...", "تثبيت: {0}",
+            "إنشاء اختصار سطح المكتب...", "الإضافة إلى قائمة ابدأ...", "تسجيل قائمة السياق...",
+            "ربط صيغ الأرشيف...", "تسجيل معلومات إلغاء التثبيت...",
+            "🎉 اكتمل التثبيت!", "فشل التثبيت", "اختر مجلد تثبيت FlowZip")
     };
 
     public static SetupLanguagePack DetectSystemLanguage()
@@ -158,18 +214,16 @@ public static class SetupLocalization
         string ui = CultureInfo.CurrentUICulture.Name.ToLowerInvariant();
         if (ui.StartsWith("zh-tw") || ui.StartsWith("zh-hk") || ui.StartsWith("zh-mo") || ui.Contains("hant"))
             return Packs.First(p => p.Code == "zh-TW");
-        if (ui.StartsWith("zh"))
-            return Packs.First(p => p.Code == "zh-CN");
-        if (ui.StartsWith("ja"))
-            return Packs.First(p => p.Code == "ja-JP");
-        if (ui.StartsWith("ko"))
-            return Packs.First(p => p.Code == "ko-KR");
-        if (ui.StartsWith("de"))
-            return Packs.First(p => p.Code == "de-DE");
-        if (ui.StartsWith("fr"))
-            return Packs.First(p => p.Code == "fr-FR");
-        if (ui.StartsWith("es"))
-            return Packs.First(p => p.Code == "es-ES");
+        if (ui.StartsWith("zh")) return Packs.First(p => p.Code == "zh-CN");
+        if (ui.StartsWith("ja")) return Packs.First(p => p.Code == "ja-JP");
+        if (ui.StartsWith("ko")) return Packs.First(p => p.Code == "ko-KR");
+        if (ui.StartsWith("de")) return Packs.First(p => p.Code == "de-DE");
+        if (ui.StartsWith("fr")) return Packs.First(p => p.Code == "fr-FR");
+        if (ui.StartsWith("es")) return Packs.First(p => p.Code == "es-ES");
+        if (ui.StartsWith("pt")) return Packs.First(p => p.Code == "pt-BR");
+        if (ui.StartsWith("ru")) return Packs.First(p => p.Code == "ru-RU");
+        if (ui.StartsWith("it")) return Packs.First(p => p.Code == "it-IT");
+        if (ui.StartsWith("ar")) return Packs.First(p => p.Code == "ar-SA");
         return Packs.First(p => p.Code == "en-US");
     }
 }

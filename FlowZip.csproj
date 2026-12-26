@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <Resource Include="Assets\FlowZip_512.png" />
+    <EmbeddedResource Include="Assets\i18n\*.json" />
   </ItemGroup>
 
   <ItemGroup>

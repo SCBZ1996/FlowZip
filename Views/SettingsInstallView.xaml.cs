@@ -23,7 +23,6 @@ public partial class SettingsInstallView : UserControl
         string selCode = LocalizationService.GetSelectedCode();
         LanguageComboBox.ItemsSource = langChoices;
         LanguageComboBox.SelectedItem = langChoices.FirstOrDefault(c => string.Equals(c.Code, selCode, StringComparison.OrdinalIgnoreCase)) ?? langChoices[0];
-        ApplyLocalization(LocalizationService.Current);
 
         SkinComboBox.ItemsSource = ThemeService.Skins;
         SkinComboBox.SelectedItem = ThemeService.GetById(s.SelectedSkinId);
@@ -55,25 +54,6 @@ public partial class SettingsInstallView : UserControl
     {
         if (!IsLoaded || LanguageComboBox.SelectedItem is not LanguageChoiceItem choice) return;
         LocalizationService.SetLanguageByCode(choice.Code);
-        ApplyLocalization(LocalizationService.Current);
-    }
-
-    private void ApplyLocalization(AppLanguageOption lang)
-    {
-        SettingsHeaderText.Text = lang.SettingsHeader;
-        LangCardTitleText.Text = lang.LangCardTitle;
-        LangCardDescText.Text = lang.LangCardDesc;
-        SkinCardTitleText.Text = lang.SkinCardTitle;
-        SkinCardDescText.Text = lang.SkinCardDesc;
-        AutoHolidaySkinCheck.Content = lang.AutoSkinCheck;
-        UpdateCardTitleText.Text = lang.UpdateCardTitle;
-        CheckUpdateBtn.Content = lang.CheckUpdateBtn;
-        ContextCardTitleText.Text = lang.ContextCardTitle;
-        ApplyContextBtn.Content = lang.ApplyContextBtn;
-        DefaultAppCardTitleText.Text = lang.DefaultAppCardTitle;
-        InstallCardTitleText.Text = lang.InstallCardTitle;
-        PasswordCardTitleText.Text = lang.PasswordCardTitle;
-        PrefsCardTitleText.Text = lang.PrefsCardTitle;
     }
 
     private void OnSkinSelectionChanged(object sender, SelectionChangedEventArgs e)
