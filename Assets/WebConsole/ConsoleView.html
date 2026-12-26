@@ -11,7 +11,7 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --radius-xl: 18px;
   --radius-lg: 14px;
-  --radius-md: 11px;
+  --radius-md: 10px;
   --radius-sm: 8px;
   --radius-pill: 999px;
   --font-sans: "Microsoft YaHei UI", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
@@ -22,13 +22,13 @@
   --aurora-2: rgba(14, 165, 233, 0.16);
   --aurora-3: rgba(99, 102, 241, 0.14);
 
-  --glass-sidebar: rgba(15, 22, 38, 0.68);
-  --glass-card: rgba(21, 30, 50, 0.76);
-  --glass-card-hover: rgba(28, 41, 68, 0.90);
+  --glass-sidebar: rgba(15, 22, 38, 0.72);
+  --glass-card: rgba(21, 30, 50, 0.78);
+  --glass-card-hover: rgba(28, 41, 68, 0.92);
   --glass-tile: rgba(255, 255, 255, 0.05);
   --glass-tile-hover: rgba(255, 255, 255, 0.10);
   --glass-toast: rgba(16, 24, 42, 0.96);
-  --input-bg: rgba(10, 15, 28, 0.78);
+  --input-bg: rgba(10, 15, 28, 0.80);
 
   --rim-top: rgba(255, 255, 255, 0.20);
   --rim-edge: rgba(148, 179, 224, 0.16);
@@ -57,15 +57,15 @@ html[data-theme="light"] {
   --aurora-2: rgba(14, 165, 233, 0.10);
   --aurora-3: rgba(99, 102, 241, 0.08);
 
-  --glass-sidebar: rgba(247, 250, 255, 0.80);
-  --glass-card: rgba(252, 253, 255, 0.88);
+  --glass-sidebar: rgba(247, 250, 255, 0.84);
+  --glass-card: rgba(252, 253, 255, 0.90);
   --glass-card-hover: rgba(255, 255, 255, 0.98);
   --glass-tile: rgba(15, 23, 42, 0.045);
   --glass-tile-hover: rgba(37, 99, 235, 0.09);
   --glass-toast: rgba(252, 253, 255, 0.97);
-  --input-bg: rgba(255, 255, 255, 0.92);
+  --input-bg: rgba(255, 255, 255, 0.94);
 
-  --rim-top: rgba(255, 255, 255, 0.92);
+  --rim-top: rgba(255, 255, 255, 0.94);
   --rim-edge: rgba(15, 23, 42, 0.10);
   --rim-strong: rgba(37, 99, 235, 0.42);
   --shadow-card: 0 8px 22px rgba(15, 23, 42, 0.07), inset 0 1px 0 var(--rim-top);
@@ -102,19 +102,22 @@ body::before {
   grid-template-columns: 208px 1fr; height: 100vh; width: 100vw;
 }
 
-/* Left Liquid Glass Sidebar (DeskCabin-calibrated 208px, 13px nav, 16px SVG icons) */
+/* Left Liquid Glass Sidebar (DeskCabin-calibrated 208px) */
 .sidebar {
-  display: flex; flex-direction: column; gap: 4px; padding: 14px 10px;
+  display: flex; flex-direction: column; gap: 3px; padding: 14px 10px;
   background: var(--glass-sidebar); backdrop-filter: blur(22px);
   border-right: 1px solid var(--divider);
 }
-
+.nav-section-lbl {
+  font-size: 11px; font-weight: 600; color: var(--text-muted);
+  padding: 10px 10px 4px; letter-spacing: 0.4px;
+}
 .nav-btn {
   display: flex; align-items: center; gap: 10px; width: 100%;
-  padding: 9px 11px; border: 1px solid transparent; border-radius: var(--radius-md);
+  padding: 8.5px 11px; border: 1px solid transparent; border-radius: var(--radius-md);
   background: transparent; color: var(--text-secondary);
   font-size: 13px; font-weight: 500; cursor: pointer; text-align: left;
-  transition: background 120ms var(--ease-out), color 120ms var(--ease-out), border-color 120ms var(--ease-out);
+  transition: background 110ms var(--ease-out), color 110ms, border-color 110ms;
 }
 .nav-btn:hover { background: var(--glass-tile-hover); color: var(--text-primary); }
 .nav-btn.active {
@@ -123,46 +126,36 @@ body::before {
 }
 .nav-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .nav-svg { width: 16px; height: 16px; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: 0.9; }
-.nav-pill {
-  margin-left: auto; font-size: 10.5px; padding: 1px 7px; border-radius: var(--radius-pill);
-  background: rgba(16, 185, 129, 0.16); color: #34d399; font-weight: 600;
-}
+.nav-arrow { margin-left: auto; font-size: 11px; color: var(--text-muted); opacity: 0.7; }
 
 .sidebar-footer {
-  margin-top: auto; padding-top: 12px; border-top: 1px solid var(--divider);
-  display: flex; flex-direction: column; gap: 8px;
+  margin-top: auto; padding-top: 10px; border-top: 1px solid var(--divider);
+  display: flex; flex-direction: column; gap: 6px;
 }
 .pill-status {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 8px 10px; border-radius: var(--radius-md);
+  padding: 7px 10px; border-radius: var(--radius-md);
   background: var(--glass-tile); border: 1px solid var(--rim-edge);
-  font-size: 12px; color: var(--text-secondary);
+  font-size: 11.5px; color: var(--text-secondary);
 }
-.dot-live {
-  width: 8px; height: 8px; border-radius: 50%; background: var(--emerald);
-  box-shadow: 0 0 8px var(--emerald);
-}
+.dot-live { width: 7px; height: 7px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
 
 /* Main Stage */
-.stage {
-  overflow-y: auto; padding: 24px 28px 32px;
-  scrollbar-width: thin;
-}
-.page { display: none; max-width: 1020px; margin: 0 auto; animation: fadeIn 160ms var(--ease-out); }
+.stage { overflow-y: auto; padding: 20px 26px 28px; scrollbar-width: thin; }
+.page { display: none; max-width: 1040px; margin: 0 auto; }
 .page.active { display: block; }
-@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
 /* Hero */
 .hero {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  padding: 18px 22px; border-radius: var(--radius-xl); margin-bottom: 16px;
+  padding: 16px 20px; border-radius: var(--radius-xl); margin-bottom: 14px;
   background: var(--glass-card); backdrop-filter: blur(18px);
   border: 1px solid var(--rim-edge); box-shadow: var(--shadow-card);
 }
 .hero h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.2px; display: flex; align-items: center; gap: 9px; }
-.hero p { margin: 4px 0 0; color: var(--text-secondary); font-size: 12.5px; }
+.hero p { margin: 3px 0 0; color: var(--text-secondary); font-size: 12.5px; }
 .badge {
-  font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: var(--radius-pill);
+  font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: var(--radius-pill);
   background: var(--accent-soft); color: var(--accent); border: 1px solid var(--rim-strong);
 }
 .cta-group { display: flex; gap: 8px; flex-shrink: 0; }
@@ -170,7 +163,7 @@ body::before {
 /* Buttons */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  padding: 9px 15px; border-radius: var(--radius-md); font-size: 13px; font-weight: 600;
+  padding: 8px 14px; border-radius: var(--radius-md); font-size: 12.5px; font-weight: 600;
   border: 1px solid var(--rim-edge); background: var(--glass-tile); color: var(--text-primary);
   cursor: pointer; transition: transform 100ms var(--ease-out), background 120ms, border-color 120ms;
 }
@@ -184,16 +177,31 @@ body::before {
 }
 .btn-primary:hover { filter: brightness(1.08); }
 
-/* 3x3 Bento Grid (DeskCabin-style crisp 38px color-tinted SVG badges) */
+/* Segmented Tabs inside Settings */
+.seg-tabs {
+  display: inline-flex; gap: 4px; padding: 4px; border-radius: var(--radius-lg);
+  background: var(--glass-tile); border: 1px solid var(--rim-edge); margin-bottom: 16px;
+}
+.seg-tab {
+  padding: 7px 15px; border-radius: var(--radius-md); border: 1px solid transparent;
+  background: transparent; color: var(--text-secondary); font-size: 13px; font-weight: 600; cursor: pointer;
+  transition: background 120ms, color 120ms, border-color 120ms;
+}
+.seg-tab:hover { color: var(--text-primary); }
+.seg-tab.active { background: var(--accent-soft); color: var(--text-primary); border-color: var(--rim-strong); }
+.settings-pane { display: none; }
+.settings-pane.active { display: block; }
+
+/* 3x3 Bento Grid */
 .bento-grid {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px;
 }
 @media (max-width: 820px) { .bento-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .card-tile {
   display: flex; flex-direction: column; gap: 7px; padding: 15px 16px; text-align: left;
   border-radius: var(--radius-lg); background: var(--glass-card); backdrop-filter: blur(16px);
   border: 1px solid var(--rim-edge); box-shadow: var(--shadow-card); cursor: pointer;
-  transition: transform 140ms var(--ease-out), background 140ms, border-color 140ms, box-shadow 140ms;
+  transition: transform 130ms var(--ease-out), background 130ms, border-color 130ms, box-shadow 130ms;
 }
 .card-tile:hover {
   transform: translateY(-2px); background: var(--glass-card-hover);
@@ -207,26 +215,38 @@ body::before {
 .tile-icon svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .tile-title { font-size: 13.5px; font-weight: 650; color: var(--text-primary); }
 .tile-desc { font-size: 11.5px; color: var(--text-secondary); line-height: 1.4; }
-.kbd-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.kbd-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 11px; border-radius: var(--radius-sm); background: var(--glass-tile); border: 1px solid var(--rim-edge); font-size: 12px; color: var(--text-secondary); }
-.kbd-key { font-family: var(--font-mono); font-size: 11px; padding: 2px 6px; border-radius: 5px; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 
-/* Section Glass Cards */
+/* Section Cards */
 .section-card {
-  padding: 20px 22px; border-radius: var(--radius-xl); margin-bottom: 16px;
+  padding: 18px 20px; border-radius: var(--radius-xl); margin-bottom: 14px;
   background: var(--glass-card); backdrop-filter: blur(18px);
   border: 1px solid var(--rim-edge); box-shadow: var(--shadow-card);
 }
-.section-head {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px;
-}
-.section-title { font-size: 15px; font-weight: 700; margin: 0; }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.section-title { font-size: 14.5px; font-weight: 700; margin: 0; }
 .section-sub { font-size: 12px; color: var(--text-secondary); margin: 2px 0 0; }
+
+/* Drive Capacity Bars */
+.drive-list { display: flex; flex-direction: column; gap: 9px; }
+.drive-row {
+  display: flex; flex-direction: column; gap: 7px; padding: 11px 14px;
+  border-radius: var(--radius-md); background: var(--glass-tile);
+  border: 1px solid var(--rim-edge); cursor: pointer;
+  transition: background 120ms, border-color 120ms;
+}
+.drive-row:hover { background: var(--glass-tile-hover); border-color: var(--rim-strong); }
+.drive-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; }
+.drive-name { font-weight: 650; display: flex; align-items: center; gap: 8px; }
+.drive-meta { font-family: var(--font-mono); font-size: 12.5px; color: var(--text-primary); display: flex; align-items: center; gap: 10px; }
+.drive-track { height: 7px; border-radius: var(--radius-pill); background: rgba(255,255,255,0.10); overflow: hidden; }
+.drive-fill { height: 100%; border-radius: var(--radius-pill); background: linear-gradient(90deg, #38bdf8, #10b981); }
+.drive-fill.warn { background: linear-gradient(90deg, #f59e0b, #f43f5e); }
+.drive-sub { font-size: 11.5px; color: var(--text-muted); display: flex; justify-content: space-between; }
 
 /* Recent List */
 .recent-item {
   display: flex; align-items: center; gap: 10px; width: 100%;
-  padding: 8px 10px; border-radius: var(--radius-sm); border: none;
+  padding: 7px 10px; border-radius: var(--radius-sm); border: none;
   background: transparent; color: var(--text-primary); font-size: 12.5px;
   cursor: pointer; text-align: left;
 }
@@ -246,11 +266,8 @@ body::before {
 .swatch-bar { height: 22px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.22); }
 .swatch-name { font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* Form Controls & Switches */
-.row-setting {
-  display: flex; align-items: center; justify-content: space-between; gap: 14px;
-  padding: 10px 0; border-top: 1px solid var(--divider);
-}
+/* Settings Controls */
+.row-setting { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 0; border-top: 1px solid var(--divider); }
 .row-setting:first-of-type { border-top: none; padding-top: 0; }
 .input-row { display: flex; gap: 8px; margin-top: 10px; }
 .text-input, .select-input {
@@ -284,31 +301,14 @@ body::before {
 }
 
 .stats-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
-.stat-box {
-  padding: 12px 14px; border-radius: var(--radius-md);
-  background: var(--glass-tile); border: 1px solid var(--rim-edge);
-}
-.stat-val { font-size: 20px; font-weight: 700; color: var(--accent); font-family: var(--font-mono); }
+.stat-box { padding: 11px 14px; border-radius: var(--radius-md); background: var(--glass-tile); border: 1px solid var(--rim-edge); }
+.stat-val { font-size: 18px; font-weight: 700; color: var(--accent); font-family: var(--font-mono); }
 .stat-lbl { font-size: 11.5px; color: var(--text-secondary); }
 
-/* Drive Capacity Bars */
-.drive-list { display: flex; flex-direction: column; gap: 10px; }
-.drive-row {
-  display: flex; flex-direction: column; gap: 8px; padding: 12px 14px;
-  border-radius: var(--radius-md); background: var(--glass-tile);
-  border: 1px solid var(--rim-edge); cursor: pointer;
-  transition: background 120ms var(--ease-out), border-color 120ms;
-}
-.drive-row:hover { background: var(--glass-tile-hover); border-color: var(--rim-strong); }
-.drive-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; }
-.drive-name { font-weight: 650; display: flex; align-items: center; gap: 8px; }
-.drive-meta { font-family: var(--font-mono); font-size: 12.5px; color: var(--text-primary); display: flex; align-items: center; gap: 10px; }
-.drive-track { height: 7px; border-radius: var(--radius-pill); background: rgba(255,255,255,0.10); overflow: hidden; }
-.drive-fill { height: 100%; border-radius: var(--radius-pill); background: linear-gradient(90deg, #38bdf8, #10b981); }
-.drive-fill.warn { background: linear-gradient(90deg, #f59e0b, #f43f5e); }
-.drive-sub { font-size: 11.5px; color: var(--text-muted); display: flex; justify-content: space-between; }
+.kbd-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.kbd-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 11px; border-radius: var(--radius-sm); background: var(--glass-tile); border: 1px solid var(--rim-edge); font-size: 12px; color: var(--text-secondary); }
+.kbd-key { font-family: var(--font-mono); font-size: 11px; padding: 2px 6px; border-radius: 5px; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 
-/* Floating Toast */
 .toast {
   position: fixed; right: 24px; bottom: 20px; z-index: 50;
   padding: 10px 16px; border-radius: var(--radius-md);
@@ -318,46 +318,62 @@ body::before {
   transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out);
 }
 .toast.show { opacity: 1; transform: translateY(0); }
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
-}
 </style>
 </head>
 <body>
 <div class="app-shell">
-  <!-- Left Glass Navigation Rail -->
+  <!-- Left Sidebar: Overview + High-Frequency Core Tool Shortcuts + Unified Settings -->
   <aside class="sidebar">
     <button class="nav-btn active" data-page="home">
       <svg class="nav-svg" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
       <span id="navHome">概览与启动台</span>
     </button>
-    <button class="nav-btn" data-page="appearance">
-      <svg class="nav-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg>
-      <span id="navAppear">外观与多语言</span>
-      <span class="nav-pill">12</span>
+
+    <div class="nav-section-lbl">快捷工具</div>
+    <button class="nav-btn" data-quick-tool="browser">
+      <svg class="nav-svg" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg>
+      <span>本地文件浏览</span><span class="nav-arrow">›</span>
     </button>
-    <button class="nav-btn" data-page="system">
-      <svg class="nav-svg" viewBox="0 0 24 24"><path d="M21 2l-2 2m-7.6 7.6a5.5 5.5 0 1 1-7.8 7.8 5.5 5.5 0 0 1 7.8-7.8zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
-      <span id="navSystem">密码本与右键</span>
+    <button class="nav-btn" data-quick-tool="converter">
+      <svg class="nav-svg" viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+      <span>格式工坊 &amp; PDF</span><span class="nav-arrow">›</span>
     </button>
-    <button class="nav-btn" data-page="engine">
-      <svg class="nav-svg" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-      <span id="navEngine">更新与调度引擎</span>
+    <button class="nav-btn" data-quick-tool="lan">
+      <svg class="nav-svg" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+      <span>扫码局域网快传</span><span class="nav-arrow">›</span>
+    </button>
+    <button class="nav-btn" data-quick-tool="cleaner">
+      <svg class="nav-svg" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+      <span>重复清理 &amp; 整理</span><span class="nav-arrow">›</span>
+    </button>
+    <button class="nav-btn" data-quick-tool="utility">
+      <svg class="nav-svg" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      <span>哈希 · 解锁 · 切分</span><span class="nav-arrow">›</span>
+    </button>
+    <button class="nav-btn" data-quick-tool="security">
+      <svg class="nav-svg" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      <span>加密箱 &amp; 粉碎机</span><span class="nav-arrow">›</span>
+    </button>
+    <button class="nav-btn" data-quick-tool="diff">
+      <svg class="nav-svg" viewBox="0 0 24 24"><path d="M16 3h5v5M8 21H3v-5M21 3l-7 7M3 21l7-7"/></svg>
+      <span>文本与目录对比</span><span class="nav-arrow">›</span>
     </button>
 
     <div class="sidebar-footer">
       <div class="pill-status">
-        <span id="engineBadge">四车道调度就绪</span>
+        <span>四车道调度就绪</span>
         <span class="dot-live"></span>
       </div>
-      <button class="btn" id="btnOpenClassicSettings" style="width:100%;">⚙️ 完整设置页</button>
+      <button class="nav-btn" data-page="settings" id="navSettingsBtn">
+        <svg class="nav-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span id="navSettings">设置</span>
+      </button>
     </div>
   </aside>
 
   <!-- Main Content Stage -->
   <main class="stage">
-    <!-- 1. Overview & Launchpad -->
+    <!-- 1. Overview & Launchpad (Pre-rendered statically for 0ms instant first paint!) -->
     <section id="page-home" class="page active">
       <div class="hero">
         <div>
@@ -370,7 +386,54 @@ body::before {
         </div>
       </div>
 
-      <div class="bento-grid" id="bentoGrid"></div>
+      <!-- 9 Bento Cards pre-rendered immediately (zero loading delay!) -->
+      <div class="bento-grid" id="bentoGrid">
+        <button class="card-tile" data-tool="openFile">
+          <div class="tile-icon" style="background:rgba(56,189,248,0.16);color:#38bdf8;border-color:#38bdf844"><svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></div>
+          <div class="tile-title">打开压缩包 / 文件</div>
+          <div class="tile-desc">免解压直看图包/视频/表格/文档，智能解压</div>
+        </button>
+        <button class="card-tile" data-tool="createZip">
+          <div class="tile-icon" style="background:rgba(99,102,241,0.18);color:#818cf8;border-color:#818cf844"><svg viewBox="0 0 24 24"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg></div>
+          <div class="tile-title">新建压缩包 (ZIP)</div>
+          <div class="tile-desc">多文件一键极速打包归档，支持 RAR/7z 重压</div>
+        </button>
+        <button class="card-tile" data-tool="browser">
+          <div class="tile-icon" style="background:rgba(16,185,129,0.16);color:#34d399;border-color:#34d39944"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg></div>
+          <div class="tile-title">本地文件浏览</div>
+          <div class="tile-desc">右侧实时预览 · 魔数修复后缀 · 收藏标签</div>
+        </button>
+        <button class="card-tile" data-tool="converter">
+          <div class="tile-icon" style="background:rgba(168,85,247,0.17);color:#c084fc;border-color:#c084fc44"><svg viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></div>
+          <div class="tile-title">格式工坊 &amp; PDF 工具</div>
+          <div class="tile-desc">指定 KB 压缩/拼图/裁白边 · PDF 水印加密 · 音视频</div>
+        </button>
+        <button class="card-tile" data-tool="lan">
+          <div class="tile-icon" style="background:rgba(245,158,11,0.17);color:#fbbf24;border-color:#fbbf2444"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div>
+          <div class="tile-title">手机扫码局域网快传</div>
+          <div class="tile-desc">手机免装 App，扫码满速双向互传与管理文件</div>
+        </button>
+        <button class="card-tile" data-tool="diff">
+          <div class="tile-icon" style="background:rgba(14,165,233,0.17);color:#38bdf8;border-color:#38bdf844"><svg viewBox="0 0 24 24"><path d="M16 3h5v5M8 21H3v-5M21 3l-7 7M3 21l7-7"/></svg></div>
+          <div class="tile-title">文本 &amp; 文件夹对比</div>
+          <div class="tile-desc">高亮行级代码差异 + 双目录哈希差异扫描</div>
+        </button>
+        <button class="card-tile" data-tool="security">
+          <div class="tile-icon" style="background:rgba(244,63,94,0.17);color:#fb7185;border-color:#fb718544"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+          <div class="tile-title">加密箱 &amp; 文件粉碎机</div>
+          <div class="tile-desc">1MB 流式 AES-256-GCM 加密 + 防恢复粉碎</div>
+        </button>
+        <button class="card-tile" data-tool="cleaner">
+          <div class="tile-icon" style="background:rgba(20,184,166,0.17);color:#2dd4bf;border-color:#2dd4bf44"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></div>
+          <div class="tile-title">重复清理 &amp; 智能整理</div>
+          <div class="tile-desc">极速查重、大文件透视、一键智能归类（可撤销）</div>
+        </button>
+        <button class="card-tile" data-tool="utility">
+          <div class="tile-icon" style="background:rgba(251,146,60,0.17);color:#fb923c;border-color:#fb923c44"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div>
+          <div class="tile-title">哈希 · 解锁 · 改名 · 切分</div>
+          <div class="tile-desc">MD5/SHA256 校验、解除占用、批量改名、大文件切分</div>
+        </button>
+      </div>
 
       <div class="section-card">
         <div class="section-head">
@@ -394,161 +457,158 @@ body::before {
       </div>
     </section>
 
-    <!-- 2. Appearance & 12-Language Switcher -->
-    <section id="page-appearance" class="page">
-      <div class="section-card">
-        <div class="section-head">
-          <div>
-            <h3 class="section-title" id="lblLangTitle">🌐 界面语言 (12 国全球主流语言)</h3>
-            <p class="section-sub" id="lblLangSub">支持自动识别系统语言，切换后全软件与桌面图标即时同步</p>
+    <!-- 2. Unified Settings Center (Skins/Language + Codebook/ContextMenu + Updates/Preferences) -->
+    <section id="page-settings" class="page">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+        <div class="seg-tabs">
+          <button class="seg-tab active" data-spane="appear">🎨 外观与多语言</button>
+          <button class="seg-tab" data-spane="system">🔑 密码本与右键</button>
+          <button class="seg-tab" data-spane="engine">🔄 更新与偏好</button>
+        </div>
+        <button class="btn" id="btnOpenClassicSettings">📥 一键安装与卸载管理</button>
+      </div>
+
+      <!-- Settings Pane A: Appearance & 12 Languages -->
+      <div id="spane-appear" class="settings-pane active">
+        <div class="section-card">
+          <div class="section-head">
+            <div>
+              <h3 class="section-title" id="lblLangTitle">🌐 界面语言 (12 国全球主流语言)</h3>
+              <p class="section-sub">支持自动识别系统语言，切换后全软件与桌面图标即时同步</p>
+            </div>
+            <select id="langSelect" class="select-input"></select>
           </div>
-          <select id="langSelect" class="select-input"></select>
+          <div class="row-setting">
+            <div>
+              <div style="font-weight:600;">🌗 控制台明暗模式</div>
+              <div class="section-sub">支持深色液态玻璃与浅色磨砂玻璃一键切换</div>
+            </div>
+            <div class="cta-group">
+              <button class="btn btn-primary" id="btnDark">🌙 Dark</button>
+              <button class="btn" id="btnLight">☀️ Light</button>
+            </div>
+          </div>
         </div>
 
-        <div class="row-setting">
-          <div>
-            <div style="font-weight:600;" id="lblModeTitle">🌗 控制台明暗模式</div>
-            <div class="section-sub" id="lblModeSub">支持深色液态玻璃与浅色磨砂玻璃一键切换</div>
+        <div class="section-card">
+          <div class="section-head">
+            <div>
+              <h3 class="section-title" id="lblSkinTitle">🎨 节日液态玻璃皮肤 (10 套国际主题)</h3>
+              <p class="section-sub">点击任意色卡立即预览并同步应用至整个顺压主窗口</p>
+            </div>
+            <label class="switch" title="自动按日期切换节日皮肤">
+              <input type="checkbox" id="chkAutoHoliday">
+              <span class="switch-track"></span>
+            </label>
           </div>
-          <div class="cta-group">
-            <button class="btn" id="btnDark">🌙 Dark</button>
-            <button class="btn" id="btnLight">☀️ Light</button>
+          <div class="skin-grid" id="skinGrid"></div>
+        </div>
+      </div>
+
+      <!-- Settings Pane B: Codebook & Context Menu -->
+      <div id="spane-system" class="settings-pane">
+        <div class="section-card">
+          <div class="section-head">
+            <div>
+              <h3 class="section-title" id="lblPwdTitle">🔑 智能解压密码本</h3>
+              <p class="section-sub">剪贴板自动嗅探 · 命中次数置顶 · 3 秒熔断保护 · 个人与社区库隔离</p>
+            </div>
+            <div class="cta-group">
+              <button class="btn btn-primary" id="btnSyncPwd">🔄 三源在线更新</button>
+              <button class="btn" id="btnImportPwd">📂 导入 txt</button>
+              <button class="btn" id="btnExportPwd">💾 导出 txt</button>
+            </div>
+          </div>
+          <div class="stats-strip">
+            <div class="stat-box"><div class="stat-val" id="statPersonalPwd">0</div><div class="stat-lbl">个人私密密码</div></div>
+            <div class="stat-box"><div class="stat-val" id="statCommunityPwd">0</div><div class="stat-lbl">社区在线词库</div></div>
+            <div class="stat-box"><div class="stat-val" id="statCustomFeeds">0</div><div class="stat-lbl">自定义订阅源</div></div>
+          </div>
+          <div class="input-row">
+            <input id="inpNewPwd" class="text-input" placeholder="输入常用个人密码，回车或点击添加...">
+            <button class="btn btn-primary" id="btnAddPwd">➕ 添加密码</button>
+          </div>
+          <div class="input-row">
+            <input id="inpCustomFeed" class="text-input" placeholder="添加自定义在线密码本 Raw 订阅地址 (https://.../passwords.txt)">
+            <button class="btn" id="btnAddFeed">➕ 添加订阅源</button>
+          </div>
+          <div id="pwdTags" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;"></div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-head">
+            <div>
+              <h3 class="section-title">🖱️ Windows 右键菜单与默认程序</h3>
+              <p class="section-sub">所有选项统一聚合在「顺压 FlowZip」下，支持分项开关</p>
+            </div>
+            <div class="cta-group">
+              <button class="btn" id="btnToggleCtxReg">✅ Win11 右键已启用</button>
+              <button class="btn btn-primary" id="btnApplyCtx">✅ 应用右键</button>
+              <button class="btn" id="btnDefaultApps">⭐ 系统默认程序</button>
+            </div>
+          </div>
+          <div class="row-setting">
+            <span style="font-weight:600;">启用 Windows 鼠标右键菜单总开关</span>
+            <label class="switch"><input type="checkbox" id="chkCtxMaster"><span class="switch-track"></span></label>
+          </div>
+          <div class="check-grid" id="ctxSubGrid">
+            <div class="check-item"><span>🗜️ 压缩包（智能解压/直看）</span><label class="switch"><input type="checkbox" id="chkCtxArchive"><span class="switch-track"></span></label></div>
+            <div class="check-item"><span>🖼️ 图片（顺压看图）</span><label class="switch"><input type="checkbox" id="chkCtxImage"><span class="switch-track"></span></label></div>
+            <div class="check-item"><span>🎬 视频与音频（顺压播放器）</span><label class="switch"><input type="checkbox" id="chkCtxMedia"><span class="switch-track"></span></label></div>
+            <div class="check-item"><span>📁 通用文件与文件夹</span><label class="switch"><input type="checkbox" id="chkCtxGeneral"><span class="switch-track"></span></label></div>
           </div>
         </div>
       </div>
 
-      <div class="section-card">
-        <div class="section-head">
-          <div>
-            <h3 class="section-title" id="lblSkinTitle">🎨 节日液态玻璃皮肤 (10 套国际主题)</h3>
-            <p class="section-sub" id="lblSkinSub">点击任意色卡立即预览并同步应用至整个顺压主窗口</p>
+      <!-- Settings Pane C: Updates, Preferences & Shortcuts -->
+      <div id="spane-engine" class="settings-pane">
+        <div class="section-card">
+          <div class="section-head">
+            <div>
+              <h3 class="section-title">🔄 三源并发软件更新</h3>
+              <p class="section-sub" id="updateMeta">v0.0.2 · Gitee / GitCode 国内镜像 + GitHub 官方源</p>
+            </div>
+            <button class="btn btn-primary" id="btnCheckUpdate">🔍 立即检查更新</button>
           </div>
-          <label class="switch" title="自动按日期切换节日皮肤">
-            <input type="checkbox" id="chkAutoHoliday">
-            <span class="switch-track"></span>
-          </label>
+          <div class="row-setting">
+            <span>启动顺压时自动静默检查新版本</span>
+            <label class="switch"><input type="checkbox" id="chkAutoUpdate"><span class="switch-track"></span></label>
+          </div>
         </div>
-        <div class="skin-grid" id="skinGrid"></div>
-      </div>
-    </section>
 
-    <!-- 3. Password Book & System Context Menu -->
-    <section id="page-system" class="page">
-      <div class="section-card">
-        <div class="section-head">
-          <div>
-            <h3 class="section-title" id="lblPwdTitle">🔑 智能解压密码本</h3>
-            <p class="section-sub">剪贴板自动嗅探 · 命中次数置顶 · 3 秒熔断保护 · 个人与社区库隔离</p>
+        <div class="section-card">
+          <div class="section-head">
+            <div>
+              <h3 class="section-title">🎛️ 解压与媒体偏好</h3>
+              <p class="section-sub">智能解压后处理与 FFmpeg 无损剪辑/压制路径配置</p>
+            </div>
+            <button class="btn" id="btnPickFfmpeg">📂 浏览 ffmpeg.exe</button>
           </div>
-          <div class="cta-group">
-            <button class="btn btn-primary" id="btnSyncPwd">🔄 三源在线更新</button>
-            <button class="btn" id="btnImportPwd">📂 导入 txt</button>
-            <button class="btn" id="btnExportPwd">💾 导出 txt</button>
+          <div class="row-setting">
+            <span>智能解压成功后，自动将原压缩包移入回收站</span>
+            <label class="switch"><input type="checkbox" id="chkDeleteAfterExtract"><span class="switch-track"></span></label>
+          </div>
+          <div class="row-setting">
+            <span>FFmpeg 引擎状态</span>
+            <span id="lblFfmpegPath" style="font-size:12px;color:var(--text-secondary);font-family:var(--font-mono);">自动检测 PATH</span>
           </div>
         </div>
-        <div class="stats-strip">
-          <div class="stat-box"><div class="stat-val" id="statPersonalPwd">0</div><div class="stat-lbl">个人私密密码</div></div>
-          <div class="stat-box"><div class="stat-val" id="statCommunityPwd">0</div><div class="stat-lbl">社区在线词库</div></div>
-          <div class="stat-box"><div class="stat-val" id="statCustomFeeds">0</div><div class="stat-lbl">自定义订阅源</div></div>
-        </div>
-        <div class="input-row">
-          <input id="inpNewPwd" class="text-input" placeholder="输入常用个人密码，回车或点击添加...">
-          <button class="btn btn-primary" id="btnAddPwd">➕ 添加密码</button>
-        </div>
-        <div class="input-row">
-          <input id="inpCustomFeed" class="text-input" placeholder="添加自定义在线密码本 Raw 订阅地址 (https://.../passwords.txt)">
-          <button class="btn" id="btnAddFeed">➕ 添加订阅源</button>
-        </div>
-        <div id="pwdTags" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;"></div>
-      </div>
 
-      <div class="section-card">
-        <div class="section-head">
-          <div>
-            <h3 class="section-title">🖱️ Windows 右键菜单与默认程序</h3>
-            <p class="section-sub">所有选项统一聚合在「顺压 FlowZip」下，支持分项开关</p>
+        <div class="section-card">
+          <div class="section-head">
+            <div>
+              <h3 class="section-title">⌨️ 全局快捷键速查 &amp; 调度引擎</h3>
+              <p class="section-sub">四车道优先级调度 · WebView2 最小化 15s 自动低功耗挂起（0% CPU）</p>
+            </div>
           </div>
-          <div class="cta-group">
-            <button class="btn" id="btnToggleCtxReg">✅ Win11 右键已启用</button>
-            <button class="btn btn-primary" id="btnApplyCtx">✅ 应用右键</button>
-            <button class="btn" id="btnDefaultApps">⭐ 系统默认程序</button>
+          <div class="kbd-grid">
+            <div class="kbd-item"><span>切换新版 / 旧版</span><span class="kbd-key">Ctrl+Shift+U</span></div>
+            <div class="kbd-item"><span>新建浏览标签</span><span class="kbd-key">Ctrl+T</span></div>
+            <div class="kbd-item"><span>关闭当前标签</span><span class="kbd-key">Ctrl+W</span></div>
+            <div class="kbd-item"><span>循环切换标签</span><span class="kbd-key">Ctrl+Tab</span></div>
+            <div class="kbd-item"><span>视频暂停 / 看图翻页</span><span class="kbd-key">Space</span></div>
+            <div class="kbd-item"><span>沉浸全屏</span><span class="kbd-key">F11 / 双击</span></div>
           </div>
-        </div>
-        <div class="row-setting">
-          <span style="font-weight:600;">启用 Windows 鼠标右键菜单总开关</span>
-          <label class="switch"><input type="checkbox" id="chkCtxMaster"><span class="switch-track"></span></label>
-        </div>
-        <div class="check-grid" id="ctxSubGrid">
-          <div class="check-item"><span>🗜️ 压缩包（智能解压/直看）</span><label class="switch"><input type="checkbox" id="chkCtxArchive"><span class="switch-track"></span></label></div>
-          <div class="check-item"><span>🖼️ 图片（顺压看图）</span><label class="switch"><input type="checkbox" id="chkCtxImage"><span class="switch-track"></span></label></div>
-          <div class="check-item"><span>🎬 视频与音频（顺压播放器）</span><label class="switch"><input type="checkbox" id="chkCtxMedia"><span class="switch-track"></span></label></div>
-          <div class="check-item"><span>📁 通用文件与文件夹</span><label class="switch"><input type="checkbox" id="chkCtxGeneral"><span class="switch-track"></span></label></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 4. Updates & 4-Lane Engine -->
-    <section id="page-engine" class="page">
-      <div class="section-card">
-        <div class="section-head">
-          <div>
-            <h3 class="section-title">🔄 三源并发软件更新</h3>
-            <p class="section-sub" id="updateMeta">当前版本：v0.0.2 · Gitee / GitCode 国内镜像 + GitHub 官方源</p>
-          </div>
-          <button class="btn btn-primary" id="btnCheckUpdate">🔍 立即检查更新</button>
-        </div>
-        <div class="row-setting">
-          <span>启动顺压时自动静默检查新版本</span>
-          <label class="switch"><input type="checkbox" id="chkAutoUpdate"><span class="switch-track"></span></label>
-        </div>
-      </div>
-
-      <div class="section-card">
-        <div class="section-head">
-          <div>
-            <h3 class="section-title">🎛️ 解压与媒体偏好</h3>
-            <p class="section-sub">智能解压后处理与 FFmpeg 无损剪辑/压制路径配置</p>
-          </div>
-          <button class="btn" id="btnPickFfmpeg">📂 浏览 ffmpeg.exe</button>
-        </div>
-        <div class="row-setting">
-          <span>智能解压成功后，自动将原压缩包移入回收站</span>
-          <label class="switch"><input type="checkbox" id="chkDeleteAfterExtract"><span class="switch-track"></span></label>
-        </div>
-        <div class="row-setting">
-          <span>FFmpeg 引擎状态</span>
-          <span id="lblFfmpegPath" style="font-size:12px;color:var(--text-secondary);font-family:var(--font-mono);">自动检测 PATH</span>
-        </div>
-      </div>
-
-      <div class="section-card">
-        <div class="section-head">
-          <div>
-            <h3 class="section-title">⚡ 方案 B 混合架构与四车道调度引擎</h3>
-            <p class="section-sub">C# 原生高频引擎 + 按需自动释放 WebView2 主控台（闲置 120s 自动释放进程树）</p>
-          </div>
-        </div>
-        <div class="stats-strip">
-          <div class="stat-box"><div class="stat-val">4 Lanes</div><div class="stat-lbl">交互 / 预读 / 磁盘 / 算力隔离</div></div>
-          <div class="stat-box"><div class="stat-val" id="statFfmpegThreads">6</div><div class="stat-lbl">FFmpeg 自适应后台线程上限</div></div>
-          <div class="stat-box"><div class="stat-val">120s</div><div class="stat-lbl">WebView2 闲置自动回收</div></div>
-        </div>
-      </div>
-
-      <div class="section-card">
-        <div class="section-head">
-          <div>
-            <h3 class="section-title">⌨️ 全局快捷键速查</h3>
-            <p class="section-sub">覆盖主窗口、文件浏览、看图与视频播放器高频操作</p>
-          </div>
-        </div>
-        <div class="kbd-grid">
-          <div class="kbd-item"><span>切换新版 / 旧版</span><span class="kbd-key">Ctrl+Shift+U</span></div>
-          <div class="kbd-item"><span>新建浏览标签</span><span class="kbd-key">Ctrl+T</span></div>
-          <div class="kbd-item"><span>关闭当前标签</span><span class="kbd-key">Ctrl+W</span></div>
-          <div class="kbd-item"><span>循环切换标签</span><span class="kbd-key">Ctrl+Tab</span></div>
-          <div class="kbd-item"><span>视频暂停 / 看图翻页</span><span class="kbd-key">Space</span></div>
-          <div class="kbd-item"><span>沉浸全屏</span><span class="kbd-key">F11 / 双击</span></div>
         </div>
       </div>
     </section>
@@ -573,10 +633,10 @@ function showToast(msg) {
   toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
 }
 
-// Sidebar navigation
-document.querySelectorAll('.nav-btn').forEach(btn => {
+// Sidebar page navigation (Home / Settings)
+document.querySelectorAll('.nav-btn[data-page]').forEach(btn => {
   btn.addEventListener('click', () => {
-    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.nav-btn[data-page]').forEach(b => b.classList.remove('active'));
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
     btn.classList.add('active');
     const target = document.getElementById('page-' + btn.dataset.page);
@@ -584,7 +644,28 @@ document.querySelectorAll('.nav-btn').forEach(btn => {
   });
 });
 
-// Wire buttons
+// Sidebar 1-click native tool shortcuts
+document.querySelectorAll('.nav-btn[data-quick-tool]').forEach(btn => {
+  btn.addEventListener('click', () => post('openTool', { tool: btn.dataset.quickTool }));
+});
+
+// Pre-rendered Bento cards immediate click binding (works at 0ms!)
+document.querySelectorAll('#bentoGrid .card-tile').forEach(card => {
+  card.addEventListener('click', () => post('openTool', { tool: card.dataset.tool }));
+});
+
+// Settings segmented sub-tabs
+document.querySelectorAll('.seg-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.seg-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.settings-pane').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    const pane = document.getElementById('spane-' + tab.dataset.spane);
+    if (pane) pane.classList.add('active');
+  });
+});
+
+// Wire actions
 document.getElementById('btnOpenFile').onclick = () => post('openFile');
 document.getElementById('btnCreateZip').onclick = () => post('createZip');
 document.getElementById('btnRefreshDrives').onclick = () => post('refreshDrives');
@@ -662,9 +743,7 @@ function renderState(s) {
     r.setProperty('--accent', s.activeSkin.accentSecondary || '#38bdf8');
     r.setProperty('--accent-deep', s.activeSkin.accentPrimary || '#2563eb');
   }
-  if (s.activeSkin) {
-    document.getElementById('skinBadge').textContent = s.activeSkin.badgeText || 'Liquid Glass';
-  }
+  if (s.activeSkin) document.getElementById('skinBadge').textContent = s.activeSkin.badgeText || 'Liquid Glass';
 
   const brandDisplay = (!s.appName || s.appName === 'FlowZip') ? 'FlowZip' : `${s.appName} FlowZip`;
   document.getElementById('heroTitle').textContent = brandDisplay;
@@ -674,41 +753,22 @@ function renderState(s) {
   if (s.openFileLabel) document.getElementById('btnOpenFile').textContent = s.openFileLabel;
   if (s.createZipLabel) document.getElementById('btnCreateZip').textContent = s.createZipLabel;
   if (s.ui) {
-    if (s.ui.settingsBtn) document.getElementById('btnOpenClassicSettings').textContent = s.ui.settingsBtn;
     if (s.ui.navHome) document.getElementById('navHome').textContent = s.ui.navHome;
-    if (s.ui.navAppear) document.getElementById('navAppear').textContent = s.ui.navAppear;
-    if (s.ui.navSystem) document.getElementById('navSystem').textContent = s.ui.navSystem;
-    if (s.ui.navEngine) document.getElementById('navEngine').textContent = s.ui.navEngine;
     if (s.ui.drivesTitle) document.getElementById('lblDrivesTitle').textContent = s.ui.drivesTitle;
     if (s.ui.langTitle) document.getElementById('lblLangTitle').textContent = s.ui.langTitle;
     if (s.ui.skinTitle) document.getElementById('lblSkinTitle').textContent = s.ui.skinTitle;
     if (s.ui.pwdTitle) document.getElementById('lblPwdTitle').textContent = s.ui.pwdTitle;
   }
 
-  // Render 9 Bento Cards with crisp DeskCabin-grade color-tinted SVG icons
-  const CARD_ICONS = {
-    openFile:  { bg: 'rgba(56,189,248,0.16)', fg: '#38bdf8', svg: '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>' },
-    createZip: { bg: 'rgba(99,102,241,0.18)', fg: '#818cf8', svg: '<path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/>' },
-    browser:   { bg: 'rgba(16,185,129,0.16)', fg: '#34d399', svg: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>' },
-    converter: { bg: 'rgba(168,85,247,0.17)', fg: '#c084fc', svg: '<polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>' },
-    lan:       { bg: 'rgba(245,158,11,0.17)', fg: '#fbbf24', svg: '<rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>' },
-    diff:      { bg: 'rgba(14,165,233,0.17)', fg: '#38bdf8', svg: '<path d="M16 3h5v5M8 21H3v-5M21 3l-7 7M3 21l7-7"/>' },
-    security:  { bg: 'rgba(244,63,94,0.17)',  fg: '#fb7185', svg: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>' },
-    cleaner:   { bg: 'rgba(20,184,166,0.17)', fg: '#2dd4bf', svg: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/>' },
-    utility:   { bg: 'rgba(251,146,60,0.17)', fg: '#fb923c', svg: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>' }
-  };
-  const grid = document.getElementById('bentoGrid');
+  // Update localized titles/descriptions on pre-rendered Bento cards in-place (zero flash!)
   if (Array.isArray(s.cards)) {
-    grid.innerHTML = '';
-    s.cards.forEach(c => {
-      const ic = CARD_ICONS[c.id] || CARD_ICONS.openFile;
-      const btn = document.createElement('button');
-      btn.className = 'card-tile';
-      btn.innerHTML = `<div class="tile-icon" style="background:${ic.bg};color:${ic.fg};border-color:${ic.fg}44"><svg viewBox="0 0 24 24">${ic.svg}</svg></div><div class="tile-title"></div><div class="tile-desc"></div>`;
-      btn.querySelector('.tile-title').textContent = c.title;
-      btn.querySelector('.tile-desc').textContent = c.desc;
-      btn.onclick = () => post('openTool', { tool: c.id });
-      grid.appendChild(btn);
+    const map = Object.fromEntries(s.cards.map(c => [c.id, c]));
+    document.querySelectorAll('#bentoGrid .card-tile').forEach(el => {
+      const c = map[el.dataset.tool];
+      if (c) {
+        el.querySelector('.tile-title').textContent = c.title;
+        el.querySelector('.tile-desc').textContent = c.desc;
+      }
     });
   }
 
@@ -803,7 +863,6 @@ function renderState(s) {
   document.getElementById('chkAutoUpdate').checked = !!s.autoCheckUpdates;
   document.getElementById('chkDeleteAfterExtract').checked = !!s.deleteAfterExtract;
   document.getElementById('lblFfmpegPath').textContent = s.ffmpegStatus || '自动检测 PATH';
-  document.getElementById('statFfmpegThreads').textContent = s.ffmpegThreads ?? 4;
   document.getElementById('updateMeta').textContent = `v${s.version || '0.0.2'} · Gitee / GitCode + GitHub`;
 
   // Personal password removable chips
