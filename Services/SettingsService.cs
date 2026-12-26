@@ -27,10 +27,12 @@ public class AppSettings
     public bool AutoCheckUpdates { get; set; } = true;
     public string IgnoredUpdateVersion { get; set; } = string.Empty;
 
-    // Holiday Liquid Glass Skin & Interface Language
+    // Holiday Liquid Glass Skin, Interface Language & Option B Modern WebConsole
     public bool AutoHolidaySkin { get; set; } = true;
     public string SelectedSkinId { get; set; } = "default";
     public string Language { get; set; } = "auto";
+    public bool UseModernWebConsole { get; set; } = true;
+    public string ConsoleColorMode { get; set; } = "dark"; // "dark" | "light"
 }
 
 public static class SettingsService

@@ -126,6 +126,8 @@ public partial class MainWindow : Window
             GlowStop2.Color = ParseHex(skin.Glow2);
             GlowStop3.Color = ParseHex(skin.Glow3);
             HolidayBadgeText.Text = skin.BadgeText;
+            _webConsoleHost?.SetBackdropColor(skin.BgStart);
+            PushWebConsoleState();
         }
         catch { }
     }
@@ -181,30 +183,22 @@ public partial class MainWindow : Window
                 LocalizationService.LocalizeTree(d);
         }
         RefreshContextMenuButton();
+        PushWebConsoleState();
     }
 
     private void OpenDashboardTab()
     {
-        _dashboardView = new DashboardView(
-            openFile: path => OpenFile(path),
-            openBrowser: () => OpenNewBrowserTab(canClose: true),
-            openConverter: () => OpenConverterTab(),
-            openCleaner: () => OpenCleanerTab(),
-            openUtility: () => OpenUtilityTab(0),
-            openSettings: () => OpenSettingsTab(),
-            openLanTransfer: () => OpenLanTransferTab(),
-            openDiff: () => OpenDiffTab(),
-            openSecurity: () => OpenSecurityTab());
-
         var tab = new WorkspaceTab
         {
             Title = LocalizationService.Current.HomeTab,
             Icon = "🏠",
             UniqueKey = "dashboard",
-            Content = _dashboardView,
+            Content = CreateHomeTabContent(),
             CanClose = false
         };
+        _homeTab = tab;
         AddAndActivateTab(tab);
+        UpdateConsoleModeButton();
     }
 
     private void OpenNewBrowserTab(string? initialDir = null, bool canClose = true)
@@ -338,6 +332,7 @@ public partial class MainWindow : Window
 
         SettingsService.AddRecentFile(filePath);
         _dashboardView?.RefreshRecent();
+        PushWebConsoleState();
 
         string key = $"{(forceHex ? "hex:" : "file:")}{filePath.ToLowerInvariant()}";
         var existing = _tabs.FirstOrDefault(t => t.UniqueKey == key);
@@ -520,6 +515,7 @@ public partial class MainWindow : Window
         tab.IsActive = true;
         _activeTab = tab;
         TabContentHost.Content = tab.Content;
+        SyncWebConsoleActivity();
     }
 
     private void CloseTab(WorkspaceTab tab)
@@ -644,6 +640,7 @@ public partial class MainWindow : Window
 
     private void OnCloseWindowClick(object sender, RoutedEventArgs e)
     {
+        _webConsoleHost?.Dispose();
         foreach (var tab in _tabs)
         {
             if (tab.Content is IDisposable d) d.Dispose();
@@ -654,5 +651,6 @@ public partial class MainWindow : Window
     private void OnWindowStateChanged(object? sender, EventArgs e)
     {
         MaxRestoreBtn.Content = WindowState == WindowState.Maximized ? "❐" : "☐";
+        SyncWebConsoleActivity();
     }
 }

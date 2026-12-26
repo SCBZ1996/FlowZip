@@ -1,0 +1,302 @@
+using System.IO;
+using System.Text.Json;
+using System.Windows;
+using FlowZip.Models;
+using FlowZip.Services;
+using FlowZip.Views;
+
+namespace FlowZip;
+
+public partial class MainWindow
+{
+    private WebConsoleHost? _webConsoleHost;
+    private WorkspaceTab? _homeTab;
+
+    private System.Windows.Controls.UserControl CreateHomeTabContent()
+    {
+        _dashboardView ??= new DashboardView(
+            openFile: path => OpenFile(path),
+            openBrowser: () => OpenNewBrowserTab(canClose: true),
+            openConverter: () => OpenConverterTab(),
+            openCleaner: () => OpenCleanerTab(),
+            openUtility: () => OpenUtilityTab(0),
+            openSettings: () => OpenSettingsTab(),
+            openLanTransfer: () => OpenLanTransferTab(),
+            openDiff: () => OpenDiffTab(),
+            openSecurity: () => OpenSecurityTab());
+
+        if (!SettingsService.Current.UseModernWebConsole)
+            return _dashboardView;
+
+        return EnsureWebConsoleHost();
+    }
+
+    private WebConsoleHost EnsureWebConsoleHost()
+    {
+        if (_webConsoleHost != null && !_webConsoleHost.IsFailedPermanently)
+            return _webConsoleHost;
+
+        var host = new WebConsoleHost();
+        host.SetBackdropColor(ThemeService.ResolveActiveSkin().BgStart);
+        host.ConsoleReady += () => Dispatcher.Invoke(() => PushWebConsoleState());
+        host.ActionReceived += (action, payload) => Dispatcher.Invoke(() => HandleWebConsoleAction(action, payload));
+        host.FallbackRequested += () => Dispatcher.Invoke(() =>
+        {
+            SettingsService.Current.UseModernWebConsole = false;
+            SettingsService.Save();
+            SwitchHomeTabSurface(useModern: false);
+        });
+        _webConsoleHost = host;
+        return host;
+    }
+
+    private void OnToggleConsoleModeClick(object sender, RoutedEventArgs e)
+    {
+        bool next = !SettingsService.Current.UseModernWebConsole;
+        SettingsService.Current.UseModernWebConsole = next;
+        SettingsService.Save();
+        SwitchHomeTabSurface(next);
+    }
+
+    private void SwitchHomeTabSurface(bool useModern)
+    {
+        if (_homeTab == null) return;
+        System.Windows.Controls.UserControl targetContent = useModern ? EnsureWebConsoleHost() : _dashboardView!;
+        _homeTab.Content = targetContent;
+        if (_activeTab == _homeTab)
+            TabContentHost.Content = targetContent;
+
+        if (!useModern)
+            _webConsoleHost?.SetActive(false);
+        else
+        {
+            _webConsoleHost?.SetActive(_activeTab == _homeTab && WindowState != WindowState.Minimized);
+            PushWebConsoleState();
+        }
+        UpdateConsoleModeButton();
+    }
+
+    private void UpdateConsoleModeButton()
+    {
+        if (ConsoleModeBtn == null) return;
+        bool modern = SettingsService.Current.UseModernWebConsole && (_webConsoleHost == null || !_webConsoleHost.IsFailedPermanently);
+        ConsoleModeBtn.ToolTip = modern
+            ? "当前：液态玻璃现代主控台（点击切换经典视图）"
+            : "当前：经典原生视图（点击切换液态玻璃现代主控台）";
+    }
+
+    private void SyncWebConsoleActivity()
+    {
+        if (_webConsoleHost == null) return;
+        bool isHomeVisible = _activeTab == _homeTab &&
+                             ReferenceEquals(_homeTab?.Content, _webConsoleHost) &&
+                             WindowState != WindowState.Minimized;
+        _webConsoleHost.SetActive(isHomeVisible);
+    }
+
+    private void PushWebConsoleState(string? toast = null)
+    {
+        if (_webConsoleHost == null || _webConsoleHost.IsFailedPermanently) return;
+
+        var s = SettingsService.Current;
+        var activeSkin = ThemeService.ResolveActiveSkin();
+        var lang = LocalizationService.Current;
+
+        var payload = new
+        {
+            version = UpdateService.GetCurrentVersionString(),
+            appName = lang.AppName,
+            colorMode = s.ConsoleColorMode,
+            heroSubtitle = LocalizationService.T("Windows 全能文件与媒体终端 — 拖入任意压缩包、图片、视频或文件夹即可秒开"),
+            recentTitle = LocalizationService.T("🕒 最近打开"),
+            clearRecentLabel = LocalizationService.T("清空记录"),
+            openFileLabel = LocalizationService.T("📂 打开文件"),
+            createZipLabel = LocalizationService.T("🗜️ 打包为 ZIP"),
+            emptyRecentText = LocalizationService.T("暂无最近打开记录 — 可直接将文件或压缩包拖入窗口任意位置。"),
+            activeSkin = new
+            {
+                id = activeSkin.Id,
+                badgeText = activeSkin.BadgeText,
+                bgStart = activeSkin.BgStart,
+                glow1 = activeSkin.Glow1,
+                glow2 = activeSkin.Glow2,
+                glow3 = activeSkin.Glow3,
+                accentPrimary = activeSkin.AccentPrimary,
+                accentSecondary = activeSkin.AccentSecondary
+            },
+            autoHolidaySkin = s.AutoHolidaySkin,
+            skins = ThemeService.Skins.Select(sk => new { id = sk.Id, name = sk.DisplayName, glow1 = sk.Glow1, glow2 = sk.Glow2 }).ToList(),
+            selectedLangCode = LocalizationService.GetSelectedCode(),
+            languages = LocalizationService.GetSelectableChoices().Select(c => new { code = c.Code, name = c.DisplayName }).ToList(),
+            recentFiles = s.RecentFiles.Where(File.Exists).Take(10).ToList(),
+            personalPwdCount = s.SavedPasswords.Count,
+            communityPwdCount = s.CommunityPasswords.Count,
+            customFeedCount = s.CustomPasswordUrls.Count,
+            ctxEnabled = s.ContextMenuEnabled,
+            ctxArchives = s.ContextMenuArchives,
+            ctxImages = s.ContextMenuImages,
+            ctxMedia = s.ContextMenuMedia,
+            ctxGeneral = s.ContextMenuGeneral,
+            autoCheckUpdates = s.AutoCheckUpdates,
+            ffmpegThreads = FlowScheduler.RecommendedFfmpegThreads,
+            toast,
+            cards = new[]
+            {
+                new { id = "openFile",  icon = "📂", title = LocalizationService.T("打开压缩包 / 文件"),   desc = LocalizationService.T("免解压直看图包/视频/表格/文档，智能解压") },
+                new { id = "createZip", icon = "🗜️", title = LocalizationService.T("新建压缩包 (ZIP)"),    desc = LocalizationService.T("多文件一键极速打包归档，支持 RAR/7z 重压") },
+                new { id = "browser",   icon = "🗂️", title = LocalizationService.T("本地文件浏览"),        desc = LocalizationService.T("右侧实时预览 · 魔数修复后缀 · 收藏标签") },
+                new { id = "converter", icon = "🔄", title = LocalizationService.T("格式工坊 & PDF 工具"), desc = LocalizationService.T("指定 KB 压缩/拼图/裁白边 · PDF 水印加密 · 音视频") },
+                new { id = "lan",       icon = "📱", title = LocalizationService.T("手机扫码局域网快传"),   desc = LocalizationService.T("手机免装 App，扫码满速双向互传与管理文件") },
+                new { id = "diff",      icon = "⚖️", title = LocalizationService.T("文本 & 文件夹对比"),   desc = LocalizationService.T("高亮行级代码差异 + 双目录哈希差异扫描") },
+                new { id = "security",  icon = "🔐", title = LocalizationService.T("加密箱 & 文件粉碎机"), desc = LocalizationService.T("1MB 流式 AES-256-GCM 加密 + 防恢复粉碎") },
+                new { id = "cleaner",   icon = "🧹", title = LocalizationService.T("重复清理 & 智能整理"), desc = LocalizationService.T("极速查重、大文件透视、一键智能归类（可撤销）") },
+                new { id = "utility",   icon = "🛠️", title = LocalizationService.T("哈希 · 解锁 · 改名 · 切分"), desc = LocalizationService.T("MD5/SHA256 校验、解除占用、批量改名、大文件切分") }
+            }
+        };
+
+        _webConsoleHost.PostStateJson(JsonSerializer.Serialize(payload));
+    }
+
+    private async void HandleWebConsoleAction(string action, JsonElement payload)
+    {
+        switch (action)
+        {
+            case "openFile":
+                OpenFileViaDialog();
+                break;
+            case "createZip":
+                await CreateZipViaDialogAsync();
+                break;
+            case "openPath":
+                if (payload.TryGetProperty("path", out var p) && p.GetString() is string path && File.Exists(path))
+                    OpenFile(path);
+                break;
+            case "clearRecent":
+                SettingsService.Current.RecentFiles.Clear();
+                SettingsService.Save();
+                _dashboardView?.RefreshRecent();
+                PushWebConsoleState("✅ 已清空最近打开记录");
+                break;
+            case "openSettings":
+                OpenSettingsTab();
+                break;
+            case "openTool":
+                string tool = payload.TryGetProperty("tool", out var t) ? (t.GetString() ?? "") : "";
+                switch (tool)
+                {
+                    case "openFile": OpenFileViaDialog(); break;
+                    case "createZip": await CreateZipViaDialogAsync(); break;
+                    case "browser": OpenNewBrowserTab(canClose: true); break;
+                    case "converter": OpenConverterTab(); break;
+                    case "lan": OpenLanTransferTab(); break;
+                    case "diff": OpenDiffTab(); break;
+                    case "security": OpenSecurityTab(); break;
+                    case "cleaner": OpenCleanerTab(); break;
+                    case "utility": OpenUtilityTab(0); break;
+                }
+                break;
+            case "setColorMode":
+                string mode = payload.TryGetProperty("mode", out var m) ? (m.GetString() ?? "dark") : "dark";
+                SettingsService.Current.ConsoleColorMode = mode == "light" ? "light" : "dark";
+                SettingsService.Save();
+                PushWebConsoleState(mode == "light" ? "☀️ 已切换浅色磨砂模式" : "🌙 已切换深色液态玻璃模式");
+                break;
+            case "setSkin":
+                string skinId = payload.TryGetProperty("id", out var sid) ? (sid.GetString() ?? "default") : "default";
+                var skin = ThemeService.GetById(skinId);
+                SettingsService.Current.SelectedSkinId = skin.Id;
+                SettingsService.Current.AutoHolidaySkin = false;
+                SettingsService.Save();
+                ThemeService.ApplySkin(skin);
+                PushWebConsoleState($"🎨 已切换皮肤：{skin.DisplayName}");
+                break;
+            case "setAutoHoliday":
+                SettingsService.Current.AutoHolidaySkin = payload.TryGetProperty("enabled", out var ah) && ah.GetBoolean();
+                SettingsService.Save();
+                ThemeService.ApplySkin(ThemeService.ResolveActiveSkin());
+                PushWebConsoleState("✅ 节日自动换肤设置已更新");
+                break;
+            case "setLanguage":
+                string code = payload.TryGetProperty("code", out var lc) ? (lc.GetString() ?? "auto") : "auto";
+                LocalizationService.SetLanguageByCode(code);
+                PushWebConsoleState($"🌐 语言已切换：{LocalizationService.Current.DisplayName}");
+                break;
+            case "syncPasswordBook":
+                var res = await PasswordBookService.UpdateFromOnlineAsync();
+                PushWebConsoleState(res.Message);
+                break;
+            case "addPassword":
+                if (payload.TryGetProperty("password", out var pw) && !string.IsNullOrWhiteSpace(pw.GetString()))
+                {
+                    SettingsService.AddPassword(pw.GetString()!.Trim());
+                    PushWebConsoleState("🔑 已添加个人解压密码");
+                }
+                break;
+            case "applyContextMenu":
+                var s = SettingsService.Current;
+                s.ContextMenuEnabled = payload.TryGetProperty("enabled", out var ce) && ce.GetBoolean();
+                s.ContextMenuArchives = payload.TryGetProperty("archives", out var ca) && ca.GetBoolean();
+                s.ContextMenuImages = payload.TryGetProperty("images", out var ci) && ci.GetBoolean();
+                s.ContextMenuMedia = payload.TryGetProperty("media", out var cm) && cm.GetBoolean();
+                s.ContextMenuGeneral = payload.TryGetProperty("general", out var cg) && cg.GetBoolean();
+                SettingsService.Save();
+                try
+                {
+                    if (!s.ContextMenuEnabled) FlowZip.Services.ContextMenuService.Unregister();
+                    else if (!Win11SparsePackageService.IsInstalled()) FlowZip.Services.ContextMenuService.Register();
+                    RefreshContextMenuButton();
+                    PushWebConsoleState("✅ 右键菜单设置已立即生效");
+                }
+                catch (Exception ex) { PushWebConsoleState($"右键设置失败：{ex.Message}"); }
+                break;
+            case "openDefaultApps":
+                InstallerService.OpenWindowsDefaultAppsSettings();
+                break;
+            case "checkUpdates":
+                PushWebConsoleState("🔍 正在三源并发检查更新...");
+                var upd = await UpdateService.CheckForUpdateAsync();
+                PushWebConsoleState(upd.Message);
+                if (upd.HasUpdate)
+                {
+                    var prompt = new UpdatePromptWindow(upd) { Owner = this };
+                    prompt.ShowDialog();
+                    if (prompt.ShouldExitApplication) System.Windows.Application.Current.Shutdown();
+                }
+                break;
+            case "setAutoUpdate":
+                SettingsService.Current.AutoCheckUpdates = payload.TryGetProperty("enabled", out var au) && au.GetBoolean();
+                SettingsService.Save();
+                PushWebConsoleState("✅ 自动更新检查设置已保存");
+                break;
+        }
+    }
+
+    private void OpenFileViaDialog()
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "选择压缩包、图片、视频或文档",
+            Filter = "所有支持的文件|*.zip;*.7z;*.rar;*.tar;*.gz;*.jpg;*.jpeg;*.png;*.webp;*.gif;*.mp4;*.mkv;*.avi;*.mp3;*.txt;*.md;*.json;*.csv;*.xlsx;*.docx;*.pdf|所有文件 (*.*)|*.*"
+        };
+        if (dlg.ShowDialog() == true)
+            OpenFile(dlg.FileName);
+    }
+
+    private async Task CreateZipViaDialogAsync()
+    {
+        var openDlg = new Microsoft.Win32.OpenFileDialog { Title = "选择要打包为 ZIP 的多个文件", Multiselect = true };
+        if (openDlg.ShowDialog() != true || openDlg.FileNames.Length == 0) return;
+
+        var saveDlg = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "保存新建 ZIP 压缩包",
+            InitialDirectory = Path.GetDirectoryName(openDlg.FileNames[0]) ?? Environment.CurrentDirectory,
+            FileName = "顺压新建归档.zip",
+            Filter = "ZIP 压缩包 (*.zip)|*.zip"
+        };
+        if (saveDlg.ShowDialog() != true) return;
+
+        await FlowScheduler.RunDiskIoAsync(() => ArchiveService.CreateZipFromPaths(openDlg.FileNames, saveDlg.FileName));
+        OpenFile(saveDlg.FileName);
+    }
+}
