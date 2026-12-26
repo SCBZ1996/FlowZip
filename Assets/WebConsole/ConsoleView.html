@@ -331,14 +331,6 @@ body::before {
 <div class="app-shell">
   <!-- Left Glass Navigation Rail -->
   <aside class="sidebar">
-    <div class="brand">
-      <div class="brand-mark">Z</div>
-      <div>
-        <div class="brand-title" id="brandName">顺压 FlowZip</div>
-        <div class="brand-ver" id="brandVer">v0.0.2 · Liquid Glass</div>
-      </div>
-    </div>
-
     <button class="nav-btn active" data-page="home"><span class="nav-icon">🏠</span><span id="navHome">概览与启动台</span></button>
     <button class="nav-btn" data-page="appearance"><span class="nav-icon">🎨</span><span id="navAppear">外观与多语言</span></button>
     <button class="nav-btn" data-page="system"><span class="nav-icon">🔑</span><span id="navSystem">密码本与右键</span></button>
@@ -633,9 +625,7 @@ function renderState(s) {
     document.getElementById('skinBadge').textContent = s.activeSkin.badgeText || 'Liquid Glass';
   }
 
-  document.getElementById('brandName').textContent = `${s.appName || '顺压'} FlowZip`;
   document.getElementById('heroTitle').textContent = `${s.appName || '顺压'} FlowZip`;
-  document.getElementById('brandVer').textContent = `v${s.version || '0.0.2'} · Liquid Glass`;
   if (s.heroSubtitle) document.getElementById('heroSub').textContent = s.heroSubtitle;
   if (s.recentTitle) document.getElementById('lblRecentTitle').textContent = s.recentTitle;
   if (s.clearRecentLabel) document.getElementById('btnClearRecent').textContent = s.clearRecentLabel;
