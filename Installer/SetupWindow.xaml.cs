@@ -253,19 +253,31 @@ public partial class SetupWindow : Window
         SaveSelectedLanguage(langCodeToSave);
 
         string exePath = Path.Combine(targetDir, "FlowZip.exe");
+        string shortcutBaseName = lang.AppNameMain; // e.g. "顺压" (zh-CN), "順壓" (zh-TW), "FlowZip" (en-US/ja/ko/etc.)
+        string[] legacyLnkNames = { "顺压 FlowZip.lnk", "顺压.lnk", "順壓.lnk", "FlowZip.lnk" };
 
         if (createDesktop)
         {
             progress.Report((84, lang.StatusDesktop));
             string desktop = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
-            CreateShortcut(Path.Combine(desktop, "顺压 FlowZip.lnk"), exePath, targetDir);
+            foreach (string old in legacyLnkNames)
+            {
+                string p = Path.Combine(desktop, old);
+                if (File.Exists(p)) try { File.Delete(p); } catch { }
+            }
+            CreateShortcut(Path.Combine(desktop, $"{shortcutBaseName}.lnk"), exePath, targetDir, shortcutBaseName);
         }
 
         if (createStart)
         {
             progress.Report((88, lang.StatusStartMenu));
             string startMenu = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
-            CreateShortcut(Path.Combine(startMenu, "顺压 FlowZip.lnk"), exePath, targetDir);
+            foreach (string old in legacyLnkNames)
+            {
+                string p = Path.Combine(startMenu, old);
+                if (File.Exists(p)) try { File.Delete(p); } catch { }
+            }
+            CreateShortcut(Path.Combine(startMenu, $"{shortcutBaseName}.lnk"), exePath, targetDir, shortcutBaseName);
         }
 
         if (regContext)
@@ -435,7 +447,7 @@ public partial class SetupWindow : Window
         }
     }
 
-    private static void CreateShortcut(string shortcutPath, string targetExe, string workingDir)
+    private static void CreateShortcut(string shortcutPath, string targetExe, string workingDir, string description)
     {
         Type? shellType = Type.GetTypeFromProgID("WScript.Shell");
         if (shellType == null) return;
@@ -445,7 +457,7 @@ public partial class SetupWindow : Window
             dynamic lnk = shell.CreateShortcut(shortcutPath);
             lnk.TargetPath = targetExe;
             lnk.WorkingDirectory = workingDir;
-            lnk.Description = "顺压 FlowZip";
+            lnk.Description = description;
             lnk.IconLocation = $"{targetExe},0";
             lnk.Save();
             Marshal.FinalReleaseComObject(lnk);

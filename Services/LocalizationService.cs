@@ -317,6 +317,9 @@ public static class LocalizationService
         }
         catch { }
 
+        // Sync Desktop & Start Menu shortcut icon label to the new language immediately
+        InstallerService.SyncLocalizedShortcutNames(resolved.AppName);
+
         // Live-refresh every open window in the application immediately
         if (System.Windows.Application.Current != null)
         {

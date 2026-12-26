@@ -66,17 +66,20 @@ public static class InstallerService
         }
 
         string installedExe = Path.Combine(targetDir, "FlowZip.exe");
+        string appName = LocalizationService.Current.AppName;
 
         if (opts.CreateDesktopShortcut)
         {
             string desktop = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
-            CreateShortcut(Path.Combine(desktop, "顺压 FlowZip.lnk"), installedExe, targetDir, "顺压 FlowZip — 轻量全能文件与媒体终端");
+            CleanupShortcutsInFolder(desktop);
+            CreateShortcut(Path.Combine(desktop, $"{appName}.lnk"), installedExe, targetDir, appName);
         }
 
         if (opts.CreateStartMenuShortcut)
         {
             string programs = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
-            CreateShortcut(Path.Combine(programs, "顺压 FlowZip.lnk"), installedExe, targetDir, "顺压 FlowZip");
+            CleanupShortcutsInFolder(programs);
+            CreateShortcut(Path.Combine(programs, $"{appName}.lnk"), installedExe, targetDir, appName);
         }
 
         if (opts.RegisterContextMenu)
@@ -117,10 +120,53 @@ public static class InstallerService
 
         string desktopLnk = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "顺压 FlowZip.lnk");
         string startLnk = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "顺压 FlowZip.lnk");
-        if (File.Exists(desktopLnk)) File.Delete(desktopLnk);
-        if (File.Exists(startLnk)) File.Delete(startLnk);
+        CleanupShortcutsInFolder(Environment.GetFolderPath(Environment.SpecialFolder.Desktop));
+        CleanupShortcutsInFolder(Environment.GetFolderPath(Environment.SpecialFolder.Programs));
 
         try { Registry.CurrentUser.DeleteSubKeyTree(UninstallKeyPath, false); } catch { }
+    }
+
+    private static readonly string[] KnownShortcutNames = { "顺压 FlowZip.lnk", "顺压.lnk", "順壓.lnk", "FlowZip.lnk" };
+
+    private static void CleanupShortcutsInFolder(string folder)
+    {
+        foreach (string name in KnownShortcutNames)
+        {
+            string p = Path.Combine(folder, name);
+            if (File.Exists(p)) try { File.Delete(p); } catch { }
+        }
+    }
+
+    /// <summary>
+    /// Live-renames existing FlowZip shortcuts on Desktop & Start Menu when the user switches UI language.
+    /// </summary>
+    public static void SyncLocalizedShortcutNames(string newAppName)
+    {
+        string targetFileName = $"{newAppName}.lnk";
+        foreach (string folder in new[]
+        {
+            Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
+            Environment.GetFolderPath(Environment.SpecialFolder.Programs)
+        })
+        {
+            try
+            {
+                string dest = Path.Combine(folder, targetFileName);
+                foreach (string oldName in KnownShortcutNames)
+                {
+                    if (string.Equals(oldName, targetFileName, StringComparison.OrdinalIgnoreCase)) continue;
+                    string oldPath = Path.Combine(folder, oldName);
+                    if (File.Exists(oldPath))
+                    {
+                        if (!File.Exists(dest))
+                            File.Move(oldPath, dest);
+                        else
+                            File.Delete(oldPath);
+                    }
+                }
+            }
+            catch { }
+        }
     }
 
     public static void RegisterArchiveAssociations(string exePath) =>
