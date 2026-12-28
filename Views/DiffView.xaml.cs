@@ -33,6 +33,7 @@ public partial class DiffView : UserControl
     private List<int> _hexDiffIndices = new();
     private int _hexDiffCursor = -1;
     private bool _suppressHistorySelect;
+    private int _diffRunSeq;
 
     public DiffView()
     {
@@ -385,10 +386,12 @@ public partial class DiffView : UserControl
         bool ignoreWs = TableIgnoreWsCheck.IsChecked == true;
         bool ignoreCase = TableIgnoreCaseCheck.IsChecked == true;
 
+        int seq = Interlocked.Increment(ref _diffRunSeq);
         TableDiffStatus.Text = "正在免 Office 解析工作簿并按主键比对单元格差异...";
         try
         {
             var diff = await Task.Run(() => TableDiffService.CompareTables(l, r, selectedSheet, alignKey, ignoreWs, ignoreCase));
+            if (seq != Volatile.Read(ref _diffRunSeq)) return;
             _lastTableDiff = diff;
 
             _suppressSheetChange = true;
@@ -543,11 +546,14 @@ public partial class DiffView : UserControl
         TextRightMeta.Text = FormatFileMeta(r);
         bool ignoreWs = IgnoreWsCheck.IsChecked == true;
         bool ignoreCase = IgnoreCaseCheck.IsChecked == true;
+        int seq = Interlocked.Increment(ref _diffRunSeq);
         TextDiffStatus.Text = "正在计算双栏行级差异...";
         try
         {
             int added = 0, removed = 0, changed = 0;
-            _allTextRows = await Task.Run(() => DiffService.DiffTextSideBySide(l, r, ignoreWs, ignoreCase, out added, out removed, out changed));
+            var rows = await Task.Run(() => DiffService.DiffTextSideBySide(l, r, ignoreWs, ignoreCase, out added, out removed, out changed));
+            if (seq != Volatile.Read(ref _diffRunSeq)) return;
+            _allTextRows = rows;
             ApplyTextFilter();
             SettingsService.AddDiffHistory("text", l, r);
             RefreshDiffHistoryCombo();
@@ -676,10 +682,13 @@ public partial class DiffView : UserControl
             System.Windows.MessageBox.Show("请先选择或拖入两个有效文件夹。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
+        int seq = Interlocked.Increment(ref _diffRunSeq);
         FolderDiffStatus.Text = "正在比对双目录文件哈希...";
         try
         {
-            _allFolderItems = await Task.Run(() => DiffService.DiffFolders(l, r));
+            var items = await Task.Run(() => DiffService.DiffFolders(l, r));
+            if (seq != Volatile.Read(ref _diffRunSeq)) return;
+            _allFolderItems = items;
             ApplyFolderFilter();
             SettingsService.AddDiffHistory("folder", l, r);
             RefreshDiffHistoryCombo();
@@ -788,10 +797,13 @@ public partial class DiffView : UserControl
 
         HexLeftMeta.Text = FormatFileMeta(l);
         HexRightMeta.Text = FormatFileMeta(r);
+        int seq = Interlocked.Increment(ref _diffRunSeq);
         HexDiffStatus.Text = "正在进行十六进制字节比对...";
         try
         {
-            _allHexRows = await Task.Run(() => DiffService.DiffBinaryHex(l, r));
+            var rows = await Task.Run(() => DiffService.DiffBinaryHex(l, r));
+            if (seq != Volatile.Read(ref _diffRunSeq)) return;
+            _allHexRows = rows;
             ApplyHexFilter();
             SettingsService.AddDiffHistory("hex", l, r);
             RefreshDiffHistoryCombo();

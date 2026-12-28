@@ -17,19 +17,45 @@ public static class Win11SparsePackageService
 
     public static bool HasMsixPackage => File.Exists(ExpectedMsixPath);
 
+    private static bool? _cachedInstalled;
+    private static DateTime _cacheAtUtc = DateTime.MinValue;
+
+    /// <summary>
+    /// Fast, zero-process-spawn (<0.1ms) check against Windows AppModel Registry,
+    /// preventing UI thread freezes caused by spawning powershell.exe on every state refresh.
+    /// </summary>
     public static bool IsInstalled()
     {
         if (!IsWindows11) return false;
+        if (_cachedInstalled.HasValue && (DateTime.UtcNow - _cacheAtUtc).TotalSeconds < 30)
+            return _cachedInstalled.Value;
+
+        bool found = false;
         try
         {
-            var output = RunPowerShell($"(Get-AppxPackage -Name '{PackageName}' -ErrorAction SilentlyContinue).PackageFullName");
-            return !string.IsNullOrWhiteSpace(output);
+            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(
+                @"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages");
+            if (key != null)
+            {
+                string prefix = PackageName + "_";
+                foreach (string sub in key.GetSubKeyNames())
+                {
+                    if (sub.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                    {
+                        found = true;
+                        break;
+                    }
+                }
+            }
         }
-        catch
-        {
-            return false;
-        }
+        catch { found = false; }
+
+        _cachedInstalled = found;
+        _cacheAtUtc = DateTime.UtcNow;
+        return found;
     }
+
+    public static void InvalidateCache() => _cachedInstalled = null;
 
     public static void Install()
     {
@@ -40,11 +66,13 @@ public static class Win11SparsePackageService
         string cmd = $"Get-AppxPackage -Name '{PackageName}' -ErrorAction SilentlyContinue | Remove-AppxPackage; " +
                      $"Add-AppxPackage -Path '{ExpectedMsixPath}' -ExternalLocation '{appDir}'";
         RunPowerShell(cmd, throwOnError: true);
+        InvalidateCache();
     }
 
     public static void Uninstall()
     {
         RunPowerShell($"Get-AppxPackage -Name '{PackageName}' -ErrorAction SilentlyContinue | Remove-AppxPackage", throwOnError: true);
+        InvalidateCache();
     }
 
     private static string RunPowerShell(string script, bool throwOnError = false)

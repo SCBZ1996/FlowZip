@@ -101,13 +101,75 @@ public partial class MainWindow
         _webConsoleHost.SetActive(isHomeVisible);
     }
 
-    private void PushWebConsoleState(string? toast = null)
+    private long _webStatePushVersion;
+    private List<object> _cachedDrives = new();
+    private DateTime _drivesCacheAtUtc = DateTime.MinValue;
+    private int _driveRefreshInFlight;
+    private string? _cachedFfmpegStatus;
+
+    private void PushWebConsoleState(string? toast = null, bool forceDriveRefresh = false)
     {
         if (_webConsoleHost == null || _webConsoleHost.IsFailedPermanently) return;
 
+        long myVer = Interlocked.Increment(ref _webStatePushVersion);
         var s = SettingsService.Current;
         var activeSkin = ThemeService.ResolveActiveSkin();
         var lang = LocalizationService.Current;
+        var recentSnapshot = s.RecentFiles.Take(20).ToList();
+        var savedPwds = s.SavedPasswords.Take(24).ToList();
+
+        bool needDriveProbe = forceDriveRefresh || _cachedDrives.Count == 0 || (DateTime.UtcNow - _drivesCacheAtUtc).TotalSeconds > 10;
+
+        if (!needDriveProbe)
+        {
+            PostConsoleStatePayload(s, activeSkin, lang, recentSnapshot, savedPwds, _cachedDrives, _cachedFfmpegStatus ?? "未检测到（可手动指定）", toast);
+            return;
+        }
+
+        // Coalesce rapid clicks (e.g., user clicking Drive Refresh 50x rapidly) off the UI thread so UI NEVER blocks!
+        if (Interlocked.CompareExchange(ref _driveRefreshInFlight, 1, 0) != 0)
+            return;
+
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                var drives = BuildDriveSnapshots();
+                var validRecent = recentSnapshot.Where(File.Exists).Take(10).ToList();
+                string ffStatus = SettingsService.ResolveFfmpegPath() is string fp && !string.IsNullOrEmpty(fp) ? fp : "未检测到（可手动指定）";
+
+                _cachedDrives = drives;
+                _drivesCacheAtUtc = DateTime.UtcNow;
+                _cachedFfmpegStatus = ffStatus;
+
+                if (Volatile.Read(ref _webStatePushVersion) != myVer && !forceDriveRefresh)
+                    return;
+
+                Dispatcher.BeginInvoke(() =>
+                {
+                    if (_webConsoleHost == null || _webConsoleHost.IsFailedPermanently) return;
+                    PostConsoleStatePayload(s, activeSkin, lang, validRecent, savedPwds, drives, ffStatus, toast);
+                });
+            }
+            catch { }
+            finally
+            {
+                Interlocked.Exchange(ref _driveRefreshInFlight, 0);
+            }
+        });
+    }
+
+    private void PostConsoleStatePayload(
+        AppSettings s,
+        HolidaySkin activeSkin,
+        AppLanguageOption lang,
+        List<string> recentFiles,
+        List<string> savedPasswords,
+        List<object> drives,
+        string ffmpegStatus,
+        string? toast)
+    {
+        if (_webConsoleHost == null || _webConsoleHost.IsFailedPermanently) return;
 
         var payload = new
         {
@@ -140,14 +202,14 @@ public partial class MainWindow
             skins = ThemeService.Skins.Select(sk => new { id = sk.Id, name = sk.DisplayName, category = sk.Category, decorKind = sk.DecorKind, glow1 = sk.Glow1, glow2 = sk.Glow2 }).ToList(),
             selectedLangCode = LocalizationService.GetSelectedCode(),
             languages = LocalizationService.GetSelectableChoices().Select(c => new { code = c.Code, name = c.DisplayName }).ToList(),
-            recentFiles = s.RecentFiles.Where(File.Exists).Take(10).ToList(),
-            drives = BuildDriveSnapshots(),
+            recentFiles,
+            drives,
             personalPwdCount = s.SavedPasswords.Count,
             communityPwdCount = s.CommunityPasswords.Count,
             customFeedCount = s.CustomPasswordUrls.Count,
-            savedPasswords = s.SavedPasswords.Take(24).ToList(),
+            savedPasswords,
             deleteAfterExtract = s.DeleteArchiveAfterExtract,
-            ffmpegStatus = SettingsService.ResolveFfmpegPath() is string fp && !string.IsNullOrEmpty(fp) ? fp : "未检测到（可手动指定）",
+            ffmpegStatus,
             ui = new
             {
                 settingsBtn = LocalizationService.T("⚙️ 设置"),
@@ -209,7 +271,7 @@ public partial class MainWindow
                 PushWebConsoleState("✅ 已清空最近打开记录");
                 break;
             case "refreshDrives":
-                PushWebConsoleState("↻ 已刷新本机磁盘容量");
+                PushWebConsoleState("↻ 已刷新本机磁盘容量", forceDriveRefresh: true);
                 break;
             case "openDrive":
                 if (payload.TryGetProperty("path", out var dp) && dp.GetString() is string drivePath && Directory.Exists(drivePath))

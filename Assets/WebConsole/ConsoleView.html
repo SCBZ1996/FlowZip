@@ -841,7 +841,13 @@ document.querySelectorAll('.seg-tab').forEach(tab => {
 // Wire actions
 document.getElementById('btnOpenFile').onclick = () => post('openFile');
 document.getElementById('btnCreateZip').onclick = () => post('createZip');
-document.getElementById('btnRefreshDrives').onclick = () => post('refreshDrives');
+let refreshDriveCooldown = 0;
+document.getElementById('btnRefreshDrives').onclick = () => {
+  const now = Date.now();
+  if (now - refreshDriveCooldown < 350) return;
+  refreshDriveCooldown = now;
+  post('refreshDrives');
+};
 document.getElementById('btnClearRecent').onclick = () => post('clearRecent');
 document.getElementById('btnOpenClassicSettings').onclick = () => post('openSettings');
 document.getElementById('btnDark').onclick = () => post('setColorMode', { mode: 'dark' });
