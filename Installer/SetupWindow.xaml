@@ -2,13 +2,16 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="顺压 FlowZip 安装向导"
-        Width="688" Height="604"
+        Width="668" Height="584"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None"
-        AllowsTransparency="True"
-        Background="Transparent"
+        AllowsTransparency="False"
+        Background="#0F172A"
         ResizeMode="NoResize"
         FontFamily="Microsoft YaHei UI, Segoe UI Variable Text, Segoe UI">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="0" ResizeBorderThickness="0" GlassFrameThickness="0" CornerRadius="0"/>
+    </WindowChrome.WindowChrome>
     <Window.Resources>
         <!-- Crisp Specular Rim Brush -->
         <LinearGradientBrush x:Key="GlassRimBrush" StartPoint="0,0" EndPoint="0,1">
@@ -19,6 +22,7 @@
 
         <!-- Primary Blue CTA Button (DeskCabin Style) -->
         <Style x:Key="PrimaryCtaBtn" TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Foreground" Value="#FFFFFF"/>
             <Setter Property="FontWeight" Value="Bold"/>
             <Setter Property="FontSize" Value="15.5"/>
@@ -91,6 +95,7 @@
 
         <!-- Secondary Glass Pill Button (Browse & Drive Pills) -->
         <Style x:Key="GlassBtn" TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Foreground" Value="#DCE7F7"/>
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="FontWeight" Value="Medium"/>
@@ -190,6 +195,7 @@
 
         <!-- DeskCabin-Style Toggle-Switch Pill Card CheckBox -->
         <Style x:Key="ToggleCardCheckBox" TargetType="CheckBox">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Foreground" Value="#E6EFFB"/>
             <Setter Property="FontSize" Value="13.8"/>
             <Setter Property="Height" Value="46"/>
@@ -339,18 +345,15 @@
         </Style>
     </Window.Resources>
 
-    <!-- Outer Floating Liquid Glass Window Frame -->
-    <Border CornerRadius="16" BorderThickness="1" BorderBrush="{StaticResource GlassRimBrush}" Margin="10">
+    <!-- Full-Bleed Liquid Glass Window Frame (Win11 DWM handles native rounded corners & shadow with zero transparent moat) -->
+    <Border CornerRadius="0" BorderThickness="1" BorderBrush="{StaticResource GlassRimBrush}" Margin="0">
         <Border.Background>
             <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                <GradientStop Color="#F60F172A" Offset="0"/>
-                <GradientStop Color="#F6101B30" Offset="0.5"/>
-                <GradientStop Color="#F60B1120" Offset="1"/>
+                <GradientStop Color="#FF0F172A" Offset="0"/>
+                <GradientStop Color="#FF101B30" Offset="0.5"/>
+                <GradientStop Color="#FF0B1120" Offset="1"/>
             </LinearGradientBrush>
         </Border.Background>
-        <Border.Effect>
-            <DropShadowEffect Color="#000000" BlurRadius="22" ShadowDepth="4" Opacity="0.55"/>
-        </Border.Effect>
 
         <Grid>
             <!-- Ambient Aurora Glows -->
