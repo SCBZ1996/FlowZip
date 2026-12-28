@@ -248,9 +248,9 @@ public static class TableDiffService
         {
             Kind = "changed", StatusBadge = "≠ 修改", StatusColorHex = "#F59E0B", RowBgHex = "#2EEAB308",
             KeyText = key, LeftRowNo = lRow.ToString(), RightRowNo = rRow.ToString(),
-            DiffColumnsSummary = $"{diffs.Count} 列不同：{string.Join(", ", diffs.Take(5).Select(d => d.ColumnName))}{(diffs.Count > 5 ? "..." : "")}",
-            LeftPreview = string.Join(" | ", diffs.Take(3).Select(d => $"{d.ColumnName}={Trunc(d.LeftValue)}")),
-            RightPreview = string.Join(" | ", diffs.Take(3).Select(d => $"{d.ColumnName}={Trunc(d.RightValue)}")),
+            DiffColumnsSummary = $"{diffs.Count} 列不同：{string.Join(", ", diffs.Take(6).Select(d => d.ColumnName))}{(diffs.Count > 6 ? "..." : "")}",
+            LeftPreview = string.Join(" | ", diffs.Take(5).Select(d => $"{d.ColumnName}={Trunc(d.LeftValue)}")),
+            RightPreview = string.Join(" | ", diffs.Take(5).Select(d => $"{d.ColumnName}={Trunc(d.RightValue)}")),
             CellDiffs = diffs
         };
     }
@@ -300,13 +300,13 @@ public static class TableDiffService
     }
 
     private static string FormatRowPreview(string[] cells)
-        => string.Join(" | ", cells.Skip(1).Take(4).Select(Trunc));
+        => string.Join(" | ", cells.Skip(1).Take(6).Select(Trunc));
 
     private static string Trunc(string s)
     {
         if (string.IsNullOrEmpty(s)) return "∅";
         string clean = s.Replace("\r", "").Replace("\n", "↵");
-        return clean.Length > 36 ? clean[..36] + "…" : clean;
+        return clean.Length > 140 ? clean[..140] + "…" : clean;
     }
 
     public static void ExportTableDiffCsv(TableDiffResult diff, string outputCsvPath)
@@ -470,10 +470,26 @@ public static class TableDiffService
 
         if (rawRows.Count == 0) return data;
 
-        // First row -> Headers
+        // Smart Header Detection: if Row 1 is mostly duplicate type tags (e.g. STRING/INT in game config tables),
+        // enrich with Row 2/3 real field names + Excel column letters (A, B, C...) so columns are clearly distinguishable!
         var first = rawRows[0];
+        var rawH1 = new List<string>(maxCol);
         for (int c = 0; c < maxCol; c++)
-            data.Headers.Add(first.TryGetValue(c, out string? h) && !string.IsNullOrWhiteSpace(h) ? h.Trim() : $"Col{c + 1}");
+            rawH1.Add(first.TryGetValue(c, out string? h) ? h.Trim() : string.Empty);
+
+        bool looksLikeTypeRow = rawH1.Count >= 3 &&
+            rawH1.Count(h => h.Equals("STRING", StringComparison.OrdinalIgnoreCase) ||
+                             h.Equals("INT", StringComparison.OrdinalIgnoreCase) ||
+                             h.Equals("FLOAT", StringComparison.OrdinalIgnoreCase) ||
+                             h.Equals("BOOL", StringComparison.OrdinalIgnoreCase)) >= rawH1.Count / 2;
+
+        var labelRow = (looksLikeTypeRow && rawRows.Count >= 2) ? rawRows[1] : first;
+        for (int c = 0; c < maxCol; c++)
+        {
+            string colLetter = ToExcelColumnLetter(c);
+            string name = labelRow.TryGetValue(c, out string? h) && !string.IsNullOrWhiteSpace(h) ? h.Trim() : $"Col{c + 1}";
+            data.Headers.Add(looksLikeTypeRow ? $"{colLetter}:{name}" : name);
+        }
 
         // Remaining rows
         for (int r = 1; r < rawRows.Count; r++)
@@ -485,6 +501,19 @@ public static class TableDiffService
             data.Rows.Add(arr);
         }
         return data;
+    }
+
+    private static string ToExcelColumnLetter(int index)
+    {
+        var sb = new StringBuilder();
+        int n = index + 1;
+        while (n > 0)
+        {
+            n--;
+            sb.Insert(0, (char)('A' + (n % 26)));
+            n /= 26;
+        }
+        return sb.ToString();
     }
 
     private static int ParseColumnIndex(string cellRef)
