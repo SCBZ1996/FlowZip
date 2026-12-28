@@ -30,6 +30,8 @@ public partial class LanTransferView : UserControl, IDisposable
 
         _service.SetRootDirectory(defaultRoot);
         RootDirBox.Text = _service.RootDirectory;
+        SettingsService.AddLanDirHistory(_service.RootDirectory);
+        RefreshLanHistoryCombo();
 
         _service.ReadPcClipboard = () => Dispatcher.Invoke(() =>
         {
@@ -100,10 +102,39 @@ public partial class LanTransferView : UserControl, IDisposable
         };
         if (dlg.ShowDialog() == System.Windows.Forms.DialogResult.OK)
         {
-            _service.SetRootDirectory(dlg.SelectedPath);
-            RootDirBox.Text = _service.RootDirectory;
-            LogBox.AppendText($"[{DateTime.Now:HH:mm:ss}] 已切换共享根目录：{_service.RootDirectory}\n");
+            SwitchSharedRoot(dlg.SelectedPath, "已切换共享根目录");
         }
+    }
+
+    private bool _suppressLanHistory;
+
+    private void RefreshLanHistoryCombo()
+    {
+        _suppressLanHistory = true;
+        try
+        {
+            LanHistoryCombo.ItemsSource = null;
+            LanHistoryCombo.ItemsSource = SettingsService.Current.RecentLanDirs.ToList();
+            LanHistoryCombo.SelectedIndex = -1;
+        }
+        finally { _suppressLanHistory = false; }
+    }
+
+    private void OnLanHistorySelected(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressLanHistory || LanHistoryCombo.SelectedItem is not string dir) return;
+        if (Directory.Exists(dir)) SwitchSharedRoot(dir, "已从历史切换共享目录");
+    }
+
+    private void SwitchSharedRoot(string dir, string reason)
+    {
+        _service.SetRootDirectory(dir);
+        RootDirBox.Text = _service.RootDirectory;
+        SettingsService.AddLanDirHistory(_service.RootDirectory);
+        RefreshLanHistoryCombo();
+        LogBox.AppendText($"[{DateTime.Now:HH:mm:ss}] 📂 {reason}：{_service.RootDirectory}\n");
+        LogBox.ScrollToEnd();
+        if (!_service.IsRunning) StartServer();
     }
 
     private void OnWritePermChanged(object sender, RoutedEventArgs e)
@@ -149,13 +180,7 @@ public partial class LanTransferView : UserControl, IDisposable
 
         string targetDir = Directory.Exists(paths[0]) ? paths[0] : (Path.GetDirectoryName(paths[0]) ?? string.Empty);
         if (!string.IsNullOrEmpty(targetDir) && Directory.Exists(targetDir))
-        {
-            _service.SetRootDirectory(targetDir);
-            RootDirBox.Text = _service.RootDirectory;
-            LogBox.AppendText($"[{DateTime.Now:HH:mm:ss}] 📂 已拖拽切换共享根目录：{_service.RootDirectory}\n");
-            LogBox.ScrollToEnd();
-            if (!_service.IsRunning) StartServer();
-        }
+            SwitchSharedRoot(targetDir, "已拖拽切换共享根目录");
     }
 
     private async void OnLanDrop(object sender, System.Windows.DragEventArgs e)
@@ -168,11 +193,7 @@ public partial class LanTransferView : UserControl, IDisposable
         // If a single folder is dropped -> switch shared root directly to that folder
         if (paths.Length == 1 && Directory.Exists(paths[0]))
         {
-            _service.SetRootDirectory(paths[0]);
-            RootDirBox.Text = _service.RootDirectory;
-            LogBox.AppendText($"[{DateTime.Now:HH:mm:ss}] 📂 已拖拽切换共享根目录：{_service.RootDirectory}\n");
-            LogBox.ScrollToEnd();
-            if (!_service.IsRunning) StartServer();
+            SwitchSharedRoot(paths[0], "已拖拽切换共享根目录");
             return;
         }
 

@@ -29,6 +29,27 @@ public partial class CleanerView : UserControl, IDisposable
         DirBox.Text = !string.IsNullOrEmpty(initialDir) && Directory.Exists(initialDir)
             ? initialDir
             : (Directory.Exists(dl) ? dl : Environment.GetFolderPath(Environment.SpecialFolder.Desktop));
+        RefreshCleanerHistoryCombo();
+    }
+
+    private bool _suppressCleanerHistory;
+
+    private void RefreshCleanerHistoryCombo()
+    {
+        _suppressCleanerHistory = true;
+        try
+        {
+            CleanerHistoryCombo.ItemsSource = null;
+            CleanerHistoryCombo.ItemsSource = SettingsService.Current.RecentCleanerDirs.ToList();
+            CleanerHistoryCombo.SelectedIndex = -1;
+        }
+        finally { _suppressCleanerHistory = false; }
+    }
+
+    private void OnCleanerHistorySelected(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressCleanerHistory || CleanerHistoryCombo.SelectedItem is not string dir) return;
+        if (Directory.Exists(dir)) DirBox.Text = dir;
     }
 
     private void OnPickFolderClick(object sender, RoutedEventArgs e)
@@ -225,6 +246,8 @@ public partial class CleanerView : UserControl, IDisposable
             System.Windows.MessageBox.Show("请先选择有效的扫描目录。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
+        SettingsService.AddCleanerDirHistory(dir);
+        RefreshCleanerHistoryCombo();
 
         int threshold = 8;
         if (SimilarThresholdCombo.SelectedItem is ComboBoxItem item && int.TryParse(item.Tag?.ToString(), out int t))

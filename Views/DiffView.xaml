@@ -11,10 +11,17 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="0" Margin="0,0,0,10">
-            <TextBlock Text="⚖️ 专业文件与表格对比（Beyond Compare 5 风格）" Foreground="{StaticResource TextPrimaryBrush}" FontSize="18" FontWeight="SemiBold"/>
-            <TextBlock Text="自动识别格式：拖入 .xlsx/.csv 自动进入表格主键对比 · 拖入代码/文本进入双栏对比 · 拖入二进制/.bytes 进入十六进制对比 · 拖入文件夹进入目录同步" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,3,0,0"/>
-        </StackPanel>
+        <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,10">
+            <StackPanel DockPanel.Dock="Left">
+                <TextBlock Text="⚖️ 专业文件与表格对比（Beyond Compare 5 风格）" Foreground="{StaticResource TextPrimaryBrush}" FontSize="18" FontWeight="SemiBold"/>
+                <TextBlock Text="自动识别格式：拖入 .xlsx/.csv 自动进入表格主键对比 · 拖入代码/文本进入双栏对比 · 拖入二进制/.bytes 进入十六进制对比 · 拖入文件夹进入目录同步" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,3,0,0"/>
+            </StackPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="🕒 历史:" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                <ComboBox x:Name="DiffHistoryCombo" Width="270" Height="30" Margin="0,0,6,0" SelectionChanged="OnDiffHistorySelected" ToolTip="选择历史对比会话一键复现"/>
+                <Button Style="{StaticResource GhostButton}" Content="清空" Padding="8,4" Click="OnClearDiffHistoryClick" ToolTip="清空对比历史记录"/>
+            </StackPanel>
+        </DockPanel>
 
         <TabControl x:Name="DiffTabs" Grid.Row="1">
             <!-- 0. Beyond Compare Style Table / Excel Compare (.xlsx / .csv / .tsv) -->

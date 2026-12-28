@@ -54,8 +54,9 @@
                 <Border Grid.Row="0" Background="{StaticResource GlassSurfaceBrush}" BorderBrush="{StaticResource GlassBorderBrush}" BorderThickness="1" CornerRadius="16" Padding="16" Margin="0,0,0,12">
                     <StackPanel>
                         <TextBlock Text="🛡️ 共享根目录与安全权限（支持拖入文件夹直接切换，或拖入文件一键投放共享）" Foreground="{StaticResource AccentCyanBrush}" FontWeight="SemiBold" FontSize="13" Margin="0,0,0,8"/>
-                        <DockPanel Margin="0,0,0,10">
+                        <DockPanel Margin="0,0,0,8">
                             <Button DockPanel.Dock="Right" Style="{StaticResource ModernButton}" Content="切换目录..." Click="OnPickRootDirClick" Margin="8,0,0,0"/>
+                            <ComboBox x:Name="LanHistoryCombo" DockPanel.Dock="Right" Width="150" Height="30" Margin="8,0,0,0" SelectionChanged="OnLanHistorySelected" ToolTip="最近共享过的目录"/>
                             <TextBox x:Name="RootDirBox" Style="{StaticResource ModernTextBox}" IsReadOnly="True" AllowDrop="True" PreviewDragOver="OnLanDragOver" PreviewDrop="OnRootBoxDrop" ToolTip="拖入任意文件夹立即切换共享目录"/>
                         </DockPanel>
                         <CheckBox x:Name="AllowWriteCheck"

@@ -28,10 +28,62 @@ public partial class DiffView : UserControl
     private List<HexDiffRow> _visibleHexRows = new();
     private List<int> _hexDiffIndices = new();
     private int _hexDiffCursor = -1;
+    private bool _suppressHistorySelect;
 
     public DiffView()
     {
         InitializeComponent();
+        RefreshDiffHistoryCombo();
+    }
+
+    private void RefreshDiffHistoryCombo()
+    {
+        _suppressHistorySelect = true;
+        try
+        {
+            DiffHistoryCombo.ItemsSource = null;
+            DiffHistoryCombo.ItemsSource = SettingsService.Current.RecentDiffSessions.ToList();
+            DiffHistoryCombo.SelectedIndex = -1;
+        }
+        finally { _suppressHistorySelect = false; }
+    }
+
+    private void OnDiffHistorySelected(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressHistorySelect || DiffHistoryCombo.SelectedItem is not DiffHistoryItem item) return;
+        switch (item.Mode)
+        {
+            case "table":
+                if (!File.Exists(item.LeftPath) || !File.Exists(item.RightPath)) { TableDiffStatus.Text = "⚠️ 该历史记录中的表格文件已不存在。"; return; }
+                TableLeftBox.Text = item.LeftPath; TableRightBox.Text = item.RightPath;
+                DiffTabs.SelectedIndex = 0;
+                OnRunTableDiffClick(sender, e);
+                break;
+            case "folder":
+                if (!Directory.Exists(item.LeftPath) || !Directory.Exists(item.RightPath)) { FolderDiffStatus.Text = "⚠️ 该历史记录中的目录已不存在。"; return; }
+                LeftDirBox.Text = item.LeftPath; RightDirBox.Text = item.RightPath;
+                DiffTabs.SelectedIndex = 2;
+                OnRunFolderDiffClick(sender, e);
+                break;
+            case "hex":
+                if (!File.Exists(item.LeftPath) || !File.Exists(item.RightPath)) { HexDiffStatus.Text = "⚠️ 该历史记录中的文件已不存在。"; return; }
+                HexLeftBox.Text = item.LeftPath; HexRightBox.Text = item.RightPath;
+                DiffTabs.SelectedIndex = 3;
+                OnRunHexDiffClick(sender, e);
+                break;
+            default:
+                if (!File.Exists(item.LeftPath) || !File.Exists(item.RightPath)) { TextDiffStatus.Text = "⚠️ 该历史记录中的文件已不存在。"; return; }
+                LeftFileBox.Text = item.LeftPath; RightFileBox.Text = item.RightPath;
+                DiffTabs.SelectedIndex = 1;
+                OnRunTextDiffClick(sender, e);
+                break;
+        }
+    }
+
+    private void OnClearDiffHistoryClick(object sender, RoutedEventArgs e)
+    {
+        SettingsService.ClearDiffHistory();
+        RefreshDiffHistoryCombo();
     }
 
     private static bool IsBinaryFile(string path)
@@ -214,6 +266,8 @@ public partial class DiffView : UserControl
             _suppressSheetChange = false;
 
             ApplyTableFilter();
+            SettingsService.AddDiffHistory("table", l, r);
+            RefreshDiffHistoryCombo();
             TableDiffStatus.Text = $"[{diff.ActiveSheet}] 比对完成（{diff.Headers.Count} 列）：修改 ≠{diff.ChangedCount} 行 · 新增 +{diff.AddedCount} 行 · 删除 -{diff.RemovedCount} 行 · 一致 {diff.SameCount} 行";
         }
         catch (Exception ex)
@@ -402,6 +456,8 @@ public partial class DiffView : UserControl
             int added = 0, removed = 0, changed = 0;
             _allTextRows = await Task.Run(() => DiffService.DiffTextSideBySide(l, r, ignoreWs, ignoreCase, out added, out removed, out changed));
             ApplyTextFilter();
+            SettingsService.AddDiffHistory("text", l, r);
+            RefreshDiffHistoryCombo();
             TextDiffStatus.Text = $"对比完成：修改 ≠{changed} 处 · 新增 +{added} 行 · 删除 -{removed} 行 · 总计 {_allTextRows.Count} 行";
         }
         catch (Exception ex)
@@ -548,6 +604,8 @@ public partial class DiffView : UserControl
         {
             _allFolderItems = await Task.Run(() => DiffService.DiffFolders(l, r));
             ApplyFolderFilter();
+            SettingsService.AddDiffHistory("folder", l, r);
+            RefreshDiffHistoryCombo();
             int diffCount = _allFolderItems.Count(i => i.Kind != "same");
             FolderDiffStatus.Text = $"扫描完成：共 {_allFolderItems.Count} 个文件，其中 {diffCount} 项存在差异或单侧独有。";
         }
@@ -677,6 +735,8 @@ public partial class DiffView : UserControl
         {
             _allHexRows = await Task.Run(() => DiffService.DiffBinaryHex(l, r));
             ApplyHexFilter();
+            SettingsService.AddDiffHistory("hex", l, r);
+            RefreshDiffHistoryCombo();
             int diffRows = _allHexRows.Count(x => x.IsDiff);
             HexDiffStatus.Text = $"比对完成：共 {_allHexRows.Count} 行（每行 16 字节），其中 {diffRows} 行存在字节差异。";
         }

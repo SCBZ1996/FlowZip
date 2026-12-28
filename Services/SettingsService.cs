@@ -47,9 +47,19 @@ public class AppSettings
     public bool RestoreLastTabs { get; set; } = true;
     public List<SavedTabState> LastOpenTabs { get; set; } = new();
     public int LastActiveTabIndex { get; set; } = 0;
+
+    // Module Operation Histories (Beyond Compare style recent sessions & frequent directories)
+    public List<DiffHistoryItem> RecentDiffSessions { get; set; } = new();
+    public List<string> RecentLanDirs { get; set; } = new();
+    public List<string> RecentCleanerDirs { get; set; } = new();
 }
 
 public record SavedTabState(string Kind, string Target);
+
+public record DiffHistoryItem(string Mode, string LeftPath, string RightPath, string DisplayLabel, string Timestamp)
+{
+    public override string ToString() => DisplayLabel;
+}
 
 public static class SettingsService
 {
@@ -180,6 +190,59 @@ public static class SettingsService
 
     public static int GetReadingIndex(string bookKey) =>
         Current.ReadingProgress.TryGetValue(bookKey, out int idx) ? idx : 0;
+
+    public static void AddDiffHistory(string mode, string leftPath, string rightPath)
+    {
+        if (string.IsNullOrWhiteSpace(leftPath) || string.IsNullOrWhiteSpace(rightPath)) return;
+        string badge = mode switch
+        {
+            "table" => "📊 表格",
+            "folder" => "📁 目录",
+            "hex" => "🔢 Hex",
+            _ => "📄 文本"
+        };
+        string lName = Path.GetFileName(leftPath.TrimEnd('\\', '/'));
+        string rName = Path.GetFileName(rightPath.TrimEnd('\\', '/'));
+        if (string.IsNullOrEmpty(lName)) lName = leftPath;
+        if (string.IsNullOrEmpty(rName)) rName = rightPath;
+        string ts = DateTime.Now.ToString("MM-dd HH:mm");
+        string label = $"[{badge}] {lName} ⇄ {rName} ({ts})";
+
+        Current.RecentDiffSessions.RemoveAll(x =>
+            string.Equals(x.Mode, mode, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(x.LeftPath, leftPath, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(x.RightPath, rightPath, StringComparison.OrdinalIgnoreCase));
+        Current.RecentDiffSessions.Insert(0, new DiffHistoryItem(mode, leftPath, rightPath, label, ts));
+        if (Current.RecentDiffSessions.Count > 20)
+            Current.RecentDiffSessions.RemoveRange(20, Current.RecentDiffSessions.Count - 20);
+        SaveDebounced(300);
+    }
+
+    public static void ClearDiffHistory()
+    {
+        Current.RecentDiffSessions.Clear();
+        Save();
+    }
+
+    public static void AddLanDirHistory(string dir)
+    {
+        if (string.IsNullOrWhiteSpace(dir)) return;
+        Current.RecentLanDirs.RemoveAll(x => string.Equals(x, dir, StringComparison.OrdinalIgnoreCase));
+        Current.RecentLanDirs.Insert(0, dir);
+        if (Current.RecentLanDirs.Count > 10)
+            Current.RecentLanDirs.RemoveRange(10, Current.RecentLanDirs.Count - 10);
+        SaveDebounced(300);
+    }
+
+    public static void AddCleanerDirHistory(string dir)
+    {
+        if (string.IsNullOrWhiteSpace(dir)) return;
+        Current.RecentCleanerDirs.RemoveAll(x => string.Equals(x, dir, StringComparison.OrdinalIgnoreCase));
+        Current.RecentCleanerDirs.Insert(0, dir);
+        if (Current.RecentCleanerDirs.Count > 10)
+            Current.RecentCleanerDirs.RemoveRange(10, Current.RecentCleanerDirs.Count - 10);
+        SaveDebounced(300);
+    }
 
     public static string? ResolveFfmpegPath()
     {
