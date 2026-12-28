@@ -11,6 +11,7 @@ namespace FlowZip.Views;
 public partial class DiffView : UserControl
 {
     private string _ribbonFilter = "diff"; // "all" | "diff" | "same"
+    private int _activeModeIndex; // 0=Table, 1=Text, 2=Folder, 3=Hex
 
     // Table Diff state
     private TableDiffResult? _lastTableDiff;
@@ -55,15 +56,32 @@ public partial class DiffView : UserControl
     private void OnRibbonFilterDiffClick(object sender, RoutedEventArgs e) => SetRibbonFilter("diff");
     private void OnRibbonFilterSameClick(object sender, RoutedEventArgs e) => SetRibbonFilter("same");
 
-    private void OnActiveTabChanged(object sender, SelectionChangedEventArgs e)
+    private void OnModeTabClick(object sender, RoutedEventArgs e)
     {
-        if (IsLoaded && e.Source == DiffTabs)
-            ApplyActiveTabFilter();
+        if (sender is System.Windows.Controls.Button btn && int.TryParse(btn.Tag?.ToString(), out int idx))
+            SelectModeTab(idx);
+    }
+
+    private void SelectModeTab(int index)
+    {
+        _activeModeIndex = index;
+        PaneTable.Visibility = index == 0 ? Visibility.Visible : Visibility.Collapsed;
+        PaneText.Visibility = index == 1 ? Visibility.Visible : Visibility.Collapsed;
+        PaneFolder.Visibility = index == 2 ? Visibility.Visible : Visibility.Collapsed;
+        PaneHex.Visibility = index == 3 ? Visibility.Visible : Visibility.Collapsed;
+
+        var activeStyle = (Style)FindResource("BcRibbonBtnActive");
+        var normalStyle = (Style)FindResource("BcRibbonBtn");
+        ModeTabTable.Style = index == 0 ? activeStyle : normalStyle;
+        ModeTabText.Style = index == 1 ? activeStyle : normalStyle;
+        ModeTabFolder.Style = index == 2 ? activeStyle : normalStyle;
+        ModeTabHex.Style = index == 3 ? activeStyle : normalStyle;
+        ApplyActiveTabFilter();
     }
 
     private void ApplyActiveTabFilter()
     {
-        switch (DiffTabs.SelectedIndex)
+        switch (_activeModeIndex)
         {
             case 0: ApplyTableFilter(); break;
             case 1: ApplyTextFilter(); break;
@@ -74,7 +92,7 @@ public partial class DiffView : UserControl
 
     private void OnRibbonNextDiffClick(object sender, RoutedEventArgs e)
     {
-        switch (DiffTabs.SelectedIndex)
+        switch (_activeModeIndex)
         {
             case 0: JumpTableDiff(1); break;
             case 1: JumpDiff(1); break;
@@ -84,7 +102,7 @@ public partial class DiffView : UserControl
 
     private void OnRibbonPrevDiffClick(object sender, RoutedEventArgs e)
     {
-        switch (DiffTabs.SelectedIndex)
+        switch (_activeModeIndex)
         {
             case 0: JumpTableDiff(-1); break;
             case 1: JumpDiff(-1); break;
@@ -94,7 +112,7 @@ public partial class DiffView : UserControl
 
     private void OnRibbonSwapClick(object sender, RoutedEventArgs e)
     {
-        switch (DiffTabs.SelectedIndex)
+        switch (_activeModeIndex)
         {
             case 0:
                 (TableLeftBox.Text, TableRightBox.Text) = (TableRightBox.Text, TableLeftBox.Text);
@@ -117,7 +135,7 @@ public partial class DiffView : UserControl
 
     private void OnRibbonReloadClick(object sender, RoutedEventArgs e)
     {
-        switch (DiffTabs.SelectedIndex)
+        switch (_activeModeIndex)
         {
             case 0: OnRunTableDiffClick(sender, e); break;
             case 1: OnRunTextDiffClick(sender, e); break;
@@ -212,25 +230,25 @@ public partial class DiffView : UserControl
             case "table":
                 if (!File.Exists(item.LeftPath) || !File.Exists(item.RightPath)) { TableDiffStatus.Text = "⚠️ 该历史记录中的表格文件已不存在。"; return; }
                 TableLeftBox.Text = item.LeftPath; TableRightBox.Text = item.RightPath;
-                DiffTabs.SelectedIndex = 0;
+                SelectModeTab(0);
                 OnRunTableDiffClick(sender, e);
                 break;
             case "folder":
                 if (!Directory.Exists(item.LeftPath) || !Directory.Exists(item.RightPath)) { FolderDiffStatus.Text = "⚠️ 该历史记录中的目录已不存在。"; return; }
                 LeftDirBox.Text = item.LeftPath; RightDirBox.Text = item.RightPath;
-                DiffTabs.SelectedIndex = 2;
+                SelectModeTab(2);
                 OnRunFolderDiffClick(sender, e);
                 break;
             case "hex":
                 if (!File.Exists(item.LeftPath) || !File.Exists(item.RightPath)) { HexDiffStatus.Text = "⚠️ 该历史记录中的文件已不存在。"; return; }
                 HexLeftBox.Text = item.LeftPath; HexRightBox.Text = item.RightPath;
-                DiffTabs.SelectedIndex = 3;
+                SelectModeTab(3);
                 OnRunHexDiffClick(sender, e);
                 break;
             default:
                 if (!File.Exists(item.LeftPath) || !File.Exists(item.RightPath)) { TextDiffStatus.Text = "⚠️ 该历史记录中的文件已不存在。"; return; }
                 LeftFileBox.Text = item.LeftPath; RightFileBox.Text = item.RightPath;
-                DiffTabs.SelectedIndex = 1;
+                SelectModeTab(1);
                 OnRunTextDiffClick(sender, e);
                 break;
         }
@@ -274,7 +292,7 @@ public partial class DiffView : UserControl
 
         if (dirs.Count > 0 && files.Count == 0)
         {
-            DiffTabs.SelectedIndex = 2;
+            SelectModeTab(2);
             if (dirs.Count >= 2) { LeftDirBox.Text = dirs[0]; RightDirBox.Text = dirs[1]; OnRunFolderDiffClick(sender, e); }
             else if (string.IsNullOrWhiteSpace(LeftDirBox.Text) || !Directory.Exists(LeftDirBox.Text.Trim())) LeftDirBox.Text = dirs[0];
             else { RightDirBox.Text = dirs[0]; OnRunFolderDiffClick(sender, e); }
@@ -284,23 +302,23 @@ public partial class DiffView : UserControl
 
         if (files.Any(TableDiffService.IsTableFile))
         {
-            DiffTabs.SelectedIndex = 0;
+            SelectModeTab(0);
             if (files.Count >= 2) { TableLeftBox.Text = files[0]; TableRightBox.Text = files[1]; OnRunTableDiffClick(sender, e); }
             else if (string.IsNullOrWhiteSpace(TableLeftBox.Text) || !File.Exists(TableLeftBox.Text.Trim())) TableLeftBox.Text = files[0];
             else { TableRightBox.Text = files[0]; OnRunTableDiffClick(sender, e); }
             return;
         }
 
-        if (files.Any(IsBinaryFile) || DiffTabs.SelectedIndex == 3)
+        if (files.Any(IsBinaryFile) || _activeModeIndex == 3)
         {
-            DiffTabs.SelectedIndex = 3;
+            SelectModeTab(3);
             if (files.Count >= 2) { HexLeftBox.Text = files[0]; HexRightBox.Text = files[1]; OnRunHexDiffClick(sender, e); }
             else if (string.IsNullOrWhiteSpace(HexLeftBox.Text) || !File.Exists(HexLeftBox.Text.Trim())) HexLeftBox.Text = files[0];
             else { HexRightBox.Text = files[0]; OnRunHexDiffClick(sender, e); }
             return;
         }
 
-        DiffTabs.SelectedIndex = 1;
+        SelectModeTab(1);
         if (files.Count >= 2) { LeftFileBox.Text = files[0]; RightFileBox.Text = files[1]; OnRunTextDiffClick(sender, e); }
         else if (string.IsNullOrWhiteSpace(LeftFileBox.Text) || !File.Exists(LeftFileBox.Text.Trim())) LeftFileBox.Text = files[0];
         else { RightFileBox.Text = files[0]; OnRunTextDiffClick(sender, e); }
@@ -514,11 +532,11 @@ public partial class DiffView : UserControl
         }
         if (TableDiffService.IsTableFile(l) || TableDiffService.IsTableFile(r))
         {
-            TableLeftBox.Text = l; TableRightBox.Text = r; DiffTabs.SelectedIndex = 0; OnRunTableDiffClick(sender, e); return;
+            TableLeftBox.Text = l; TableRightBox.Text = r; SelectModeTab(0); OnRunTableDiffClick(sender, e); return;
         }
         if (IsBinaryFile(l) || IsBinaryFile(r))
         {
-            HexLeftBox.Text = l; HexRightBox.Text = r; DiffTabs.SelectedIndex = 3; OnRunHexDiffClick(sender, e); return;
+            HexLeftBox.Text = l; HexRightBox.Text = r; SelectModeTab(3); OnRunHexDiffClick(sender, e); return;
         }
 
         TextLeftMeta.Text = FormatFileMeta(l);
@@ -692,17 +710,17 @@ public partial class DiffView : UserControl
         if (TableDiffService.IsTableFile(item.LeftFullPath))
         {
             TableLeftBox.Text = item.LeftFullPath; TableRightBox.Text = item.RightFullPath;
-            DiffTabs.SelectedIndex = 0; OnRunTableDiffClick(sender, e);
+            SelectModeTab(0); OnRunTableDiffClick(sender, e);
         }
         else if (IsBinaryFile(item.LeftFullPath))
         {
             HexLeftBox.Text = item.LeftFullPath; HexRightBox.Text = item.RightFullPath;
-            DiffTabs.SelectedIndex = 3; OnRunHexDiffClick(sender, e);
+            SelectModeTab(3); OnRunHexDiffClick(sender, e);
         }
         else
         {
             LeftFileBox.Text = item.LeftFullPath; RightFileBox.Text = item.RightFullPath;
-            DiffTabs.SelectedIndex = 1; OnRunTextDiffClick(sender, e);
+            SelectModeTab(1); OnRunTextDiffClick(sender, e);
         }
     }
 

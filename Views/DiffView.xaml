@@ -25,16 +25,23 @@
     <Grid Margin="14,10">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <!-- BC5 Top Unified Session Ribbon -->
-        <Border Grid.Row="0" Background="#CC111827" BorderBrush="{StaticResource GlassBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="12,8" Margin="0,0,0,10">
+        <!-- Row 0: Top Mode Tabs (表格 / 文本 / 目录 / 十六进制) -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
+            <Button x:Name="ModeTabTable" Style="{StaticResource BcRibbonBtnActive}" Content="📊 表格 / Excel 对比" Padding="13,6" FontSize="12.5" Margin="0,0,6,0" Click="OnModeTabClick" Tag="0"/>
+            <Button x:Name="ModeTabText" Style="{StaticResource BcRibbonBtn}" Content="📄 双栏文本 / 代码对比" Padding="13,6" FontSize="12.5" Margin="0,0,6,0" Click="OnModeTabClick" Tag="1"/>
+            <Button x:Name="ModeTabFolder" Style="{StaticResource BcRibbonBtn}" Content="📁 双目录对比与同步" Padding="13,6" FontSize="12.5" Margin="0,0,6,0" Click="OnModeTabClick" Tag="2"/>
+            <Button x:Name="ModeTabHex" Style="{StaticResource BcRibbonBtn}" Content="🔢 十六进制对比 (Hex)" Padding="13,6" FontSize="12.5" Margin="0" Click="OnModeTabClick" Tag="3"/>
+        </StackPanel>
+
+        <!-- Row 1: Unified Action & History Ribbon (Directly above Left/Right Path Bars) -->
+        <Border Grid.Row="1" Background="#CC111827" BorderBrush="{StaticResource GlassBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="10,6" Margin="0,0,0,8">
             <DockPanel LastChildFill="False">
-                <!-- Left: BC5 Iconic Filter & Jump Controls -->
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="⚖️ Beyond Compare 视图" Foreground="{StaticResource AccentCyanBrush}" FontWeight="Bold" FontSize="13" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                    <Border Background="#1AFFFFFF" CornerRadius="8" Padding="3" Margin="0,0,10,0">
+                    <Border Background="#1AFFFFFF" CornerRadius="8" Padding="2" Margin="0,0,10,0">
                         <StackPanel Orientation="Horizontal">
                             <Button x:Name="BtnFilterAll" Style="{StaticResource BcRibbonBtn}" Content="⊞ 全部" Click="OnRibbonFilterAllClick" Margin="0,0,2,0"/>
                             <Button x:Name="BtnFilterDiff" Style="{StaticResource BcRibbonBtnActive}" Content="≠ 差别" Click="OnRibbonFilterDiffClick" Margin="0,0,2,0"/>
@@ -48,7 +55,6 @@
                     <TextBlock x:Name="GlobalDiffBadge" Text="" Foreground="#FCD34D" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,0,0"/>
                 </StackPanel>
 
-                <!-- Right: Saved / Recent Sessions History -->
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="🕒 历史:" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0"/>
                     <ComboBox x:Name="DiffHistoryCombo" Width="250" Height="28" Margin="0,0,5,0" SelectionChanged="OnDiffHistorySelected" ToolTip="选择历史对比会话一键复现"/>
@@ -57,10 +63,10 @@
             </DockPanel>
         </Border>
 
-        <TabControl x:Name="DiffTabs" Grid.Row="1" SelectionChanged="OnActiveTabChanged">
-            <!-- 0. BC5 Table / Excel Compare (.xlsx / .csv / .tsv) -->
-            <TabItem Header="📊 表格 / Excel 对比">
-                <Grid Margin="8">
+        <!-- Row 2: Active Mode Stage -->
+        <Grid Grid.Row="2">
+            <!-- 0. Table / Excel Compare (.xlsx / .csv / .tsv) -->
+            <Grid x:Name="PaneTable" Visibility="Visible">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
@@ -103,7 +109,7 @@
                         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="Sheet:" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" VerticalAlignment="Center" Margin="0,0,5,0"/>
                             <ComboBox x:Name="TableSheetCombo" Width="128" Height="27" Margin="0,0,8,0" SelectionChanged="OnTableSheetChanged"/>
-                            <ComboBox x:Name="TableAlignCombo" Width="134" Height="27" Margin="0,0,8,0" SelectionChanged="OnTableOptionChanged">
+                            <ComboBox x:Name="TableAlignCombo" Width="152" Height="27" Margin="0,0,8,0" SelectionChanged="OnTableOptionChanged">
                                 <ComboBoxItem Content="🔑 第1列主键对齐" Tag="key" IsSelected="True"/>
                                 <ComboBoxItem Content="🔢 按行号逐行对齐" Tag="row"/>
                             </ComboBox>
@@ -157,9 +163,29 @@
                                       SelectionChanged="OnTableRowSelected" HorizontalContentAlignment="Stretch"
                                       ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                                 <ListView.ItemContainerStyle>
-                                    <Style TargetType="ListViewItem" BasedOn="{StaticResource DarkListViewItem}">
+                                    <Style TargetType="ListViewItem">
                                         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                                        <Setter Property="Padding" Value="4,2"/>
+                                        <Setter Property="Padding" Value="0"/>
+                                        <Setter Property="Margin" Value="0"/>
+                                        <Setter Property="Background" Value="Transparent"/>
+                                        <Setter Property="BorderThickness" Value="0"/>
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ListViewItem">
+                                                    <Border x:Name="Bd" Background="{TemplateBinding Background}" Padding="4,2" BorderBrush="#14FFFFFF" BorderThickness="0,0,0,1">
+                                                        <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center"/>
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="Bd" Property="Background" Value="#1E3B82F6"/>
+                                                        </Trigger>
+                                                        <Trigger Property="IsSelected" Value="True">
+                                                            <Setter TargetName="Bd" Property="Background" Value="#333B82F6"/>
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
                                     </Style>
                                 </ListView.ItemContainerStyle>
                                 <ListView.ItemTemplate>
@@ -229,9 +255,29 @@
                             <ListView x:Name="CellDiffDetailList" Grid.Row="2" Background="Transparent" BorderThickness="0"
                                       HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                                 <ListView.ItemContainerStyle>
-                                    <Style TargetType="ListViewItem" BasedOn="{StaticResource DarkListViewItem}">
+                                    <Style TargetType="ListViewItem">
                                         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                                        <Setter Property="Padding" Value="4,2"/>
+                                        <Setter Property="Padding" Value="0"/>
+                                        <Setter Property="Margin" Value="0"/>
+                                        <Setter Property="Background" Value="Transparent"/>
+                                        <Setter Property="BorderThickness" Value="0"/>
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ListViewItem">
+                                                    <Border x:Name="Bd" Background="{TemplateBinding Background}" Padding="4,2" BorderBrush="#14FFFFFF" BorderThickness="0,0,0,1">
+                                                        <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center"/>
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="Bd" Property="Background" Value="#1E3B82F6"/>
+                                                        </Trigger>
+                                                        <Trigger Property="IsSelected" Value="True">
+                                                            <Setter TargetName="Bd" Property="Background" Value="#333B82F6"/>
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
                                     </Style>
                                 </ListView.ItemContainerStyle>
                                 <ListView.ItemTemplate>
@@ -265,12 +311,10 @@
                     </Border>
 
                     <TextBlock x:Name="TableDiffStatus" Grid.Row="5" Text="拖入或选择两个 .xlsx / .csv / .tsv 表格文件即可按主键精准比对（免装 Office，绝不乱码）。" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5" Margin="0,6,0,0"/>
-                </Grid>
-            </TabItem>
+            </Grid>
 
-            <!-- 1. BC5 Side-by-Side Text / Code Compare -->
-            <TabItem Header="📄 双栏文本 / 代码对比">
-                <Grid Margin="8">
+            <!-- 1. Side-by-Side Text / Code Compare -->
+            <Grid x:Name="PaneText" Visibility="Collapsed">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
@@ -375,12 +419,10 @@
                     </Grid>
 
                     <TextBlock x:Name="TextDiffStatus" Grid.Row="3" Text="拖入或选择两个文本/代码文件即可左右并排对比。" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5" Margin="0,6,0,0"/>
-                </Grid>
-            </TabItem>
+            </Grid>
 
-            <!-- 2. BC5 Folder Compare & Bidirectional Sync -->
-            <TabItem Header="📁 双目录对比与同步">
-                <Grid Margin="8">
+            <!-- 2. Folder Compare & Bidirectional Sync -->
+            <Grid x:Name="PaneFolder" Visibility="Collapsed">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
@@ -432,12 +474,10 @@
                     </ListView>
 
                     <TextBlock x:Name="FolderDiffStatus" Grid.Row="3" Text="拖入或选择两个文件夹后点击扫描差异（SHA256 精确校验）。" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5" Margin="0,6,0,0"/>
-                </Grid>
-            </TabItem>
+            </Grid>
 
-            <!-- 3. BC5 Binary / Hex Compare (Authentic Dark Crimson Diff Style + Left Minimap) -->
-            <TabItem Header="🔢 十六进制对比 (Hex)">
-                <Grid Margin="8">
+            <!-- 3. Binary / Hex Compare -->
+            <Grid x:Name="PaneHex" Visibility="Collapsed">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
@@ -520,8 +560,7 @@
                     </Grid>
 
                     <TextBlock x:Name="HexDiffStatus" Grid.Row="2" Text="拖入或选择左右两个二进制文件即可逐字节红底高亮对照。" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5" Margin="0,6,0,0"/>
-                </Grid>
-            </TabItem>
-        </TabControl>
+            </Grid>
+        </Grid>
     </Grid>
 </UserControl>
