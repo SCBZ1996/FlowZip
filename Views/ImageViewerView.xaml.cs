@@ -20,6 +20,9 @@ public partial class ImageViewerView : UserControl, IDisposable
     private readonly string _bookKey;
     private readonly System.Collections.Concurrent.ConcurrentDictionary<int, BitmapSource> _preloadCache = new();
     private readonly DispatcherTimer _slideshowTimer;
+    private DispatcherTimer? _gifTimer;
+    private List<(BitmapSource Frame, int DelayMs)>? _gifFrames;
+    private int _gifFrameIndex;
     private CancellationTokenSource? _pageLoadCts;
 
     private int _currentIndex;
@@ -105,15 +108,7 @@ public partial class ImageViewerView : UserControl, IDisposable
         if (_preloadCache.TryGetValue(idx, out var cached))
             return cached;
 
-        var bmp = new BitmapImage();
-        using (var fs = new FileStream(localPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
-        {
-            bmp.BeginInit();
-            bmp.CacheOption = BitmapCacheOption.OnLoad;
-            bmp.StreamSource = fs;
-            bmp.EndInit();
-            bmp.Freeze();
-        }
+        BitmapSource bmp = DecodeBitmapWithFallback(localPath);
 
         // Strict 3-frame sliding cache [cur-1, cur, cur+1] to keep memory footprint minimal
         int anchor = Volatile.Read(ref _currentIndex);
@@ -124,6 +119,106 @@ public partial class ImageViewerView : UserControl, IDisposable
         }
         _preloadCache[idx] = bmp;
         return bmp;
+    }
+
+    private static BitmapSource DecodeBitmapWithFallback(string localPath)
+    {
+        string ext = Path.GetExtension(localPath).ToLowerInvariant();
+        if (ext is ".webp" or ".tga" or ".pbm" or ".qoi")
+            return DecodeViaImageSharp(localPath);
+
+        try
+        {
+            var bmp = new BitmapImage();
+            using (var fs = new FileStream(localPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+            {
+                bmp.BeginInit();
+                bmp.CacheOption = BitmapCacheOption.OnLoad;
+                bmp.StreamSource = fs;
+                bmp.EndInit();
+                bmp.Freeze();
+            }
+            return bmp;
+        }
+        catch
+        {
+            return DecodeViaImageSharp(localPath);
+        }
+    }
+
+    private static BitmapSource ImageSharpToBitmapSource(SixLabors.ImageSharp.Image img)
+    {
+        using var ms = new MemoryStream();
+        img.Save(ms, new SixLabors.ImageSharp.Formats.Bmp.BmpEncoder { BitsPerPixel = SixLabors.ImageSharp.Formats.Bmp.BmpBitsPerPixel.Pixel32 });
+        ms.Position = 0;
+        var bmp = new BitmapImage();
+        bmp.BeginInit();
+        bmp.CacheOption = BitmapCacheOption.OnLoad;
+        bmp.StreamSource = ms;
+        bmp.EndInit();
+        bmp.Freeze();
+        return bmp;
+    }
+
+    private static BitmapSource DecodeViaImageSharp(string localPath)
+    {
+        using var img = SixLabors.ImageSharp.Image.Load(localPath);
+        return ImageSharpToBitmapSource(img);
+    }
+
+    private void StopGifAnimation()
+    {
+        if (_gifTimer != null)
+        {
+            _gifTimer.Stop();
+            _gifTimer = null;
+        }
+        _gifFrames = null;
+        _gifFrameIndex = 0;
+    }
+
+    private async Task TryStartAnimatedGifAsync(string gifPath, CancellationToken ct)
+    {
+        try
+        {
+            var frames = await Task.Run(() =>
+            {
+                using var img = SixLabors.ImageSharp.Image.Load(gifPath);
+                if (img.Frames.Count <= 1) return null;
+
+                int limit = Math.Min(img.Frames.Count, 300);
+                var list = new List<(BitmapSource Frame, int DelayMs)>(limit);
+                for (int i = 0; i < limit; i++)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    using var clone = img.Frames.CloneFrame(i);
+                    var bmp = ImageSharpToBitmapSource(clone);
+                    int delayCs = img.Frames[i].Metadata.GetFormatMetadata(SixLabors.ImageSharp.Formats.Gif.GifFormat.Instance).FrameDelay;
+                    int delayMs = Math.Clamp(delayCs > 0 ? delayCs * 10 : 100, 20, 2000);
+                    list.Add((bmp, delayMs));
+                }
+                return list;
+            }, ct);
+
+            if (ct.IsCancellationRequested || frames == null || frames.Count <= 1 || _currentLocalPath != gifPath) return;
+
+            _gifFrames = frames;
+            _gifFrameIndex = 0;
+            _gifTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(frames[0].DelayMs) };
+            _gifTimer.Tick += (_, _) =>
+            {
+                if (_gifFrames == null || _gifFrames.Count == 0 || _editableBitmap != null) return;
+                _gifFrameIndex = (_gifFrameIndex + 1) % _gifFrames.Count;
+                var (frame, delayMs) = _gifFrames[_gifFrameIndex];
+                MainImage.Source = frame;
+                _currentBitmap = frame;
+                if (_gifTimer != null)
+                    _gifTimer.Interval = TimeSpan.FromMilliseconds(delayMs);
+            };
+            _gifTimer.Start();
+            MetaInfoText.Text += $"  ·  🎞️ 动态 GIF ({frames.Count} 帧)";
+        }
+        catch { }
     }
 
     private async void LoadCurrentPage()
@@ -138,6 +233,7 @@ public partial class ImageViewerView : UserControl, IDisposable
 
         _editableBitmap?.Dispose();
         _editableBitmap = null;
+        StopGifAnimation();
         BrightnessSlider.Value = 0;
 
         int curIdx = _currentIndex;
@@ -186,6 +282,9 @@ public partial class ImageViewerView : UserControl, IDisposable
                 ? Visibility.Visible
                 : Visibility.Collapsed;
             TitleChanged?.Invoke(displayName);
+
+            if (!showSecond && Path.GetExtension(_currentLocalPath).Equals(".gif", StringComparison.OrdinalIgnoreCase))
+                _ = TryStartAnimatedGifAsync(_currentLocalPath, ct);
 
             PreloadNextPagesAsync(curIdx + (_dualPageMode ? 2 : 1), ct);
         }
@@ -751,6 +850,7 @@ public partial class ImageViewerView : UserControl, IDisposable
         _pageLoadCts?.Cancel();
         _pageLoadCts?.Dispose();
         _pageLoadCts = null;
+        StopGifAnimation();
         _slideshowTimer.Stop();
         _preloadCache.Clear();
         _editableBitmap?.Dispose();

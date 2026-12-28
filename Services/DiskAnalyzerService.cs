@@ -23,6 +23,18 @@ public class LargeFileItem
     public string ModifiedText { get; set; } = string.Empty;
 }
 
+public class SimilarImageItem
+{
+    public string GroupLabel { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public string FullPath { get; set; } = string.Empty;
+    public string ResolutionText { get; set; } = string.Empty;
+    public string SizeText { get; set; } = string.Empty;
+    public string SimilarityText { get; set; } = string.Empty;
+    public long SizeBytes { get; set; }
+    public bool IsSelected { get; set; }
+}
+
 public class DiskScanReport
 {
     public List<DuplicateFileItem> Duplicates { get; set; } = new();
@@ -198,6 +210,112 @@ public static class DiskAnalyzerService
             return Convert.ToHexString(sha.ComputeHash(fs));
         }
         catch { return null; }
+    }
+
+    public static List<SimilarImageItem> FindSimilarImages(
+        string rootDir,
+        int maxHammingDistance = 8,
+        IProgress<string>? progress = null,
+        CancellationToken ct = default)
+    {
+        var imgPaths = new List<string>();
+        var stack = new Stack<string>();
+        stack.Push(rootDir);
+        while (stack.Count > 0)
+        {
+            ct.ThrowIfCancellationRequested();
+            string dir = stack.Pop();
+            try
+            {
+                foreach (string sub in Directory.EnumerateDirectories(dir))
+                {
+                    if ((File.GetAttributes(sub) & FileAttributes.ReparsePoint) != 0) continue;
+                    stack.Push(sub);
+                }
+                foreach (string f in Directory.EnumerateFiles(dir))
+                {
+                    if (FileClassifier.IsImage(f)) imgPaths.Add(f);
+                }
+            }
+            catch { }
+        }
+
+        var hashed = new System.Collections.Concurrent.ConcurrentBag<(string Path, ulong Hash, int W, int H, long Size)>();
+        int done = 0;
+        Parallel.ForEach(imgPaths, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(2, Environment.ProcessorCount / 2), CancellationToken = ct }, path =>
+        {
+            try
+            {
+                var fi = new FileInfo(path);
+                if (fi.Length == 0 || fi.Length > 80L * 1024 * 1024) return;
+                using var img = SixLabors.ImageSharp.Image.Load<SixLabors.ImageSharp.PixelFormats.L8>(path);
+                int origW = img.Width, origH = img.Height;
+                SixLabors.ImageSharp.Processing.ProcessingExtensions.Mutate(img, ctx =>
+                    SixLabors.ImageSharp.Processing.ResizeExtensions.Resize(ctx, 9, 8));
+                ulong hash = 0;
+                int bit = 0;
+                for (int y = 0; y < 8; y++)
+                {
+                    for (int x = 0; x < 8; x++)
+                    {
+                        if (img[x, y].PackedValue < img[x + 1, y].PackedValue)
+                            hash |= (1UL << bit);
+                        bit++;
+                    }
+                }
+                hashed.Add((path, hash, origW, origH, fi.Length));
+            }
+            catch { }
+            int c = Interlocked.Increment(ref done);
+            if (c % 25 == 0) progress?.Report($"正在计算图片感知指纹：{c}/{imgPaths.Count}...");
+        });
+
+        var items = hashed.OrderByDescending(x => (long)x.W * x.H).ThenByDescending(x => x.Size).ToList();
+        var visited = new bool[items.Count];
+        var result = new List<SimilarImageItem>();
+        int groupIdx = 0;
+
+        for (int i = 0; i < items.Count; i++)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (visited[i]) continue;
+            var group = new List<(int Idx, int Dist)> { (i, 0) };
+            for (int j = i + 1; j < items.Count; j++)
+            {
+                if (visited[j]) continue;
+                int dist = System.Numerics.BitOperations.PopCount(items[i].Hash ^ items[j].Hash);
+                if (dist <= maxHammingDistance)
+                {
+                    visited[j] = true;
+                    group.Add((j, dist));
+                }
+            }
+            if (group.Count > 1)
+            {
+                visited[i] = true;
+                groupIdx++;
+                string gLabel = $"相似组 #{groupIdx}";
+                bool first = true;
+                foreach (var (idx, dist) in group)
+                {
+                    var it = items[idx];
+                    double sim = Math.Max(0, (64 - dist) * 100.0 / 64.0);
+                    result.Add(new SimilarImageItem
+                    {
+                        GroupLabel = gLabel,
+                        Name = Path.GetFileName(it.Path),
+                        FullPath = it.Path,
+                        ResolutionText = $"{it.W}×{it.H}",
+                        SizeText = FileEntryItem.FormatBytes(it.Size),
+                        SimilarityText = first ? "原图 (保留)" : $"{sim:F0}% 相似",
+                        SizeBytes = it.Size,
+                        IsSelected = !first
+                    });
+                    first = false;
+                }
+            }
+        }
+        return result;
     }
 
     public static void MoveToRecycleBin(string path)

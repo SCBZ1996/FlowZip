@@ -52,9 +52,25 @@ public static class ArchiveService
         return Convert.ToHexString(hash, 0, 6);
     }
 
-    private static IArchive OpenWithPassword(string archivePath, string? password)
+    static ArchiveService()
     {
-        var opts = string.IsNullOrEmpty(password) ? null : new ReaderOptions { Password = password };
+        try { System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance); } catch { }
+    }
+
+    private static IArchive OpenWithPassword(string archivePath, string? password, int? encodingCodePage = null)
+    {
+        var opts = new ReaderOptions();
+        if (!string.IsNullOrEmpty(password))
+            opts.Password = password;
+        if (encodingCodePage.HasValue && encodingCodePage.Value > 0)
+        {
+            try
+            {
+                var enc = System.Text.Encoding.GetEncoding(encodingCodePage.Value);
+                opts.ArchiveEncoding = new SharpCompress.Common.ArchiveEncoding { Default = enc, Forced = enc };
+            }
+            catch { }
+        }
         return ArchiveFactory.Open(archivePath, opts);
     }
 
@@ -123,13 +139,13 @@ public static class ArchiveService
         return null;
     }
 
-    public static (List<FileEntryItem> AllEntries, ArchiveStats Stats) ReadArchiveIndex(string archivePath, string? explicitPassword = null)
+    public static (List<FileEntryItem> AllEntries, ArchiveStats Stats) ReadArchiveIndex(string archivePath, string? explicitPassword = null, int? encodingCodePage = null)
     {
         string? workingPwd = ResolveWorkingPassword(archivePath, explicitPassword);
         var entries = new List<FileEntryItem>();
         var stats = new ArchiveStats { UsedPassword = workingPwd };
 
-        using var archive = OpenWithPassword(archivePath, workingPwd);
+        using var archive = OpenWithPassword(archivePath, workingPwd, encodingCodePage);
         stats.FormatName = archive.Type.ToString().ToUpperInvariant();
 
         foreach (var entry in archive.Entries)
@@ -293,13 +309,14 @@ public static class ArchiveService
         string? targetParentDir = null,
         IProgress<TaskProgressInfo>? progress = null,
         CancellationToken ct = default,
-        string? password = null)
+        string? password = null,
+        int? encodingCodePage = null)
     {
         string? workingPwd = ResolveWorkingPassword(archivePath, password);
         string parentDir = targetParentDir ?? Path.GetDirectoryName(archivePath) ?? Environment.CurrentDirectory;
         var rootItems = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        using (var archive = OpenWithPassword(archivePath, workingPwd))
+        using (var archive = OpenWithPassword(archivePath, workingPwd, encodingCodePage))
         {
             foreach (var entry in archive.Entries)
             {
@@ -315,7 +332,7 @@ public static class ArchiveService
             ? parentDir
             : Path.Combine(parentDir, GetArchiveBaseFolderName(archivePath));
 
-        ExtractAll(archivePath, destinationDir, progress, ct, workingPwd);
+        ExtractAll(archivePath, destinationDir, progress, ct, workingPwd, encodingCodePage);
 
         if (SettingsService.Current.DeleteArchiveAfterExtract && File.Exists(archivePath))
         {
@@ -348,11 +365,12 @@ public static class ArchiveService
         string destinationDir,
         IProgress<TaskProgressInfo>? progress = null,
         CancellationToken ct = default,
-        string? password = null)
+        string? password = null,
+        int? encodingCodePage = null)
     {
         string? workingPwd = password ?? ResolveWorkingPassword(archivePath);
         Directory.CreateDirectory(destinationDir);
-        using var archive = OpenWithPassword(archivePath, workingPwd);
+        using var archive = OpenWithPassword(archivePath, workingPwd, encodingCodePage);
         var fileEntries = archive.Entries.Where(e => !e.IsDirectory).ToList();
 
         long requiredBytes = fileEntries.Sum(e => Math.Max(0, e.Size));
@@ -377,12 +395,12 @@ public static class ArchiveService
         }
     }
 
-    public static void ExtractSelected(string archivePath, IEnumerable<string> keys, string destinationDir, string? password = null, CancellationToken ct = default)
+    public static void ExtractSelected(string archivePath, IEnumerable<string> keys, string destinationDir, string? password = null, CancellationToken ct = default, int? encodingCodePage = null)
     {
         string? workingPwd = password ?? ResolveWorkingPassword(archivePath);
         Directory.CreateDirectory(destinationDir);
         var keyList = keys.Select(k => k.Trim('/')).ToList();
-        using var archive = OpenWithPassword(archivePath, workingPwd);
+        using var archive = OpenWithPassword(archivePath, workingPwd, encodingCodePage);
         var options = new ExtractionOptions { ExtractFullPath = true, Overwrite = true };
 
         var matchedEntries = archive.Entries.Where(e =>
@@ -410,7 +428,9 @@ public static class ArchiveService
         IEnumerable<string> sourcePaths,
         string outputZipPath,
         IProgress<TaskProgressInfo>? progress = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        string? password = null,
+        int compressionLevel = 6)
     {
         var filesToPack = new List<(string FullPath, string EntryName)>();
         foreach (var path in sourcePaths)
@@ -437,12 +457,55 @@ public static class ArchiveService
         int total = Math.Max(1, filesToPack.Count);
         int done = 0;
 
+        // If password is provided, create AES-256 encrypted ZIP using bundled SharpZipLib (zero extra dependencies!)
+        if (!string.IsNullOrEmpty(password))
+        {
+            using var fsOut = File.Create(outputZipPath);
+            using var zipStream = new ICSharpCode.SharpZipLib.Zip.ZipOutputStream(fsOut);
+            zipStream.SetLevel(Math.Clamp(compressionLevel, 0, 9));
+            zipStream.Password = password;
+
+            byte[] buffer = new byte[128 * 1024];
+            foreach (var (fullPath, entryName) in filesToPack)
+            {
+                ct.ThrowIfCancellationRequested();
+                progress?.Report(new TaskProgressInfo(done * 100 / total, Path.GetFileName(fullPath)));
+                var fi = new FileInfo(fullPath);
+                var entry = new ICSharpCode.SharpZipLib.Zip.ZipEntry(entryName)
+                {
+                    DateTime = fi.LastWriteTime,
+                    Size = fi.Length,
+                    AESKeySize = 256,
+                    IsUnicodeText = true
+                };
+                zipStream.PutNextEntry(entry);
+                using (var fsIn = File.OpenRead(fullPath))
+                {
+                    int read;
+                    while ((read = fsIn.Read(buffer, 0, buffer.Length)) > 0)
+                    {
+                        ct.ThrowIfCancellationRequested();
+                        zipStream.Write(buffer, 0, read);
+                    }
+                }
+                zipStream.CloseEntry();
+                done++;
+                progress?.Report(new TaskProgressInfo(done * 100 / total, Path.GetFileName(fullPath)));
+            }
+            zipStream.Finish();
+            return;
+        }
+
+        var level = compressionLevel <= 0 ? CompressionLevel.NoCompression
+                  : compressionLevel >= 9 ? CompressionLevel.SmallestSize
+                  : CompressionLevel.Optimal;
+
         using var zip = ZipFile.Open(outputZipPath, ZipArchiveMode.Create);
         foreach (var (fullPath, entryName) in filesToPack)
         {
             ct.ThrowIfCancellationRequested();
             progress?.Report(new TaskProgressInfo(done * 100 / total, Path.GetFileName(fullPath)));
-            zip.CreateEntryFromFile(fullPath, entryName, CompressionLevel.Optimal);
+            zip.CreateEntryFromFile(fullPath, entryName, level);
             done++;
             progress?.Report(new TaskProgressInfo(done * 100 / total, Path.GetFileName(fullPath)));
         }

@@ -708,8 +708,21 @@ public partial class MediaPlayerView : UserControl, IDisposable
             case Key.OemCloseBrackets: SetSpeedIndex(_speedIndex + 1); e.Handled = true; break;
             case Key.OemPeriod: OnStepFrameClick(sender, e); e.Handled = true; break;
             case Key.S: OnSnapshotClick(sender, e); e.Handled = true; break;
+            case Key.R: OnViewRotateClick(sender, e); e.Handled = true; break;
             case Key.L: OnTogglePlaylistClick(sender, e); e.Handled = true; break;
         }
+    }
+
+    private int _viewRotationAngle;
+
+    private void OnViewRotateClick(object sender, RoutedEventArgs e)
+    {
+        _viewRotationAngle = (_viewRotationAngle + 90) % 360;
+        Player.LayoutTransform = _viewRotationAngle == 0
+            ? System.Windows.Media.Transform.Identity
+            : new System.Windows.Media.RotateTransform(_viewRotationAngle);
+        ViewRotateBtn.Content = $"↻ {_viewRotationAngle}°";
+        ShowOsd($"↻ 播放画面旋转：{_viewRotationAngle}°");
     }
 
     private static string FormatTime(TimeSpan ts) =>

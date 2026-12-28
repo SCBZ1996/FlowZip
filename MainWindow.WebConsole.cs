@@ -477,7 +477,23 @@ public partial class MainWindow
         };
         if (saveDlg.ShowDialog() != true) return;
 
-        await FlowScheduler.RunDiskIoAsync(() => ArchiveService.CreateZipFromPaths(openDlg.FileNames, saveDlg.FileName));
+        string? zipPwd = null;
+        var askEnc = System.Windows.MessageBox.Show(
+            "是否为此新建 ZIP 设置 AES-256 加密密码？\n\n选择「是」设置密码加密，选择「否」直接普通打包。",
+            "顺压新建压缩包",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+        if (askEnc == MessageBoxResult.Yes)
+        {
+            var pwdDlg = new PasswordPromptDialog(Path.GetFileName(saveDlg.FileName)) { Owner = this };
+            if (pwdDlg.ShowDialog() == true && !string.IsNullOrEmpty(pwdDlg.EnteredPassword))
+            {
+                zipPwd = pwdDlg.EnteredPassword;
+                if (pwdDlg.SaveToCodebook) SettingsService.AddPassword(zipPwd);
+            }
+        }
+
+        await FlowScheduler.RunDiskIoAsync(() => ArchiveService.CreateZipFromPaths(openDlg.FileNames, saveDlg.FileName, password: zipPwd));
         OpenFile(saveDlg.FileName);
     }
 }

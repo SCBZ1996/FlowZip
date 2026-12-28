@@ -205,6 +205,43 @@ public class LanTransferService : IDisposable
                 return;
             }
 
+            // 3b. Streaming Folder-as-ZIP Download (zero temp file on disk!)
+            if (path == "/api/download-zip" && req.HttpMethod == "GET")
+            {
+                string rel = req.QueryString["path"] ?? string.Empty;
+                string fullDir = ResolveSafePath(rel);
+                if (!Directory.Exists(fullDir))
+                {
+                    resp.StatusCode = 404;
+                    resp.Close();
+                    return;
+                }
+
+                string zipName = (Path.GetFileName(fullDir.TrimEnd('\\', '/')) is { Length: > 0 } n ? n : "FlowZip_Folder") + ".zip";
+                resp.StatusCode = 200;
+                resp.ContentType = "application/zip";
+                resp.AddHeader("Content-Disposition", $"attachment; filename*=UTF-8''{Uri.EscapeDataString(zipName)}");
+                LogReceived?.Invoke($"📦 手机打包下载目录：{zipName}");
+
+                using (var zip = new System.IO.Compression.ZipArchive(resp.OutputStream, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true))
+                {
+                    foreach (string file in Directory.EnumerateFiles(fullDir, "*", SearchOption.AllDirectories))
+                    {
+                        try
+                        {
+                            string entryName = Path.GetRelativePath(fullDir, file).Replace('\\', '/');
+                            var entry = zip.CreateEntry(entryName, System.IO.Compression.CompressionLevel.Fastest);
+                            using var entryStream = entry.Open();
+                            using var fs = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                            await fs.CopyToAsync(entryStream);
+                        }
+                        catch { }
+                    }
+                }
+                resp.Close();
+                return;
+            }
+
             // 4. Bidirectional Clipboard API
             if (path == "/api/clipboard" && req.HttpMethod == "GET")
             {
@@ -565,7 +602,7 @@ async function loadDir(p){
         <div class=""name"">${ic} ${it.name}</div>
         <div class=""meta"">${it.sizeText} · ${it.modified}</div>
       </div>
-      <div class=""acts"">${!it.isDir ? `<a class='btn' href='${apiUrl('/api/download?path='+ep)}'>⬇</a>` : ''}${writeActs}</div>
+      <div class=""acts"">${!it.isDir ? `<a class='btn' href='${apiUrl('/api/download?path='+ep)}'>⬇</a>` : `<a class='btn' href='${apiUrl('/api/download-zip?path='+ep)}' title='打包下载整个目录'>📦</a>`}${writeActs}</div>
     </div>`;
   }).join('');
 }
@@ -636,14 +673,36 @@ async function doPaste(){
   else toast('粘贴失败');
 }
 
+function uploadOneWithProgress(file, idx, total){
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    const startTs = Date.now();
+    xhr.open('POST', apiUrl('/api/upload?dir=' + encodeURIComponent(state.path)));
+    xhr.setRequestHeader('X-File-Name', encodeURIComponent(file.name));
+    xhr.upload.onprogress = e => {
+      if(!e.lengthComputable) return;
+      const pct = Math.min(100, Math.round(e.loaded * 100 / e.total));
+      const sec = Math.max(0.1, (Date.now() - startTs) / 1000);
+      const mbps = (e.loaded / (1024 * 1024) / sec).toFixed(1);
+      toast(`⬆ [${idx}/${total}] ${file.name}  ${pct}% (${mbps} MB/s)`);
+    };
+    xhr.onload = () => xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error('HTTP ' + xhr.status));
+    xhr.onerror = () => reject(new Error('网络错误'));
+    xhr.send(file);
+  });
+}
+
 async function uploadFiles(files){
   if(!files || !files.length) return;
-  for(const f of files){
-    toast('正在上传 ' + f.name + '...');
-    await fetch(apiUrl('/api/upload?dir=' + encodeURIComponent(state.path)), {method:'POST', headers:{'X-File-Name': encodeURIComponent(f.name)}, body:f});
+  try {
+    for(let i = 0; i < files.length; i++){
+      await uploadOneWithProgress(files[i], i + 1, files.length);
+    }
+    toast('✅ 全部上传完成！');
+    loadDir(state.path);
+  } catch(err) {
+    toast('❌ 上传失败：' + (err && err.message ? err.message : err));
   }
-  toast('✅ 上传完成！');
-  loadDir(state.path);
 }
 
 async function pullClip(){

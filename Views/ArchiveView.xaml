@@ -23,7 +23,16 @@
                 </StackPanel>
 
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBox x:Name="FilterBox" Style="{StaticResource ModernTextBox}" Width="180" TextChanged="OnFilterChanged" ToolTip="过滤当前目录文件名"/>
+                    <ComboBox x:Name="EncodingCombo" Width="122" Height="30" Margin="0,0,8,0"
+                              SelectionChanged="OnEncodingChanged" ToolTip="Bandizip 同款防乱码编码切换（日文/韩文/GBK 压缩包秒修乱码）">
+                        <ComboBoxItem Content="🔤 自动编码" Tag="0" IsSelected="True"/>
+                        <ComboBoxItem Content="UTF-8" Tag="65001"/>
+                        <ComboBoxItem Content="GBK (简中)" Tag="936"/>
+                        <ComboBoxItem Content="Shift-JIS (日)" Tag="932"/>
+                        <ComboBoxItem Content="Big5 (繁中)" Tag="950"/>
+                        <ComboBoxItem Content="EUC-KR (韩)" Tag="949"/>
+                    </ComboBox>
+                    <TextBox x:Name="FilterBox" Style="{StaticResource ModernTextBox}" Width="170" TextChanged="OnFilterChanged" ToolTip="过滤当前目录文件名"/>
                 </StackPanel>
             </DockPanel>
         </Border>

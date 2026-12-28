@@ -18,6 +18,7 @@ public partial class ArchiveView : UserControl, IDisposable
     private ArchiveStats _stats = new();
     private string _currentVirtualDir = string.Empty;
     private string? _workingPassword;
+    private int? _encodingCodePage;
 
     public void Dispose()
     {
@@ -38,7 +39,7 @@ public partial class ArchiveView : UserControl, IDisposable
         StatusLeftText.Text = "正在读取压缩包索引（自动尝试常用密码本）...";
         try
         {
-            var result = await Task.Run(() => ArchiveService.ReadArchiveIndex(_archivePath, explicitPassword));
+            var result = await Task.Run(() => ArchiveService.ReadArchiveIndex(_archivePath, explicitPassword, _encodingCodePage));
             _allEntries = result.AllEntries;
             _stats = result.Stats;
             _workingPassword = _stats.UsedPassword;
@@ -90,6 +91,16 @@ public partial class ArchiveView : UserControl, IDisposable
     }
 
     private void OnFilterChanged(object sender, TextChangedEventArgs e) => ApplyFilter();
+
+    private void OnEncodingChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        if (EncodingCombo.SelectedItem is ComboBoxItem item && int.TryParse(item.Tag?.ToString(), out int cp))
+        {
+            _encodingCodePage = cp > 0 ? cp : null;
+            LoadArchiveAsync(_workingPassword);
+        }
+    }
 
     private void OnUpClick(object sender, RoutedEventArgs e)
     {
@@ -154,7 +165,7 @@ public partial class ArchiveView : UserControl, IDisposable
         StatusLeftText.Text = "正在智能解压...";
         try
         {
-            string dest = await FlowScheduler.RunDiskIoAsync(() => ArchiveService.SmartExtract(_archivePath, ct: _tabCts.Token, password: _workingPassword), _tabCts.Token);
+            string dest = await FlowScheduler.RunDiskIoAsync(() => ArchiveService.SmartExtract(_archivePath, ct: _tabCts.Token, password: _workingPassword, encodingCodePage: _encodingCodePage), _tabCts.Token);
             StatusLeftText.Text = $"智能解压完成：{dest}";
             var res = System.Windows.MessageBox.Show($"智能解压完成！\n目标位置：{dest}\n\n是否打开目标文件夹？",
                 "顺压 FlowZip", MessageBoxButton.YesNo, MessageBoxImage.Information);
@@ -177,7 +188,7 @@ public partial class ArchiveView : UserControl, IDisposable
         StatusLeftText.Text = "正在解压全部文件...";
         try
         {
-            await FlowScheduler.RunDiskIoAsync(() => ArchiveService.ExtractAll(_archivePath, dest, ct: _tabCts.Token, password: _workingPassword), _tabCts.Token);
+            await FlowScheduler.RunDiskIoAsync(() => ArchiveService.ExtractAll(_archivePath, dest, ct: _tabCts.Token, password: _workingPassword, encodingCodePage: _encodingCodePage), _tabCts.Token);
             StatusLeftText.Text = $"已解压到：{dest}";
             Process.Start("explorer.exe", dest);
         }
@@ -205,7 +216,7 @@ public partial class ArchiveView : UserControl, IDisposable
         try
         {
             var keys = selected.Select(s => s.ArchiveKey).ToList();
-            await FlowScheduler.RunDiskIoAsync(() => ArchiveService.ExtractSelected(_archivePath, keys, dest, _workingPassword, _tabCts.Token), _tabCts.Token);
+            await FlowScheduler.RunDiskIoAsync(() => ArchiveService.ExtractSelected(_archivePath, keys, dest, _workingPassword, _tabCts.Token, _encodingCodePage), _tabCts.Token);
             StatusLeftText.Text = $"已解压 {selected.Count} 项到：{dest}";
             Process.Start("explorer.exe", dest);
         }

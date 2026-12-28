@@ -230,6 +230,7 @@
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button Focusable="False" x:Name="SubBtn" Style="{StaticResource GhostButton}" Content="💬 字幕" Padding="7,4" Click="OnLoadSubtitleClick" ToolTip="加载外挂 .srt/.vtt 字幕"/>
                             <Button Focusable="False" x:Name="AspectBtn" Style="{StaticResource GhostButton}" Content="📐 适应" Padding="7,4" Click="OnAspectCycleClick" ToolTip="切换画面比例（适应/铺满/拉伸）"/>
+                            <Button Focusable="False" x:Name="ViewRotateBtn" Style="{StaticResource GhostButton}" Content="↻ 0°" Padding="7,4" Click="OnViewRotateClick" ToolTip="实时旋转播放画面 90° (R)，无需转码"/>
                             <Button Focusable="False" x:Name="LoopModeBtn" Style="{StaticResource GhostButton}" Content="🔁 列表" Padding="7,4" Click="OnLoopModeCycleClick" ToolTip="切换循环模式（列表/单曲/不循环）"/>
                             <Button Focusable="False" Style="{StaticResource GhostButton}" Content="📸" Padding="7,4" Click="OnSnapshotClick" ToolTip="当前帧截图 (S)"/>
                             <Button Focusable="False" Style="{StaticResource GhostButton}" Content="ℹ️" Padding="7,4" Click="OnMediaInfoClick" ToolTip="媒体编码信息"/>

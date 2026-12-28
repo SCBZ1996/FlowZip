@@ -214,4 +214,84 @@ public partial class CleanerView : UserControl, IDisposable
             System.Windows.MessageBox.Show($"撤销失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
+
+    private List<SimilarImageItem> _similarImages = new();
+
+    private async void OnScanSimilarImagesClick(object sender, RoutedEventArgs e)
+    {
+        string dir = DirBox.Text.Trim();
+        if (!Directory.Exists(dir))
+        {
+            System.Windows.MessageBox.Show("请先选择有效的扫描目录。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        int threshold = 8;
+        if (SimilarThresholdCombo.SelectedItem is ComboBoxItem item && int.TryParse(item.Tag?.ToString(), out int t))
+            threshold = t;
+
+        _scanCts?.Cancel();
+        _scanCts?.Dispose();
+        _scanCts = new CancellationTokenSource();
+        var ct = _scanCts.Token;
+
+        ScanSimilarBtn.IsEnabled = false;
+        StatusText.Text = "正在计算图片 64 位 dHash 感知指纹...";
+        var prog = new Progress<string>(msg => StatusText.Text = msg);
+        try
+        {
+            _similarImages = await FlowScheduler.RunHeavyComputeAsync(
+                () => DiskAnalyzerService.FindSimilarImages(dir, threshold, prog, ct), ct);
+            SimilarListView.ItemsSource = _similarImages;
+            int groups = _similarImages.Select(x => x.GroupLabel).Distinct().Count();
+            long reclaim = _similarImages.Where(x => x.IsSelected).Sum(x => x.SizeBytes);
+            SimilarSummaryText.Text = groups > 0
+                ? $"发现 {groups} 组共 {_similarImages.Count} 张相似图片，勾选副本可释放 {Models.FileEntryItem.FormatBytes(reclaim)}"
+                : "未发现相似图片，相册非常干净！";
+            StatusText.Text = SimilarSummaryText.Text;
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            StatusText.Text = $"相似图片扫描失败：{ex.Message}";
+        }
+        finally
+        {
+            ScanSimilarBtn.IsEnabled = true;
+        }
+    }
+
+    private void OnDeleteSimilarImagesClick(object sender, RoutedEventArgs e)
+    {
+        var targets = _similarImages.Where(x => x.IsSelected).ToList();
+        if (targets.Count == 0) return;
+        var res = System.Windows.MessageBox.Show(
+            $"确定将勾选的 {targets.Count} 张相似图片移入 Windows 回收站吗？",
+            "顺压相似图清理", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (res != MessageBoxResult.Yes) return;
+
+        int deleted = 0;
+        foreach (var t in targets)
+        {
+            try
+            {
+                if (File.Exists(t.FullPath))
+                {
+                    DiskAnalyzerService.MoveToRecycleBin(t.FullPath);
+                    _similarImages.Remove(t);
+                    deleted++;
+                }
+            }
+            catch { }
+        }
+        SimilarListView.ItemsSource = null;
+        SimilarListView.ItemsSource = _similarImages;
+        StatusText.Text = $"已将 {deleted} 张相似图片安全移入回收站。";
+    }
+
+    private void OnSimilarDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (SimilarListView.SelectedItem is SimilarImageItem item && File.Exists(item.FullPath))
+            Process.Start("explorer.exe", $"/select,\"{item.FullPath}\"");
+    }
 }
