@@ -136,6 +136,7 @@ public partial class MainWindow
             },
             autoHolidaySkin = s.AutoHolidaySkin,
             showSkinDecor = s.ShowSkinDecorations,
+            restoreLastTabs = s.RestoreLastTabs,
             skins = ThemeService.Skins.Select(sk => new { id = sk.Id, name = sk.DisplayName, category = sk.Category, decorKind = sk.DecorKind, glow1 = sk.Glow1, glow2 = sk.Glow2 }).ToList(),
             selectedLangCode = LocalizationService.GetSelectedCode(),
             languages = LocalizationService.GetSelectableChoices().Select(c => new { code = c.Code, name = c.DisplayName }).ToList(),
@@ -253,6 +254,11 @@ public partial class MainWindow
             case "resetWindowSize":
                 ResetWindowSizeToDefault(persist: true);
                 PushWebConsoleState("📐 已重置主窗口至默认尺寸 (1240×790)");
+                break;
+            case "setRestoreLastTabs":
+                SettingsService.Current.RestoreLastTabs = payload.TryGetProperty("enabled", out var rlt) && rlt.GetBoolean();
+                PersistOpenTabsSession(immediate: true);
+                PushWebConsoleState(SettingsService.Current.RestoreLastTabs ? "✅ 已开启：下次启动自动恢复上次打开的页签" : "已关闭上次页签记忆");
                 break;
             case "setSkin":
                 string skinId = payload.TryGetProperty("id", out var sid) ? (sid.GetString() ?? "default") : "default";

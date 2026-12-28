@@ -33,7 +33,11 @@ public partial class MainWindow : Window
         StateChanged += OnWindowStateChanged;
         SizeChanged += OnWindowBoundsChanged;
         LocationChanged += OnWindowBoundsChanged;
-        Closing += (_, _) => PersistCurrentWindowBounds(immediate: true);
+        Closing += (_, _) =>
+        {
+            PersistCurrentWindowBounds(immediate: true);
+            PersistOpenTabsSession(immediate: true);
+        };
         Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
         ThemeService.SkinChanged += ApplyAuroraSkinToWindow;
         LocalizationService.LanguageChanged += ApplyLanguageToTabs;
@@ -54,6 +58,9 @@ public partial class MainWindow : Window
 
         // Start with Bandizip-style Dashboard home tab
         OpenDashboardTab();
+
+        // Restore last opened tabs when enabled (default ON)
+        RestoreLastTabsIfEnabled(hasCliArgs: startupArgs.Any(a => File.Exists(a) || Directory.Exists(a)));
 
         // Open any files or folders passed via command line
         foreach (string arg in startupArgs)
@@ -548,6 +555,7 @@ public partial class MainWindow : Window
         _activeTab = tab;
         TabContentHost.Content = tab.Content;
         SyncWebConsoleActivity();
+        PersistOpenTabsSession();
     }
 
     private void CloseTab(WorkspaceTab tab)
@@ -665,6 +673,7 @@ public partial class MainWindow : Window
     private void OnCloseWindowClick(object sender, RoutedEventArgs e)
     {
         PersistCurrentWindowBounds(immediate: true);
+        PersistOpenTabsSession(immediate: true);
         Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
         _webConsoleHost?.Dispose();
         foreach (var tab in _tabs)
@@ -679,6 +688,111 @@ public partial class MainWindow : Window
         MaxRestoreBtn.Content = WindowState == WindowState.Maximized ? "❐" : "☐";
         SyncWebConsoleActivity();
         PersistCurrentWindowBounds();
+    }
+
+    private bool _restoringTabs;
+
+    private void RestoreLastTabsIfEnabled(bool hasCliArgs)
+    {
+        var s = SettingsService.Current;
+        if (!s.RestoreLastTabs || s.LastOpenTabs == null || s.LastOpenTabs.Count == 0)
+            return;
+
+        _restoringTabs = true;
+        try
+        {
+            foreach (var item in s.LastOpenTabs.Take(16))
+            {
+                try
+                {
+                    switch (item.Kind)
+                    {
+                        case "browser":
+                            string dir = !string.IsNullOrWhiteSpace(item.Target) && Directory.Exists(item.Target)
+                                ? item.Target
+                                : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+                            OpenNewBrowserTab(dir, canClose: true);
+                            break;
+                        case "file":
+                            if (!string.IsNullOrWhiteSpace(item.Target) && File.Exists(item.Target))
+                                OpenFile(item.Target, forceHex: false);
+                            break;
+                        case "hex":
+                            if (!string.IsNullOrWhiteSpace(item.Target) && File.Exists(item.Target))
+                                OpenFile(item.Target, forceHex: true);
+                            break;
+                        case "converter": OpenConverterTab(); break;
+                        case "cleaner": OpenCleanerTab(); break;
+                        case "utility":
+                            int sub = int.TryParse(item.Target, out int idx) ? idx : 0;
+                            OpenUtilityTab(sub);
+                            break;
+                        case "lan": OpenLanTransferTab(); break;
+                        case "diff": OpenDiffTab(); break;
+                        case "security": OpenSecurityTab(); break;
+                        case "settings": OpenSettingsTab(); break;
+                    }
+                }
+                catch { }
+            }
+
+            if (!hasCliArgs && s.LastActiveTabIndex >= 0 && s.LastActiveTabIndex < _tabs.Count)
+                ActivateTab(_tabs[s.LastActiveTabIndex]);
+            else if (!hasCliArgs && _homeTab != null)
+                ActivateTab(_homeTab);
+        }
+        finally
+        {
+            _restoringTabs = false;
+        }
+    }
+
+    private void PersistOpenTabsSession(bool immediate = false)
+    {
+        if (_restoringTabs) return;
+        var s = SettingsService.Current;
+        if (!s.RestoreLastTabs)
+        {
+            if (s.LastOpenTabs.Count > 0)
+            {
+                s.LastOpenTabs.Clear();
+                s.LastActiveTabIndex = 0;
+                if (immediate) SettingsService.Save();
+                else SettingsService.SaveDebounced(400);
+            }
+            return;
+        }
+
+        var saved = new List<SavedTabState>();
+        foreach (var tab in _tabs)
+        {
+            if (tab == _homeTab || tab.UniqueKey == "dashboard") continue;
+            if (tab.Content is HomeView hv)
+                saved.Add(new SavedTabState("browser", hv.CurrentDirectory));
+            else if (tab.UniqueKey.StartsWith("file:", StringComparison.OrdinalIgnoreCase))
+                saved.Add(new SavedTabState("file", tab.UniqueKey[5..]));
+            else if (tab.UniqueKey.StartsWith("hex:", StringComparison.OrdinalIgnoreCase))
+                saved.Add(new SavedTabState("hex", tab.UniqueKey[4..]));
+            else if (tab.UniqueKey.StartsWith("converter:", StringComparison.OrdinalIgnoreCase))
+                saved.Add(new SavedTabState("converter", ""));
+            else if (tab.UniqueKey == "cleaner")
+                saved.Add(new SavedTabState("cleaner", ""));
+            else if (tab.UniqueKey.StartsWith("utility:", StringComparison.OrdinalIgnoreCase))
+                saved.Add(new SavedTabState("utility", "0"));
+            else if (tab.UniqueKey.StartsWith("lan:", StringComparison.OrdinalIgnoreCase))
+                saved.Add(new SavedTabState("lan", ""));
+            else if (tab.UniqueKey.StartsWith("diff:", StringComparison.OrdinalIgnoreCase))
+                saved.Add(new SavedTabState("diff", ""));
+            else if (tab.UniqueKey.StartsWith("security:", StringComparison.OrdinalIgnoreCase))
+                saved.Add(new SavedTabState("security", ""));
+            else if (tab.UniqueKey == "settings")
+                saved.Add(new SavedTabState("settings", ""));
+        }
+
+        s.LastOpenTabs = saved;
+        s.LastActiveTabIndex = _activeTab != null ? Math.Max(0, _tabs.IndexOf(_activeTab)) : 0;
+        if (immediate) SettingsService.Save();
+        else SettingsService.SaveDebounced(400);
     }
 
     private void OnWindowBoundsChanged(object? sender, EventArgs e)

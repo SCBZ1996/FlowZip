@@ -15,6 +15,7 @@ public partial class HomeView : UserControl, IDisposable
     private readonly Action<string, bool> _openFileCallback;
     private readonly Action<string, List<string>>? _openToolCallback;
     private string _currentDir = string.Empty;
+    public string CurrentDirectory => _currentDir;
     private readonly Stack<string> _backStack = new();
     private readonly Stack<string> _forwardStack = new();
     private List<FileEntryItem> _allItems = new();

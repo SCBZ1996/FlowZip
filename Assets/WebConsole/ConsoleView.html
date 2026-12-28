@@ -599,6 +599,16 @@ html[data-theme="light"] .hero-decor { opacity: 0.22; }
             </div>
             <button class="btn" id="btnResetWindowSize">↺ 恢复默认尺寸</button>
           </div>
+          <div class="row-setting">
+            <div>
+              <div style="font-weight:600;">🗂️ 记住并恢复上次打开的页签</div>
+              <div class="section-sub">默认开启：下次打开顺压自动恢复上次未关闭的文件夹、压缩包与工具页签</div>
+            </div>
+            <label class="switch" title="自动恢复上次打开的页签">
+              <input type="checkbox" id="chkRestoreTabs" checked>
+              <span class="switch-track"></span>
+            </label>
+          </div>
         </div>
 
         <div class="section-card">
@@ -838,6 +848,7 @@ document.getElementById('btnDark').onclick = () => post('setColorMode', { mode: 
 document.getElementById('btnLight').onclick = () => post('setColorMode', { mode: 'light' });
 document.getElementById('zoomSelect').onchange = e => post('setConsoleZoom', { percent: parseInt(e.target.value, 10) || 100 });
 document.getElementById('btnResetWindowSize').onclick = () => post('resetWindowSize');
+document.getElementById('chkRestoreTabs').onchange = e => post('setRestoreLastTabs', { enabled: e.target.checked });
 document.getElementById('chkAutoHoliday').onchange = e => post('setAutoHoliday', { enabled: e.target.checked });
 document.getElementById('chkSkinDecor').onchange = e => post('setSkinDecor', { enabled: e.target.checked });
 let activeSkinCat = '全部';
@@ -1122,6 +1133,8 @@ function renderState(s) {
   document.getElementById('chkAutoHoliday').checked = !!s.autoHolidaySkin;
   const chkDecor = document.getElementById('chkSkinDecor');
   if (chkDecor) chkDecor.checked = s.showSkinDecor !== false;
+  const chkTabs = document.getElementById('chkRestoreTabs');
+  if (chkTabs) chkTabs.checked = s.restoreLastTabs !== false;
   if (Array.isArray(s.skins)) {
     lastSkinList = s.skins;
     lastActiveSkinId = (s.activeSkin && s.activeSkin.id) ? s.activeSkin.id : 'default';

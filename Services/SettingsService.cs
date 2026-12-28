@@ -42,7 +42,14 @@ public class AppSettings
     public double? WindowLeft { get; set; }
     public double? WindowTop { get; set; }
     public bool WindowMaximized { get; set; }
+
+    // Tab Session Persistence (default ON: remembers & restores last opened tabs)
+    public bool RestoreLastTabs { get; set; } = true;
+    public List<SavedTabState> LastOpenTabs { get; set; } = new();
+    public int LastActiveTabIndex { get; set; } = 0;
 }
+
+public record SavedTabState(string Kind, string Target);
 
 public static class SettingsService
 {
