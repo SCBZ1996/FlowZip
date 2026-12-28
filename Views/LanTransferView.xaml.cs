@@ -131,5 +131,89 @@ public partial class LanTransferView : UserControl, IDisposable
             System.Windows.Clipboard.SetText(QuickClipBox.Text);
     }
 
+    private void OnLanDragOver(object sender, System.Windows.DragEventArgs e)
+    {
+        if (e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop))
+        {
+            e.Effects = System.Windows.DragDropEffects.Copy;
+            e.Handled = true;
+        }
+    }
+
+    private void OnRootBoxDrop(object sender, System.Windows.DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop)) return;
+        var paths = e.Data.GetData(System.Windows.DataFormats.FileDrop) as string[];
+        if (paths == null || paths.Length == 0) return;
+        e.Handled = true;
+
+        string targetDir = Directory.Exists(paths[0]) ? paths[0] : (Path.GetDirectoryName(paths[0]) ?? string.Empty);
+        if (!string.IsNullOrEmpty(targetDir) && Directory.Exists(targetDir))
+        {
+            _service.SetRootDirectory(targetDir);
+            RootDirBox.Text = _service.RootDirectory;
+            LogBox.AppendText($"[{DateTime.Now:HH:mm:ss}] 📂 已拖拽切换共享根目录：{_service.RootDirectory}\n");
+            LogBox.ScrollToEnd();
+            if (!_service.IsRunning) StartServer();
+        }
+    }
+
+    private async void OnLanDrop(object sender, System.Windows.DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop)) return;
+        var paths = e.Data.GetData(System.Windows.DataFormats.FileDrop) as string[];
+        if (paths == null || paths.Length == 0) return;
+        e.Handled = true;
+
+        // If a single folder is dropped -> switch shared root directly to that folder
+        if (paths.Length == 1 && Directory.Exists(paths[0]))
+        {
+            _service.SetRootDirectory(paths[0]);
+            RootDirBox.Text = _service.RootDirectory;
+            LogBox.AppendText($"[{DateTime.Now:HH:mm:ss}] 📂 已拖拽切换共享根目录：{_service.RootDirectory}\n");
+            LogBox.ScrollToEnd();
+            if (!_service.IsRunning) StartServer();
+            return;
+        }
+
+        // Otherwise copy dropped files into current shared root directory for instant phone download
+        string destRoot = _service.RootDirectory;
+        if (string.IsNullOrEmpty(destRoot) || !Directory.Exists(destRoot)) return;
+
+        int copied = 0;
+        await Task.Run(() =>
+        {
+            foreach (string src in paths)
+            {
+                try
+                {
+                    if (File.Exists(src))
+                    {
+                        string dest = Path.Combine(destRoot, Path.GetFileName(src));
+                        if (string.Equals(Path.GetFullPath(src), Path.GetFullPath(dest), StringComparison.OrdinalIgnoreCase))
+                        {
+                            copied++;
+                            continue;
+                        }
+                        if (File.Exists(dest))
+                        {
+                            string stem = Path.GetFileNameWithoutExtension(dest);
+                            string ext = Path.GetExtension(dest);
+                            int n = 1;
+                            while (File.Exists(dest)) dest = Path.Combine(destRoot, $"{stem}_{n++}{ext}");
+                        }
+                        File.Copy(src, dest);
+                        copied++;
+                    }
+                }
+                catch { }
+            }
+        });
+
+        LogBox.AppendText($"[{DateTime.Now:HH:mm:ss}] 📥 已快捷投放 {copied} 个文件到共享目录（手机端刷新即可下载）\n");
+        LogBox.ScrollToEnd();
+        if (!_service.IsRunning) StartServer();
+    }
+
     public void Dispose() => _service.Dispose();
 }

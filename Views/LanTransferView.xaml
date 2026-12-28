@@ -1,7 +1,10 @@
 <UserControl x:Class="FlowZip.Views.LanTransferView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             Background="Transparent">
+             Background="Transparent"
+             AllowDrop="True"
+             PreviewDragOver="OnLanDragOver"
+             Drop="OnLanDrop">
     <Grid Margin="20,16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -50,10 +53,10 @@
                 <!-- Shared Folder & Permission Controls -->
                 <Border Grid.Row="0" Background="{StaticResource GlassSurfaceBrush}" BorderBrush="{StaticResource GlassBorderBrush}" BorderThickness="1" CornerRadius="16" Padding="16" Margin="0,0,0,12">
                     <StackPanel>
-                        <TextBlock Text="🛡️ 共享根目录与安全权限" Foreground="{StaticResource AccentCyanBrush}" FontWeight="SemiBold" FontSize="13" Margin="0,0,0,8"/>
+                        <TextBlock Text="🛡️ 共享根目录与安全权限（支持拖入文件夹直接切换，或拖入文件一键投放共享）" Foreground="{StaticResource AccentCyanBrush}" FontWeight="SemiBold" FontSize="13" Margin="0,0,0,8"/>
                         <DockPanel Margin="0,0,0,10">
                             <Button DockPanel.Dock="Right" Style="{StaticResource ModernButton}" Content="切换目录..." Click="OnPickRootDirClick" Margin="8,0,0,0"/>
-                            <TextBox x:Name="RootDirBox" Style="{StaticResource ModernTextBox}" IsReadOnly="True"/>
+                            <TextBox x:Name="RootDirBox" Style="{StaticResource ModernTextBox}" IsReadOnly="True" AllowDrop="True" PreviewDragOver="OnLanDragOver" PreviewDrop="OnRootBoxDrop" ToolTip="拖入任意文件夹立即切换共享目录"/>
                         </DockPanel>
                         <CheckBox x:Name="AllowWriteCheck"
                                   Content="允许手机端增删改查（新建文件夹、重命名、上传、复制粘贴、删除到回收站）"
