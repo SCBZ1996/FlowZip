@@ -35,6 +35,13 @@ public class AppSettings
     public bool UseModernWebConsole { get; set; } = true;
     public string ConsoleColorMode { get; set; } = "dark"; // "dark" | "light"
     public int ConsoleZoomPercent { get; set; } = 100; // 90..125 (DeskCabin-style WebConsole zoom)
+
+    // Persistent Main Window Bounds (auto-reset if off-screen / clipped / invalid)
+    public double? WindowWidth { get; set; }
+    public double? WindowHeight { get; set; }
+    public double? WindowLeft { get; set; }
+    public double? WindowTop { get; set; }
+    public bool WindowMaximized { get; set; }
 }
 
 public static class SettingsService

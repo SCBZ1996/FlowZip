@@ -592,6 +592,13 @@ html[data-theme="light"] .hero-decor { opacity: 0.22; }
               <option value="125">125%（超大）</option>
             </select>
           </div>
+          <div class="row-setting">
+            <div>
+              <div style="font-weight:600;">📐 窗口大小记忆与重置</div>
+              <div class="section-sub">自动记住您手动调整后的窗口尺寸与位置；若屏幕显示不全会自动恢复默认</div>
+            </div>
+            <button class="btn" id="btnResetWindowSize">↺ 恢复默认尺寸</button>
+          </div>
         </div>
 
         <div class="section-card">
@@ -830,6 +837,7 @@ document.getElementById('btnOpenClassicSettings').onclick = () => post('openSett
 document.getElementById('btnDark').onclick = () => post('setColorMode', { mode: 'dark' });
 document.getElementById('btnLight').onclick = () => post('setColorMode', { mode: 'light' });
 document.getElementById('zoomSelect').onchange = e => post('setConsoleZoom', { percent: parseInt(e.target.value, 10) || 100 });
+document.getElementById('btnResetWindowSize').onclick = () => post('resetWindowSize');
 document.getElementById('chkAutoHoliday').onchange = e => post('setAutoHoliday', { enabled: e.target.checked });
 document.getElementById('chkSkinDecor').onchange = e => post('setSkinDecor', { enabled: e.target.checked });
 let activeSkinCat = '全部';

@@ -15,16 +15,26 @@ public partial class MainWindow : Window
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
 
+    private const double DefaultWindowWidth = 1240;
+    private const double DefaultWindowHeight = 790;
+
     private readonly ObservableCollection<WorkspaceTab> _tabs = new();
     private WorkspaceTab? _activeTab;
     private DashboardView? _dashboardView;
+    private bool _windowLayoutReady;
+    private bool _pendingMaximizeOnLoad;
 
     public MainWindow(string[] startupArgs)
     {
         InitializeComponent();
+        RestoreSavedWindowBounds();
         SourceInitialized += (_, _) => ApplyWin11RoundedCorners();
         TabsItemsControl.ItemsSource = _tabs;
         StateChanged += OnWindowStateChanged;
+        SizeChanged += OnWindowBoundsChanged;
+        LocationChanged += OnWindowBoundsChanged;
+        Closing += (_, _) => PersistCurrentWindowBounds(immediate: true);
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
         ThemeService.SkinChanged += ApplyAuroraSkinToWindow;
         LocalizationService.LanguageChanged += ApplyLanguageToTabs;
         var activeSkin = ThemeService.ResolveActiveSkin();
@@ -32,6 +42,15 @@ public partial class MainWindow : Window
         ApplyAuroraSkinToWindow(activeSkin);
         RefreshContextMenuButton();
         Loaded += OnMainWindowLoaded;
+        Loaded += (_, _) =>
+        {
+            if (_pendingMaximizeOnLoad)
+            {
+                _pendingMaximizeOnLoad = false;
+                WindowState = WindowState.Maximized;
+            }
+            _windowLayoutReady = true;
+        };
 
         // Start with Bandizip-style Dashboard home tab
         OpenDashboardTab();
@@ -645,6 +664,8 @@ public partial class MainWindow : Window
 
     private void OnCloseWindowClick(object sender, RoutedEventArgs e)
     {
+        PersistCurrentWindowBounds(immediate: true);
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
         _webConsoleHost?.Dispose();
         foreach (var tab in _tabs)
         {
@@ -657,5 +678,168 @@ public partial class MainWindow : Window
     {
         MaxRestoreBtn.Content = WindowState == WindowState.Maximized ? "❐" : "☐";
         SyncWebConsoleActivity();
+        PersistCurrentWindowBounds();
+    }
+
+    private void OnWindowBoundsChanged(object? sender, EventArgs e)
+    {
+        if (_windowLayoutReady)
+            PersistCurrentWindowBounds();
+    }
+
+    private void OnDisplaySettingsChanged(object? sender, EventArgs e)
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (!_windowLayoutReady || WindowState != WindowState.Normal || IsTrueFullscreen) return;
+            if (!IsBoundsFullyVisibleOnAnyScreen(Left, Top, Width, Height))
+                ResetWindowSizeToDefault(persist: true);
+        });
+    }
+
+    private void RestoreSavedWindowBounds()
+    {
+        var s = SettingsService.Current;
+        if (!s.WindowWidth.HasValue || !s.WindowHeight.HasValue)
+        {
+            ClampDefaultToPrimaryScreen();
+            return;
+        }
+
+        double w = s.WindowWidth.Value;
+        double h = s.WindowHeight.Value;
+        bool validSize = !double.IsNaN(w) && !double.IsInfinity(w) && !double.IsNaN(h) && !double.IsInfinity(h)
+                         && w >= MinWidth && h >= MinHeight && w <= 6000 && h <= 4000;
+
+        if (!validSize)
+        {
+            ResetWindowSizeToDefault(persist: true);
+            return;
+        }
+
+        double left = s.WindowLeft ?? ((SystemParameters.WorkArea.Width - w) / 2.0 + SystemParameters.WorkArea.Left);
+        double top = s.WindowTop ?? ((SystemParameters.WorkArea.Height - h) / 2.0 + SystemParameters.WorkArea.Top);
+
+        if (!IsBoundsFullyVisibleOnAnyScreen(left, top, w, h))
+        {
+            // Window would be clipped, off-screen, or larger than current monitor -> reset to default size
+            ResetWindowSizeToDefault(persist: true);
+            return;
+        }
+
+        WindowStartupLocation = WindowStartupLocation.Manual;
+        Width = w;
+        Height = h;
+        Left = left;
+        Top = top;
+        _pendingMaximizeOnLoad = s.WindowMaximized;
+    }
+
+    private void PersistCurrentWindowBounds(bool immediate = false)
+    {
+        if (!_windowLayoutReady || IsTrueFullscreen || WindowState == WindowState.Minimized) return;
+
+        var s = SettingsService.Current;
+        if (WindowState == WindowState.Maximized)
+        {
+            s.WindowMaximized = true;
+            var rb = RestoreBounds;
+            if (rb.Width >= MinWidth && rb.Height >= MinHeight && !double.IsNaN(rb.Left) && !double.IsNaN(rb.Top))
+            {
+                s.WindowWidth = Math.Round(rb.Width);
+                s.WindowHeight = Math.Round(rb.Height);
+                s.WindowLeft = Math.Round(rb.Left);
+                s.WindowTop = Math.Round(rb.Top);
+            }
+        }
+        else
+        {
+            s.WindowMaximized = false;
+            if (Width >= MinWidth && Height >= MinHeight && !double.IsNaN(Left) && !double.IsNaN(Top))
+            {
+                s.WindowWidth = Math.Round(Width);
+                s.WindowHeight = Math.Round(Height);
+                s.WindowLeft = Math.Round(Left);
+                s.WindowTop = Math.Round(Top);
+            }
+        }
+        if (immediate) SettingsService.Save();
+        else SettingsService.SaveDebounced(350);
+    }
+
+    public void ResetWindowSizeToDefault(bool persist = true)
+    {
+        bool prevReady = _windowLayoutReady;
+        _windowLayoutReady = false;
+        try
+        {
+            WindowState = WindowState.Normal;
+            var work = SystemParameters.WorkArea;
+            double targetW = Math.Max(MinWidth, Math.Min(DefaultWindowWidth, work.Width - 24));
+            double targetH = Math.Max(MinHeight, Math.Min(DefaultWindowHeight, work.Height - 24));
+            Width = Math.Round(targetW);
+            Height = Math.Round(targetH);
+            Left = Math.Round(work.Left + Math.Max(0, (work.Width - Width) / 2.0));
+            Top = Math.Round(work.Top + Math.Max(0, (work.Height - Height) / 2.0));
+
+            if (persist)
+            {
+                var s = SettingsService.Current;
+                s.WindowWidth = null;
+                s.WindowHeight = null;
+                s.WindowLeft = null;
+                s.WindowTop = null;
+                s.WindowMaximized = false;
+                SettingsService.Save();
+            }
+        }
+        finally
+        {
+            _windowLayoutReady = prevReady;
+        }
+    }
+
+    private void ClampDefaultToPrimaryScreen()
+    {
+        var work = SystemParameters.WorkArea;
+        if (DefaultWindowWidth > work.Width - 16)
+            Width = Math.Max(MinWidth, Math.Round(work.Width - 24));
+        if (DefaultWindowHeight > work.Height - 16)
+            Height = Math.Max(MinHeight, Math.Round(work.Height - 24));
+    }
+
+    private bool IsBoundsFullyVisibleOnAnyScreen(double left, double top, double width, double height)
+    {
+        if (double.IsNaN(left) || double.IsNaN(top) || double.IsInfinity(left) || double.IsInfinity(top))
+            return false;
+
+        double dpiScaleX = 1.0, dpiScaleY = 1.0;
+        try
+        {
+            var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(this);
+            if (dpi.DpiScaleX > 0.25) dpiScaleX = dpi.DpiScaleX;
+            if (dpi.DpiScaleY > 0.25) dpiScaleY = dpi.DpiScaleY;
+        }
+        catch { }
+
+        const double tol = 12.0; // allow small resize-border tolerance
+        foreach (var screen in System.Windows.Forms.Screen.AllScreens)
+        {
+            var wa = screen.WorkingArea;
+            double sLeft = wa.Left / dpiScaleX;
+            double sTop = wa.Top / dpiScaleY;
+            double sWidth = wa.Width / dpiScaleX;
+            double sHeight = wa.Height / dpiScaleY;
+            double sRight = sLeft + sWidth;
+            double sBottom = sTop + sHeight;
+
+            if (width <= sWidth + tol && height <= sHeight + tol &&
+                left >= sLeft - tol && top >= sTop - tol &&
+                (left + width) <= sRight + tol && (top + height) <= sBottom + tol)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 }

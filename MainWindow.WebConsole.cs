@@ -250,6 +250,10 @@ public partial class MainWindow
                 _webConsoleHost?.SetZoomPercent(zoomPct);
                 PushWebConsoleState($"🔍 控制台缩放已调整为 {zoomPct}%");
                 break;
+            case "resetWindowSize":
+                ResetWindowSizeToDefault(persist: true);
+                PushWebConsoleState("📐 已重置主窗口至默认尺寸 (1240×790)");
+                break;
             case "setSkin":
                 string skinId = payload.TryGetProperty("id", out var sid) ? (sid.GetString() ?? "default") : "default";
                 var skin = ThemeService.GetById(skinId);
