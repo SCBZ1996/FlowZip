@@ -50,11 +50,41 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
                         <TextBlock Text="快速访问" Foreground="{StaticResource TextMutedBrush}" FontSize="11.5" FontWeight="SemiBold" Margin="8,2,0,6"/>
-                        <Button Style="{StaticResource GhostButton}" HorizontalContentAlignment="Left" Content="🖥️ 桌面" Click="OnQuickDesktopClick"/>
-                        <Button Style="{StaticResource GhostButton}" HorizontalContentAlignment="Left" Content="⬇️ 下载" Click="OnQuickDownloadsClick"/>
-                        <Button Style="{StaticResource GhostButton}" HorizontalContentAlignment="Left" Content="📁 文档" Click="OnQuickDocumentsClick"/>
-                        <Button Style="{StaticResource GhostButton}" HorizontalContentAlignment="Left" Content="🖼️ 图片" Click="OnQuickPicturesClick"/>
-                        <Button Style="{StaticResource GhostButton}" HorizontalContentAlignment="Left" Content="🎬 视频" Click="OnQuickVideosClick"/>
+                        <Button Style="{StaticResource GhostButton}" FocusVisualStyle="{x:Null}" HorizontalContentAlignment="Left" Click="OnQuickDesktopClick">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Width="15" Height="15" Stretch="Uniform" Stroke="#94B4DC" StrokeThickness="1.7" VerticalAlignment="Center" Margin="0,0,9,0"
+                                      Data="M2,4 H22 V17 H2 Z M8,21 H16 M12,17 V21"/>
+                                <TextBlock Text="桌面" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource GhostButton}" FocusVisualStyle="{x:Null}" HorizontalContentAlignment="Left" Click="OnQuickDownloadsClick">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Width="15" Height="15" Stretch="Uniform" Stroke="#38BDF8" StrokeThickness="1.8" VerticalAlignment="Center" Margin="0,0,9,0"
+                                      Data="M12,3 V15 M7,10 L12,15 L17,10 M4,17 V20 H20 V17"/>
+                                <TextBlock Text="下载" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource GhostButton}" FocusVisualStyle="{x:Null}" HorizontalContentAlignment="Left" Click="OnQuickDocumentsClick">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Width="15" Height="15" Stretch="Uniform" Stroke="#94B4DC" StrokeThickness="1.7" VerticalAlignment="Center" Margin="0,0,9,0"
+                                      Data="M3,6 H10 L12,8 H21 V19 H3 Z"/>
+                                <TextBlock Text="文档" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource GhostButton}" FocusVisualStyle="{x:Null}" HorizontalContentAlignment="Left" Click="OnQuickPicturesClick">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Width="15" Height="15" Stretch="Uniform" Stroke="#94B4DC" StrokeThickness="1.7" VerticalAlignment="Center" Margin="0,0,9,0"
+                                      Data="M3,4 H21 V20 H3 Z M3,16 L8,11 L13,16 L16,13 L21,18 M8.5,8.5 A1.5,1.5 0 1,0 8.5,8.6 Z"/>
+                                <TextBlock Text="图片" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource GhostButton}" FocusVisualStyle="{x:Null}" HorizontalContentAlignment="Left" Click="OnQuickVideosClick">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Width="15" Height="15" Stretch="Uniform" Stroke="#94B4DC" StrokeThickness="1.7" VerticalAlignment="Center" Margin="0,0,9,0"
+                                      Data="M3,5 H21 V19 H3 Z M10,9 L16,12 L10,15 Z"/>
+                                <TextBlock Text="视频" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
 
                         <TextBlock Text="本机磁盘" Foreground="{StaticResource TextMutedBrush}" FontSize="11.5" FontWeight="SemiBold" Margin="8,16,0,6"/>
                         <StackPanel x:Name="DrivesPanel"/>
