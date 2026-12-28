@@ -158,11 +158,72 @@ body::before {
 
 /* Hero */
 .hero {
+  position: relative; overflow: hidden;
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
   padding: 18px 22px; border-radius: var(--radius-xl); margin-bottom: 14px;
   background: var(--glass-card); backdrop-filter: blur(18px);
   border: 1px solid var(--rim-edge); box-shadow: var(--shadow-card);
 }
+.hero > :not(.hero-decor) { position: relative; z-index: 1; }
+.hero-decor {
+  position: absolute; right: 240px; top: 50%; transform: translateY(-50%);
+  width: 150px; height: 96px; pointer-events: none; z-index: 0; opacity: 0.30;
+  display: flex; align-items: center; justify-content: center;
+  transition: opacity 280ms var(--ease-out);
+}
+html[data-theme="light"] .hero-decor { opacity: 0.22; }
+.hero-decor svg { width: 100%; height: 100%; }
+
+/* Subtle GPU-composited Holiday / Solar-Term Ambient Particles */
+.theme-ambient {
+  position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden;
+}
+.ambient-p {
+  position: absolute; top: -28px; opacity: 0; will-change: transform, opacity;
+  animation: ambientFall var(--dur, 12s) linear var(--delay, 0s) infinite;
+}
+.ambient-p.twinkle {
+  top: var(--top, 20%); animation: ambientTwinkle var(--dur, 4.5s) ease-in-out var(--delay, 0s) infinite;
+}
+.ambient-p.sway {
+  top: var(--top, 8%); animation: ambientSway var(--dur, 6s) ease-in-out var(--delay, 0s) infinite;
+}
+.ambient-p.rain-drop {
+  width: 1.5px; height: 22px; border-radius: 2px;
+  background: linear-gradient(180deg, transparent, currentColor);
+  animation: ambientRain var(--dur, 2.6s) linear var(--delay, 0s) infinite;
+}
+@keyframes ambientFall {
+  0%   { transform: translate3d(0, -10px, 0) rotate(0deg); opacity: 0; }
+  12%  { opacity: var(--op, 0.32); }
+  85%  { opacity: var(--op, 0.28); }
+  100% { transform: translate3d(var(--drift, 36px), 104vh, 0) rotate(var(--rot, 160deg)); opacity: 0; }
+}
+@keyframes ambientTwinkle {
+  0%, 100% { transform: scale(0.75); opacity: 0.08; }
+  50%      { transform: scale(1.18); opacity: var(--op, 0.42); }
+}
+@keyframes ambientSway {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-4deg); opacity: var(--op, 0.34); }
+  50%      { transform: translate3d(6px, 8px, 0) rotate(4deg); opacity: var(--op, 0.46); }
+}
+@keyframes ambientRain {
+  0%   { transform: translate3d(0, -30px, 0) rotate(14deg); opacity: 0; }
+  15%  { opacity: var(--op, 0.28); }
+  90%  { opacity: var(--op, 0.24); }
+  100% { transform: translate3d(-44px, 105vh, 0) rotate(14deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ambient-p { animation: none !important; opacity: 0.14 !important; }
+}
+.skin-filter-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.skin-filter-btn {
+  padding: 5px 12px; border-radius: var(--radius-pill); border: 1px solid var(--rim-edge);
+  background: var(--glass-tile); color: var(--text-secondary); font-size: 12.5px; font-weight: 600;
+  cursor: pointer; transition: background 120ms, color 120ms, border-color 120ms;
+}
+.skin-filter-btn:hover { background: var(--glass-tile-hover); color: var(--text-primary); }
+.skin-filter-btn.active { background: var(--accent-soft); color: var(--text-primary); border-color: var(--rim-strong); }
 .hero h1 { margin: 0; font-size: 24.5px; font-weight: 700; letter-spacing: -0.2px; display: flex; align-items: center; gap: 10px; }
 .hero p { margin: 4px 0 0; color: var(--text-secondary); font-size: 14px; }
 .badge {
@@ -337,6 +398,7 @@ body::before {
 </style>
 </head>
 <body>
+<div id="themeAmbient" class="theme-ambient" aria-hidden="true"></div>
 <div class="app-shell">
   <!-- Left Sidebar: Floating Glass Card (DeskCabin Style) + Brand Pill + Quick Tools + Settings -->
   <aside class="sidebar">
@@ -400,6 +462,7 @@ body::before {
     <!-- 1. Overview & Launchpad (Pre-rendered statically for 0ms instant first paint!) -->
     <section id="page-home" class="page active">
       <div class="hero">
+        <div id="heroDecor" class="hero-decor" aria-hidden="true"></div>
         <div>
           <h1><span id="heroTitle">顺压 FlowZip</span> <span class="badge" id="skinBadge">Liquid Glass</span></h1>
           <p id="heroSub">Windows 全能文件与媒体终端 — 拖入任意压缩包、图片、视频或文件夹即可秒开</p>
@@ -534,13 +597,25 @@ body::before {
         <div class="section-card">
           <div class="section-head">
             <div>
-              <h3 class="section-title" id="lblSkinTitle">🎨 节日液态玻璃皮肤 (10 套国际主题)</h3>
-              <p class="section-sub">点击任意色卡立即预览并同步应用至整个顺压主窗口</p>
+              <h3 class="section-title" id="lblSkinTitle">🎨 节日与节气液态玻璃皮肤 (20 套主题)</h3>
+              <p class="section-sub">覆盖中国传统节日、国际主流节日与二十四节气，切换即呈现专属极光色系与动态氛围元素</p>
             </div>
-            <label class="switch" title="自动按日期切换节日皮肤">
-              <input type="checkbox" id="chkAutoHoliday">
-              <span class="switch-track"></span>
-            </label>
+            <div style="display:flex;align-items:center;gap:14px;flex-shrink:0;">
+              <label style="display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--text-secondary);cursor:pointer;" title="在界面叠加精致的节日/节气矢量氛围元素">
+                <span>✨ 氛围元素</span>
+                <span class="switch"><input type="checkbox" id="chkSkinDecor" checked><span class="switch-track"></span></span>
+              </label>
+              <label style="display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--text-secondary);cursor:pointer;" title="自动按日期切换对应节日或节气皮肤">
+                <span>📅 自动换肤</span>
+                <span class="switch"><input type="checkbox" id="chkAutoHoliday"><span class="switch-track"></span></span>
+              </label>
+            </div>
+          </div>
+          <div class="skin-filter-bar" id="skinFilterBar">
+            <button class="skin-filter-btn active" data-cat="全部">全部 (20)</button>
+            <button class="skin-filter-btn" data-cat="传统节日">🏮 传统节日</button>
+            <button class="skin-filter-btn" data-cat="国际节日">🌍 国际节日</button>
+            <button class="skin-filter-btn" data-cat="二十四节气">🌿 二十四节气</button>
           </div>
           <div class="skin-grid" id="skinGrid"></div>
         </div>
@@ -756,6 +831,108 @@ document.getElementById('btnDark').onclick = () => post('setColorMode', { mode: 
 document.getElementById('btnLight').onclick = () => post('setColorMode', { mode: 'light' });
 document.getElementById('zoomSelect').onchange = e => post('setConsoleZoom', { percent: parseInt(e.target.value, 10) || 100 });
 document.getElementById('chkAutoHoliday').onchange = e => post('setAutoHoliday', { enabled: e.target.checked });
+document.getElementById('chkSkinDecor').onchange = e => post('setSkinDecor', { enabled: e.target.checked });
+let activeSkinCat = '全部';
+let lastSkinList = [];
+let lastActiveSkinId = 'default';
+let lastDecorKey = '';
+
+document.querySelectorAll('#skinFilterBar .skin-filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    activeSkinCat = btn.dataset.cat || '全部';
+    document.querySelectorAll('#skinFilterBar .skin-filter-btn').forEach(b => b.classList.toggle('active', b === btn));
+    renderSkinGrid();
+  });
+});
+
+function renderSkinGrid() {
+  const sGrid = document.getElementById('skinGrid');
+  if (!sGrid) return;
+  sGrid.innerHTML = '';
+  const list = activeSkinCat === '全部' ? lastSkinList : lastSkinList.filter(sk => sk.category === activeSkinCat || (activeSkinCat === '传统节日' && sk.id === 'default'));
+  list.forEach(sk => {
+    const b = document.createElement('button');
+    b.className = 'skin-swatch' + (sk.id === lastActiveSkinId ? ' active' : '');
+    b.innerHTML = `<div class="swatch-bar" style="background:linear-gradient(135deg,${sk.glow1},${sk.glow2})"></div><div class="swatch-name"></div>`;
+    b.querySelector('.swatch-name').textContent = sk.name;
+    b.onclick = () => post('setSkin', { id: sk.id });
+    sGrid.appendChild(b);
+  });
+}
+
+function renderThemeDecor(kind, enabled, c1, c2) {
+  const key = `${kind}|${enabled}|${c1}|${c2}`;
+  if (key === lastDecorKey) return;
+  lastDecorKey = key;
+  const ambient = document.getElementById('themeAmbient');
+  const crest = document.getElementById('heroDecor');
+  if (!ambient || !crest) return;
+  ambient.innerHTML = '';
+  crest.innerHTML = '';
+  if (!enabled || !kind || kind === 'none') return;
+
+  const col1 = c1 || '#38bdf8';
+  const col2 = c2 || '#fbbf24';
+
+  // 1. Bespoke Hero Corner Crest SVG
+  const crests = {
+    lantern: `<svg viewBox="0 0 150 96" fill="none"><line x1="48" y1="0" x2="48" y2="16" stroke="${col2}" stroke-width="1.6"/><ellipse cx="48" cy="40" rx="18" ry="22" fill="${col1}" fill-opacity="0.35" stroke="${col2}" stroke-width="1.6"/><path d="M40 20 Q48 40 40 60 M56 20 Q48 40 56 60" stroke="${col2}" stroke-width="1" opacity="0.7"/><line x1="48" y1="62" x2="48" y2="78" stroke="${col2}" stroke-width="1.8"/><line x1="104" y1="0" x2="104" y2="24" stroke="${col2}" stroke-width="1.4"/><ellipse cx="104" cy="42" rx="13" ry="16" fill="${col2}" fill-opacity="0.28" stroke="${col1}" stroke-width="1.4"/><line x1="104" y1="58" x2="104" y2="70" stroke="${col2}" stroke-width="1.5"/></svg>`,
+    moon: `<svg viewBox="0 0 150 96" fill="none"><circle cx="96" cy="42" r="24" fill="${col2}" fill-opacity="0.38" stroke="${col2}" stroke-width="1.5"/><path d="M22 66 Q44 54 66 64 Q82 56 104 66 Q120 60 138 68" stroke="${col1}" stroke-width="2" stroke-linecap="round" opacity="0.65"/><circle cx="38" cy="24" r="2" fill="${col2}"/><circle cx="56" cy="36" r="1.5" fill="${col2}"/></svg>`,
+    snow: `<svg viewBox="0 0 150 96" fill="none"><g stroke="${col2}" stroke-width="1.6" stroke-linecap="round"><path d="M78 16 V80 M46 48 H110 M56 26 L100 70 M100 26 L56 70"/><circle cx="78" cy="48" r="8" fill="${col1}" fill-opacity="0.25"/></g><path d="M122 24 L134 46 H110 Z M122 40 L138 66 H106 Z" fill="${col1}" fill-opacity="0.25" stroke="${col1}" stroke-width="1.2"/></svg>`,
+    fireworks: `<svg viewBox="0 0 150 96" fill="none"><g stroke="${col2}" stroke-width="1.5" stroke-linecap="round"><path d="M88 46 L88 18 M88 46 L112 30 M88 46 L114 58 M88 46 L72 72 M88 46 L62 48 M88 46 L70 26"/><circle cx="88" cy="46" r="26" stroke="${col1}" stroke-dasharray="4 6" stroke-width="1.2"/></g><circle cx="42" cy="34" r="12" stroke="${col2}" stroke-dasharray="3 5" stroke-width="1.2" opacity="0.7"/></svg>`,
+    petals: `<svg viewBox="0 0 150 96" fill="none"><path d="M16 74 Q64 56 134 20" stroke="${col2}" stroke-width="1.8" stroke-linecap="round" opacity="0.6"/><ellipse cx="64" cy="48" rx="9" ry="5" transform="rotate(-24 64 48)" fill="${col1}" fill-opacity="0.45"/><ellipse cx="96" cy="34" rx="10" ry="5.5" transform="rotate(18 96 34)" fill="${col2}" fill-opacity="0.45"/><ellipse cx="114" cy="46" rx="8" ry="4.5" transform="rotate(-12 114 46)" fill="${col1}" fill-opacity="0.38"/></svg>`,
+    autumn: `<svg viewBox="0 0 150 96" fill="none"><path d="M84 18 L92 38 L112 34 L98 50 L110 66 L88 60 L84 80 L78 60 L58 66 L70 50 L56 34 L76 38 Z" fill="${col1}" fill-opacity="0.34" stroke="${col2}" stroke-width="1.4" stroke-linejoin="round"/></svg>`,
+    stars: `<svg viewBox="0 0 150 96" fill="none"><path d="M24 72 Q76 18 134 52" stroke="${col2}" stroke-width="1.4" stroke-dasharray="4 5" opacity="0.7"/><path d="M98 22 L102 32 L112 36 L102 40 L98 50 L94 40 L84 36 L94 32 Z" fill="${col2}" fill-opacity="0.55"/><circle cx="48" cy="42" r="3" fill="${col1}"/><circle cx="122" cy="64" r="2.5" fill="${col2}"/></svg>`,
+    rain: `<svg viewBox="0 0 150 96" fill="none"><path d="M32 48 Q50 22 76 32 Q98 20 116 40 Q128 46 122 58 H36 Q24 56 32 48 Z" fill="${col1}" fill-opacity="0.24" stroke="${col2}" stroke-width="1.4"/><line x1="56" y1="64" x2="48" y2="84" stroke="${col2}" stroke-width="1.6" stroke-linecap="round"/><line x1="80" y1="64" x2="72" y2="86" stroke="${col1}" stroke-width="1.6" stroke-linecap="round"/><line x1="104" y1="64" x2="96" y2="84" stroke="${col2}" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+    bamboo: `<svg viewBox="0 0 150 96" fill="none"><path d="M72 88 L78 12 M98 88 L94 22" stroke="${col1}" stroke-width="2.4" stroke-linecap="round" opacity="0.65"/><path d="M76 42 Q98 28 118 36 Q96 48 76 42 Z" fill="${col2}" fill-opacity="0.4"/><path d="M74 62 Q52 48 34 56 Q56 68 74 62 Z" fill="${col1}" fill-opacity="0.38"/></svg>`,
+    lotus: `<svg viewBox="0 0 150 96" fill="none"><path d="M76 22 Q92 44 76 68 Q60 44 76 22 Z" fill="${col2}" fill-opacity="0.36" stroke="${col2}" stroke-width="1.4"/><path d="M76 68 Q106 54 114 34 Q90 36 76 68 Z" fill="${col1}" fill-opacity="0.30" stroke="${col1}" stroke-width="1.2"/><path d="M76 68 Q46 54 38 34 Q62 36 76 68 Z" fill="${col1}" fill-opacity="0.30" stroke="${col1}" stroke-width="1.2"/><ellipse cx="76" cy="74" rx="44" ry="8" stroke="${col2}" stroke-width="1.2" opacity="0.5"/></svg>`,
+    hearts: `<svg viewBox="0 0 150 96" fill="none"><path d="M84 72 C58 54 48 38 58 26 C66 17 78 22 84 31 C90 22 102 17 110 26 C120 38 110 54 84 72 Z" fill="${col1}" fill-opacity="0.35" stroke="${col2}" stroke-width="1.6"/></svg>`,
+    clover: `<svg viewBox="0 0 150 96" fill="none"><circle cx="72" cy="36" r="14" fill="${col1}" fill-opacity="0.35" stroke="${col2}" stroke-width="1.3"/><circle cx="96" cy="36" r="14" fill="${col1}" fill-opacity="0.35" stroke="${col2}" stroke-width="1.3"/><circle cx="84" cy="56" r="14" fill="${col1}" fill-opacity="0.35" stroke="${col2}" stroke-width="1.3"/><path d="M84 62 Q82 78 72 88" stroke="${col2}" stroke-width="2" stroke-linecap="round"/></svg>`,
+    spooky: `<svg viewBox="0 0 150 96" fill="none"><path d="M98 20 A26 26 0 1 0 116 64 A20 20 0 1 1 98 20 Z" fill="${col1}" fill-opacity="0.40" stroke="${col2}" stroke-width="1.4"/><circle cx="52" cy="48" r="12" fill="${col1}" fill-opacity="0.24" stroke="${col1}" stroke-width="1.3"/></svg>`
+  };
+  crest.innerHTML = crests[kind] || '';
+
+  // 2. Lightweight Ambient Floating Particles (8 elements, GPU-composited)
+  const count = kind === 'rain' ? 12 : 8;
+  for (let i = 0; i < count; i++) {
+    const el = document.createElement('div');
+    const left = (8 + (i * 88 / count) + (i % 3) * 3) % 96;
+    el.style.left = `${left}%`;
+    el.style.color = i % 2 === 0 ? col2 : col1;
+    el.style.setProperty('--delay', `${-(i * 1.9).toFixed(1)}s`);
+    el.style.setProperty('--drift', `${(i % 2 === 0 ? 1 : -1) * (22 + (i % 4) * 14)}px`);
+    el.style.setProperty('--rot', `${(i % 2 === 0 ? 1 : -1) * (120 + i * 25)}deg`);
+    el.style.setProperty('--op', (0.20 + (i % 3) * 0.08).toFixed(2));
+
+    if (kind === 'rain') {
+      el.className = 'ambient-p rain-drop';
+      el.style.setProperty('--dur', `${(2.1 + (i % 4) * 0.45).toFixed(2)}s`);
+    } else if (kind === 'stars' || kind === 'fireworks' || kind === 'moon' || kind === 'spooky') {
+      el.className = 'ambient-p twinkle';
+      el.style.setProperty('--top', `${10 + ((i * 19) % 72)}%`);
+      el.style.setProperty('--dur', `${(3.6 + (i % 4) * 0.9).toFixed(1)}s`);
+      const sz = 10 + (i % 3) * 4;
+      el.innerHTML = `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 L14.5 9.5 L22 12 L14.5 14.5 L12 22 L9.5 14.5 L2 12 L9.5 9.5 Z"/></svg>`;
+    } else if (kind === 'lantern') {
+      el.className = 'ambient-p sway';
+      el.style.setProperty('--top', `${8 + ((i * 17) % 62)}%`);
+      el.style.setProperty('--dur', `${(5.5 + (i % 3) * 1.4).toFixed(1)}s`);
+      const sz = 11 + (i % 3) * 3;
+      el.innerHTML = `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="5" opacity="0.7"/><circle cx="12" cy="12" r="9" opacity="0.22"/></svg>`;
+    } else {
+      el.className = 'ambient-p';
+      el.style.setProperty('--dur', `${(10 + (i % 5) * 2.2).toFixed(1)}s`);
+      const sz = 12 + (i % 3) * 4;
+      const shape = kind === 'snow'
+        ? `<path d="M12 2V22M2 12H22M5 5L19 19M19 5L5 19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>`
+        : kind === 'hearts'
+        ? `<path d="M12 20 C6 15 3 11 5.5 7.5 C7.5 5 10.5 6 12 8.5 C13.5 6 16.5 5 18.5 7.5 C21 11 18 15 12 20 Z" fill="currentColor"/>`
+        : `<ellipse cx="12" cy="12" rx="8" ry="4.5" transform="rotate(-28 12 12)" fill="currentColor"/>`;
+      el.innerHTML = `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none">${shape}</svg>`;
+    }
+    ambient.appendChild(el);
+  }
+}
 document.getElementById('langSelect').onchange = e => post('setLanguage', { code: e.target.value });
 document.getElementById('btnSyncPwd').onclick = () => { showToast('🔄 正在并发同步三源社区密码本...'); post('syncPasswordBook'); };
 document.getElementById('btnImportPwd').onclick = () => post('importPasswords');
@@ -839,7 +1016,10 @@ function renderState(s) {
     r.setProperty('--accent', s.activeSkin.accentSecondary || '#38bdf8');
     r.setProperty('--accent-deep', s.activeSkin.accentPrimary || '#2563eb');
   }
-  if (s.activeSkin) document.getElementById('skinBadge').textContent = s.activeSkin.badgeText || 'Liquid Glass';
+  if (s.activeSkin) {
+    document.getElementById('skinBadge').textContent = s.activeSkin.badgeText || 'Liquid Glass';
+    renderThemeDecor(s.activeSkin.decorKind || 'none', s.showSkinDecor !== false, s.activeSkin.accentPrimary, s.activeSkin.accentSecondary);
+  }
 
   const brandDisplay = (!s.appName || s.appName === 'FlowZip') ? 'FlowZip' : `${s.appName} FlowZip`;
   document.getElementById('heroTitle').textContent = brandDisplay;
@@ -930,19 +1110,14 @@ function renderState(s) {
     });
   }
 
-  // Skins
+  // Skins (20 Holiday & Solar-Term themes with category filter)
   document.getElementById('chkAutoHoliday').checked = !!s.autoHolidaySkin;
-  const sGrid = document.getElementById('skinGrid');
+  const chkDecor = document.getElementById('chkSkinDecor');
+  if (chkDecor) chkDecor.checked = s.showSkinDecor !== false;
   if (Array.isArray(s.skins)) {
-    sGrid.innerHTML = '';
-    s.skins.forEach(sk => {
-      const b = document.createElement('button');
-      b.className = 'skin-swatch' + (s.activeSkin && sk.id === s.activeSkin.id ? ' active' : '');
-      b.innerHTML = `<div class="swatch-bar" style="background:linear-gradient(135deg,${sk.glow1},${sk.glow2})"></div><div class="swatch-name"></div>`;
-      b.querySelector('.swatch-name').textContent = sk.name;
-      b.onclick = () => post('setSkin', { id: sk.id });
-      sGrid.appendChild(b);
-    });
+    lastSkinList = s.skins;
+    lastActiveSkinId = (s.activeSkin && s.activeSkin.id) ? s.activeSkin.id : 'default';
+    renderSkinGrid();
   }
 
   // Password book & context menu

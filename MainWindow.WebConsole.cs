@@ -125,6 +125,8 @@ public partial class MainWindow
             {
                 id = activeSkin.Id,
                 badgeText = activeSkin.BadgeText,
+                category = activeSkin.Category,
+                decorKind = activeSkin.DecorKind,
                 bgStart = activeSkin.BgStart,
                 glow1 = activeSkin.Glow1,
                 glow2 = activeSkin.Glow2,
@@ -133,7 +135,8 @@ public partial class MainWindow
                 accentSecondary = activeSkin.AccentSecondary
             },
             autoHolidaySkin = s.AutoHolidaySkin,
-            skins = ThemeService.Skins.Select(sk => new { id = sk.Id, name = sk.DisplayName, glow1 = sk.Glow1, glow2 = sk.Glow2 }).ToList(),
+            showSkinDecor = s.ShowSkinDecorations,
+            skins = ThemeService.Skins.Select(sk => new { id = sk.Id, name = sk.DisplayName, category = sk.Category, decorKind = sk.DecorKind, glow1 = sk.Glow1, glow2 = sk.Glow2 }).ToList(),
             selectedLangCode = LocalizationService.GetSelectedCode(),
             languages = LocalizationService.GetSelectableChoices().Select(c => new { code = c.Code, name = c.DisplayName }).ToList(),
             recentFiles = s.RecentFiles.Where(File.Exists).Take(10).ToList(),
@@ -260,7 +263,12 @@ public partial class MainWindow
                 SettingsService.Current.AutoHolidaySkin = payload.TryGetProperty("enabled", out var ah) && ah.GetBoolean();
                 SettingsService.Save();
                 ThemeService.ApplySkin(ThemeService.ResolveActiveSkin());
-                PushWebConsoleState("✅ 节日自动换肤设置已更新");
+                PushWebConsoleState("✅ 节日与节气自动换肤设置已更新");
+                break;
+            case "setSkinDecor":
+                SettingsService.Current.ShowSkinDecorations = payload.TryGetProperty("enabled", out var sd) && sd.GetBoolean();
+                SettingsService.Save();
+                PushWebConsoleState(SettingsService.Current.ShowSkinDecorations ? "✨ 已开启节日氛围装饰元素" : "已切换为纯净无装饰模式");
                 break;
             case "setLanguage":
                 string code = payload.TryGetProperty("code", out var lc) ? (lc.GetString() ?? "auto") : "auto";
