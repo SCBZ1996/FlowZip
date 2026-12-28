@@ -324,7 +324,7 @@ public partial class SetupWindow : Window
         using (var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\FlowZip"))
         {
             key.SetValue("DisplayName", "顺压 FlowZip");
-            key.SetValue("DisplayVersion", "0.0.4");
+            key.SetValue("DisplayVersion", "0.0.5");
             key.SetValue("Publisher", "FlowZip Open Source");
             key.SetValue("DisplayIcon", exePath);
             key.SetValue("InstallLocation", targetDir);
