@@ -1,11 +1,8 @@
+using System.Diagnostics;
 using System.Drawing;
 using System.IO;
-using System.Runtime.Versioning;
 using System.Text;
 using FlowZip.Models;
-using Windows.Graphics.Imaging;
-using Windows.Media.Ocr;
-using Windows.Storage;
 
 namespace FlowZip.Services;
 
@@ -16,30 +13,86 @@ public static class OcrAndExifService
         if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 19041))
             throw new PlatformNotSupportedException("系统原生离线 OCR 需要 Windows 10 (2004+) 或 Windows 11；Windows 7/8 下看图、编辑与 EXIF 功能均不受影响。");
 
-        return await RecognizeTextWin10Async(imagePath);
+        string fullPath = Path.GetFullPath(imagePath);
+        if (!File.Exists(fullPath))
+            throw new FileNotFoundException("找不到待识别的图片文件。", fullPath);
+
+        return await RecognizeTextWin10Async(fullPath);
     }
 
-    [SupportedOSPlatform("windows10.0.19041.0")]
-    private static async Task<string> RecognizeTextWin10Async(string imagePath)
+    /// <summary>
+    /// Invokes Windows 10/11 built-in WinRT OcrEngine via system Windows PowerShell 5.1,
+    /// preserving 100% native offline OCR accuracy without bundling the 20.3 MB Microsoft.Windows.SDK.NET.dll.
+    /// </summary>
+    private static async Task<string> RecognizeTextWin10Async(string fullPath)
     {
-        var engine = OcrEngine.TryCreateFromUserProfileLanguages()
-            ?? OcrEngine.TryCreateFromLanguage(new Windows.Globalization.Language("zh-Hans-CN"))
-            ?? OcrEngine.TryCreateFromLanguage(new Windows.Globalization.Language("en-US"));
+        const string psScript = @"
+param([string]$ImgPath)
+$ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+Add-Type -AssemblyName System.Runtime.WindowsRuntime
+$asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0]
+function AwaitOp($WinRtTask, $ResultType) {
+  $netTask = $asTaskGeneric.MakeGenericMethod($ResultType).Invoke($null, @($WinRtTask))
+  $netTask.Wait(-1) | Out-Null
+  return $netTask.Result
+}
+[Windows.Storage.StorageFile, Windows.Storage, ContentType=WindowsRuntime] | Out-Null
+[Windows.Graphics.Imaging.BitmapDecoder, Windows.Graphics.Imaging, ContentType=WindowsRuntime] | Out-Null
+[Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType=WindowsRuntime] | Out-Null
+[Windows.Globalization.Language, Windows.Globalization, ContentType=WindowsRuntime] | Out-Null
 
-        if (engine == null)
-            throw new InvalidOperationException("当前 Windows 系统未安装可用的 OCR 语言包（可在系统「设置 → 时间和语言 → 语言」中添加中文/英文）。");
+$engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
+if ($null -eq $engine) { $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage([Windows.Globalization.Language]::new('zh-Hans-CN')) }
+if ($null -eq $engine) { $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage([Windows.Globalization.Language]::new('en-US')) }
+if ($null -eq $engine) { throw 'NO_OCR_LANG' }
 
-        var file = await StorageFile.GetFileFromPathAsync(Path.GetFullPath(imagePath));
-        using var stream = await file.OpenAsync(FileAccessMode.Read);
-        var decoder = await BitmapDecoder.CreateAsync(stream);
-        using var softwareBitmap = await decoder.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied);
+$file = AwaitOp ([Windows.Storage.StorageFile]::GetFileFromPathAsync($ImgPath)) ([Windows.Storage.StorageFile])
+$stream = AwaitOp ($file.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])
+try {
+  $decoder = AwaitOp ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
+  $bitmap = AwaitOp ($decoder.GetSoftwareBitmapAsync([Windows.Graphics.Imaging.BitmapPixelFormat]::Bgra8, [Windows.Graphics.Imaging.BitmapAlphaMode]::Premultiplied)) ([Windows.Graphics.Imaging.SoftwareBitmap])
+  try {
+    $res = AwaitOp ($engine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])
+    foreach ($line in $res.Lines) { [Console]::WriteLine($line.Text) }
+  } finally { $bitmap.Dispose() }
+} finally { $stream.Dispose() }
+";
+        string tempScript = Path.Combine(Path.GetTempPath(), $"flowzip_ocr_{Guid.NewGuid():N}.ps1");
+        await File.WriteAllTextAsync(tempScript, psScript, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+        try
+        {
+            var psi = new ProcessStartInfo
+            {
+                FileName = "powershell.exe",
+                Arguments = $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"{tempScript}\" -ImgPath \"{fullPath}\"",
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                StandardOutputEncoding = Encoding.UTF8,
+                StandardErrorEncoding = Encoding.UTF8
+            };
+            using var proc = Process.Start(psi) ?? throw new InvalidOperationException("无法启动系统 OCR 服务进程。");
+            var stdoutTask = proc.StandardOutput.ReadToEndAsync();
+            var stderrTask = proc.StandardError.ReadToEndAsync();
+            await proc.WaitForExitAsync();
 
-        var result = await engine.RecognizeAsync(softwareBitmap);
-        var sb = new StringBuilder();
-        foreach (var line in result.Lines)
-            sb.AppendLine(line.Text);
+            string stdout = (await stdoutTask).Trim();
+            string stderr = (await stderrTask).Trim();
 
-        return sb.ToString().Trim();
+            if (proc.ExitCode != 0)
+            {
+                if (stderr.Contains("NO_OCR_LANG", StringComparison.Ordinal))
+                    throw new InvalidOperationException("当前 Windows 系统未安装可用的 OCR 语言包（可在系统「设置 → 时间和语言 → 语言」中添加中文/英文）。");
+                throw new InvalidOperationException($"系统离线 OCR 执行失败：{stderr}");
+            }
+            return stdout;
+        }
+        finally
+        {
+            try { File.Delete(tempScript); } catch { }
+        }
     }
 
     public static string ReadExifSummary(string imagePath)

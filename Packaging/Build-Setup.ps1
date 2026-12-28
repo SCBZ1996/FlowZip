@@ -30,10 +30,17 @@ $sparseMsix = Join-Path $DistDir "FlowZip.Sparse.msix"
 if (Test-Path $shellDll) { Copy-Item $shellDll $StageAppDir -Force }
 if (Test-Path $sparseMsix) { Copy-Item $sparseMsix $StageAppDir -Force }
 
-# Remove PDB debug symbols for clean release package
-Get-ChildItem $StageAppDir -Filter "*.pdb" | Remove-Item -Force
+# Remove non-runtime build artifacts (PDB symbols, XML IntelliSense docs, unused WinForms WebView2 wrapper, duplicate native Loader)
+Get-ChildItem $StageAppDir -Recurse -Include "*.pdb","*.xml" | Remove-Item -Force -ErrorAction SilentlyContinue
+$unusedWinFormsWv2 = Join-Path $StageAppDir "Microsoft.Web.WebView2.WinForms.dll"
+if (Test-Path $unusedWinFormsWv2) { Remove-Item $unusedWinFormsWv2 -Force }
+$rootLoader = Join-Path $StageAppDir "WebView2Loader.dll"
+$nestedLoader = Join-Path $StageAppDir "runtimes\win-x64\native\WebView2Loader.dll"
+if ((Test-Path $rootLoader) -and (Test-Path $nestedLoader)) {
+    Remove-Item (Join-Path $StageAppDir "runtimes") -Recurse -Force -ErrorAction SilentlyContinue
+}
 
-Write-Host "[2/4] 打包内置程序负载 app.zip 与便携版 ZIP..." -ForegroundColor Cyan
+Write-Host "[2/4] 打包内置程序负载 app.zip 与便携版 ZIP (无损极限压缩)..." -ForegroundColor Cyan
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [System.IO.Compression.ZipFile]::CreateFromDirectory($StageAppDir, $PayloadZip, [System.IO.Compression.CompressionLevel]::Optimal, $false)
 Copy-Item $PayloadZip $FinalPortableZip -Force
