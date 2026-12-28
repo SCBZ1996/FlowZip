@@ -51,7 +51,8 @@ public class HexDiffRow
     public string LeftAscii { get; set; } = string.Empty;
     public string RightAscii { get; set; } = string.Empty;
     public bool IsDiff { get; set; }
-    public string RowBgHex => IsDiff ? "#38F59E0B" : "Transparent";
+    public string RowBgHex => IsDiff ? "#42DC2626" : "Transparent";
+    public string TextColorHex => IsDiff ? "#FCA5A5" : "#CBD5E1";
 }
 
 public static class DiffService

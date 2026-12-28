@@ -2,6 +2,7 @@ using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using FlowZip.Models;
 using FlowZip.Services;
 
@@ -9,6 +10,8 @@ namespace FlowZip.Views;
 
 public partial class DiffView : UserControl
 {
+    private string _ribbonFilter = "diff"; // "all" | "diff" | "same"
+
     // Table Diff state
     private TableDiffResult? _lastTableDiff;
     private List<TableDiffRow> _visibleTableRows = new();
@@ -36,6 +39,159 @@ public partial class DiffView : UserControl
         RefreshDiffHistoryCombo();
     }
 
+    // ==================== Unified BC5 Top Ribbon Actions ====================
+    private void SetRibbonFilter(string mode)
+    {
+        _ribbonFilter = mode;
+        var activeStyle = (Style)FindResource("BcRibbonBtnActive");
+        var normalStyle = (Style)FindResource("BcRibbonBtn");
+        BtnFilterAll.Style = mode == "all" ? activeStyle : normalStyle;
+        BtnFilterDiff.Style = mode == "diff" ? activeStyle : normalStyle;
+        BtnFilterSame.Style = mode == "same" ? activeStyle : normalStyle;
+        ApplyActiveTabFilter();
+    }
+
+    private void OnRibbonFilterAllClick(object sender, RoutedEventArgs e) => SetRibbonFilter("all");
+    private void OnRibbonFilterDiffClick(object sender, RoutedEventArgs e) => SetRibbonFilter("diff");
+    private void OnRibbonFilterSameClick(object sender, RoutedEventArgs e) => SetRibbonFilter("same");
+
+    private void OnActiveTabChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (IsLoaded && e.Source == DiffTabs)
+            ApplyActiveTabFilter();
+    }
+
+    private void ApplyActiveTabFilter()
+    {
+        switch (DiffTabs.SelectedIndex)
+        {
+            case 0: ApplyTableFilter(); break;
+            case 1: ApplyTextFilter(); break;
+            case 2: ApplyFolderFilter(); break;
+            case 3: ApplyHexFilter(); break;
+        }
+    }
+
+    private void OnRibbonNextDiffClick(object sender, RoutedEventArgs e)
+    {
+        switch (DiffTabs.SelectedIndex)
+        {
+            case 0: JumpTableDiff(1); break;
+            case 1: JumpDiff(1); break;
+            case 3: JumpHexDiff(1); break;
+        }
+    }
+
+    private void OnRibbonPrevDiffClick(object sender, RoutedEventArgs e)
+    {
+        switch (DiffTabs.SelectedIndex)
+        {
+            case 0: JumpTableDiff(-1); break;
+            case 1: JumpDiff(-1); break;
+            case 3: JumpHexDiff(-1); break;
+        }
+    }
+
+    private void OnRibbonSwapClick(object sender, RoutedEventArgs e)
+    {
+        switch (DiffTabs.SelectedIndex)
+        {
+            case 0:
+                (TableLeftBox.Text, TableRightBox.Text) = (TableRightBox.Text, TableLeftBox.Text);
+                if (File.Exists(TableLeftBox.Text.Trim()) && File.Exists(TableRightBox.Text.Trim())) OnRunTableDiffClick(sender, e);
+                break;
+            case 1:
+                (LeftFileBox.Text, RightFileBox.Text) = (RightFileBox.Text, LeftFileBox.Text);
+                if (File.Exists(LeftFileBox.Text.Trim()) && File.Exists(RightFileBox.Text.Trim())) OnRunTextDiffClick(sender, e);
+                break;
+            case 2:
+                (LeftDirBox.Text, RightDirBox.Text) = (RightDirBox.Text, LeftDirBox.Text);
+                if (Directory.Exists(LeftDirBox.Text.Trim()) && Directory.Exists(RightDirBox.Text.Trim())) OnRunFolderDiffClick(sender, e);
+                break;
+            case 3:
+                (HexLeftBox.Text, HexRightBox.Text) = (HexRightBox.Text, HexLeftBox.Text);
+                if (File.Exists(HexLeftBox.Text.Trim()) && File.Exists(HexRightBox.Text.Trim())) OnRunHexDiffClick(sender, e);
+                break;
+        }
+    }
+
+    private void OnRibbonReloadClick(object sender, RoutedEventArgs e)
+    {
+        switch (DiffTabs.SelectedIndex)
+        {
+            case 0: OnRunTableDiffClick(sender, e); break;
+            case 1: OnRunTextDiffClick(sender, e); break;
+            case 2: OnRunFolderDiffClick(sender, e); break;
+            case 3: OnRunHexDiffClick(sender, e); break;
+        }
+    }
+
+    // ==================== BC5 Left-Edge Overview Diff Minimap ====================
+    private static void DrawMinimap(Canvas canvas, int totalCount, IEnumerable<(int Index, string ColorHex)> diffMarks)
+    {
+        canvas.Children.Clear();
+        if (totalCount <= 0 || canvas.ActualHeight < 10) return;
+        double h = canvas.ActualHeight;
+        double w = Math.Max(8, canvas.ActualWidth);
+        int lastY = -999;
+
+        foreach (var (idx, hex) in diffMarks)
+        {
+            int y = (int)Math.Floor((double)idx / totalCount * h);
+            if (y - lastY < 2) continue; // coalesce dense adjacent ticks for 60fps rendering
+            lastY = y;
+            var rect = new System.Windows.Shapes.Rectangle
+            {
+                Width = w,
+                Height = Math.Max(2, Math.Min(6, h / Math.Max(1, totalCount))),
+                Fill = new SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex))
+            };
+            Canvas.SetTop(rect, y);
+            canvas.Children.Add(rect);
+        }
+    }
+
+    private void OnTableMinimapSizeChanged(object sender, SizeChangedEventArgs e) => RedrawTableMinimap();
+    private void OnTextMinimapSizeChanged(object sender, SizeChangedEventArgs e) => RedrawTextMinimap();
+    private void OnHexMinimapSizeChanged(object sender, SizeChangedEventArgs e) => RedrawHexMinimap();
+
+    private void RedrawTableMinimap() => DrawMinimap(TableMinimapCanvas, _visibleTableRows.Count,
+        _visibleTableRows.Select((r, i) => (r, i)).Where(x => x.r.IsDiff)
+            .Select(x => (x.i, x.r.Kind == "added" ? "#10B981" : x.r.Kind == "removed" ? "#EF4444" : "#F59E0B")));
+
+    private void RedrawTextMinimap() => DrawMinimap(TextMinimapCanvas, _visibleTextRows.Count,
+        _visibleTextRows.Select((r, i) => (r, i)).Where(x => x.r.IsDiff)
+            .Select(x => (x.i, x.r.Kind == "added" ? "#10B981" : x.r.Kind == "removed" ? "#EF4444" : "#F59E0B")));
+
+    private void RedrawHexMinimap() => DrawMinimap(HexMinimapCanvas, _visibleHexRows.Count,
+        _visibleHexRows.Select((r, i) => (r, i)).Where(x => x.r.IsDiff).Select(x => (x.i, "#EF4444")));
+
+    private void OnTableMinimapClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        => JumpListByMinimapClick(TableMinimapCanvas, TableDiffList, _visibleTableRows, e);
+
+    private void OnTextMinimapClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        => JumpListByMinimapClick(TextMinimapCanvas, TextDiffList, _visibleTextRows, e);
+
+    private void OnHexMinimapClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        => JumpListByMinimapClick(HexMinimapCanvas, HexDiffList, _visibleHexRows, e);
+
+    private static void JumpListByMinimapClick<T>(Canvas canvas, System.Windows.Controls.ListView listView, List<T> rows, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (rows.Count == 0 || canvas.ActualHeight <= 0) return;
+        double ratio = Math.Clamp(e.GetPosition(canvas).Y / canvas.ActualHeight, 0, 1);
+        int idx = Math.Clamp((int)(ratio * (rows.Count - 1)), 0, rows.Count - 1);
+        listView.SelectedIndex = idx;
+        listView.ScrollIntoView(rows[idx]);
+    }
+
+    private static string FormatFileMeta(string path)
+    {
+        if (!File.Exists(path)) return "未选择文件";
+        var fi = new FileInfo(path);
+        return $"{fi.LastWriteTime:yyyy/MM/dd HH:mm:ss}  ·  {FileEntryItem.FormatBytes(fi.Length)} ({fi.Length:N0} 字节)";
+    }
+
+    // ==================== Diff History ====================
     private void RefreshDiffHistoryCombo()
     {
         _suppressHistorySelect = true;
@@ -86,12 +242,11 @@ public partial class DiffView : UserControl
         RefreshDiffHistoryCombo();
     }
 
+    // ==================== Smart Unified Drag & Drop Routing ====================
     private static bool IsBinaryFile(string path)
     {
         string ext = Path.GetExtension(path).ToLowerInvariant();
-        if (ext is ".bytes" or ".dll" or ".exe" or ".bin" or ".dat" or ".so" or ".o" or ".pdb" or ".zip" or ".7z" or ".rar" or ".png" or ".jpg" or ".webp" or ".mp4" or ".pdf")
-            return true;
-        return false;
+        return ext is ".bytes" or ".dll" or ".exe" or ".bin" or ".dat" or ".so" or ".o" or ".pdb" or ".zip" or ".7z" or ".rar" or ".png" or ".jpg" or ".webp" or ".mp4" or ".pdf";
     }
 
     private void OnDiffDragOver(object sender, System.Windows.DragEventArgs e)
@@ -108,7 +263,6 @@ public partial class DiffView : UserControl
             ? e.Data.GetData(System.Windows.DataFormats.FileDrop) as string[]
             : null;
 
-    // ==================== Smart Unified Drag & Drop Routing ====================
     private void OnDiffDrop(object sender, System.Windows.DragEventArgs e)
     {
         var paths = ExtractDroppedPaths(e);
@@ -120,71 +274,35 @@ public partial class DiffView : UserControl
 
         if (dirs.Count > 0 && files.Count == 0)
         {
-            DiffTabs.SelectedIndex = 2; // Folder Compare
-            if (dirs.Count >= 2)
-            {
-                LeftDirBox.Text = dirs[0]; RightDirBox.Text = dirs[1];
-                OnRunFolderDiffClick(sender, e);
-            }
-            else if (string.IsNullOrWhiteSpace(LeftDirBox.Text) || !Directory.Exists(LeftDirBox.Text.Trim()))
-            {
-                LeftDirBox.Text = dirs[0];
-                FolderDiffStatus.Text = $"已放入左侧目录：{dirs[0]}，再拖入第二个目录即自动对比。";
-            }
+            DiffTabs.SelectedIndex = 2;
+            if (dirs.Count >= 2) { LeftDirBox.Text = dirs[0]; RightDirBox.Text = dirs[1]; OnRunFolderDiffClick(sender, e); }
+            else if (string.IsNullOrWhiteSpace(LeftDirBox.Text) || !Directory.Exists(LeftDirBox.Text.Trim())) LeftDirBox.Text = dirs[0];
             else { RightDirBox.Text = dirs[0]; OnRunFolderDiffClick(sender, e); }
             return;
         }
-
         if (files.Count == 0) return;
 
-        // Auto-route .xlsx/.csv/.tsv -> Table Compare!
         if (files.Any(TableDiffService.IsTableFile))
         {
             DiffTabs.SelectedIndex = 0;
-            if (files.Count >= 2)
-            {
-                TableLeftBox.Text = files[0]; TableRightBox.Text = files[1];
-                OnRunTableDiffClick(sender, e);
-            }
-            else if (string.IsNullOrWhiteSpace(TableLeftBox.Text) || !File.Exists(TableLeftBox.Text.Trim()))
-            {
-                TableLeftBox.Text = files[0];
-                TableDiffStatus.Text = $"已放入左侧表格：{Path.GetFileName(files[0])}，再拖入右侧表格即自动比对。";
-            }
+            if (files.Count >= 2) { TableLeftBox.Text = files[0]; TableRightBox.Text = files[1]; OnRunTableDiffClick(sender, e); }
+            else if (string.IsNullOrWhiteSpace(TableLeftBox.Text) || !File.Exists(TableLeftBox.Text.Trim())) TableLeftBox.Text = files[0];
             else { TableRightBox.Text = files[0]; OnRunTableDiffClick(sender, e); }
             return;
         }
 
-        // Auto-route binary / .bytes -> Hex Compare!
         if (files.Any(IsBinaryFile) || DiffTabs.SelectedIndex == 3)
         {
             DiffTabs.SelectedIndex = 3;
-            if (files.Count >= 2)
-            {
-                HexLeftBox.Text = files[0]; HexRightBox.Text = files[1];
-                OnRunHexDiffClick(sender, e);
-            }
-            else if (string.IsNullOrWhiteSpace(HexLeftBox.Text) || !File.Exists(HexLeftBox.Text.Trim()))
-            {
-                HexLeftBox.Text = files[0];
-                HexDiffStatus.Text = $"已放入左侧文件：{Path.GetFileName(files[0])}，再拖入右侧文件即自动比对。";
-            }
+            if (files.Count >= 2) { HexLeftBox.Text = files[0]; HexRightBox.Text = files[1]; OnRunHexDiffClick(sender, e); }
+            else if (string.IsNullOrWhiteSpace(HexLeftBox.Text) || !File.Exists(HexLeftBox.Text.Trim())) HexLeftBox.Text = files[0];
             else { HexRightBox.Text = files[0]; OnRunHexDiffClick(sender, e); }
             return;
         }
 
-        // Default: Side-by-Side Text / Code Compare
         DiffTabs.SelectedIndex = 1;
-        if (files.Count >= 2)
-        {
-            LeftFileBox.Text = files[0]; RightFileBox.Text = files[1];
-            OnRunTextDiffClick(sender, e);
-        }
-        else if (string.IsNullOrWhiteSpace(LeftFileBox.Text) || !File.Exists(LeftFileBox.Text.Trim()))
-        {
-            LeftFileBox.Text = files[0];
-            TextDiffStatus.Text = $"已放入左侧文件：{Path.GetFileName(files[0])}，再拖入第二个文件即自动对比。";
-        }
+        if (files.Count >= 2) { LeftFileBox.Text = files[0]; RightFileBox.Text = files[1]; OnRunTextDiffClick(sender, e); }
+        else if (string.IsNullOrWhiteSpace(LeftFileBox.Text) || !File.Exists(LeftFileBox.Text.Trim())) LeftFileBox.Text = files[0];
         else { RightFileBox.Text = files[0]; OnRunTextDiffClick(sender, e); }
     }
 
@@ -220,13 +338,6 @@ public partial class DiffView : UserControl
         if (dlg.ShowDialog() == true) TableRightBox.Text = dlg.FileName;
     }
 
-    private void OnSwapTableFilesClick(object sender, RoutedEventArgs e)
-    {
-        (TableLeftBox.Text, TableRightBox.Text) = (TableRightBox.Text, TableLeftBox.Text);
-        if (File.Exists(TableLeftBox.Text.Trim()) && File.Exists(TableRightBox.Text.Trim()))
-            OnRunTableDiffClick(sender, e);
-    }
-
     private void OnTableSheetChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!_suppressSheetChange && IsLoaded && File.Exists(TableLeftBox.Text.Trim()) && File.Exists(TableRightBox.Text.Trim()))
@@ -249,6 +360,8 @@ public partial class DiffView : UserControl
             return;
         }
 
+        TableLeftMeta.Text = FormatFileMeta(l);
+        TableRightMeta.Text = FormatFileMeta(r);
         string? selectedSheet = TableSheetCombo.SelectedItem as string;
         bool alignKey = ((TableAlignCombo.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "key") == "key";
         bool ignoreWs = TableIgnoreWsCheck.IsChecked == true;
@@ -270,15 +383,7 @@ public partial class DiffView : UserControl
             RefreshDiffHistoryCombo();
             TableDiffStatus.Text = $"[{diff.ActiveSheet}] 比对完成（{diff.Headers.Count} 列）：修改 ≠{diff.ChangedCount} 行 · 新增 +{diff.AddedCount} 行 · 删除 -{diff.RemovedCount} 行 · 一致 {diff.SameCount} 行";
         }
-        catch (Exception ex)
-        {
-            TableDiffStatus.Text = $"表格比对失败：{ex.Message}";
-        }
-    }
-
-    private void OnTableFilterChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (IsLoaded) ApplyTableFilter();
+        catch (Exception ex) { TableDiffStatus.Text = $"表格比对失败：{ex.Message}"; }
     }
 
     private void OnTableSearchChanged(object sender, TextChangedEventArgs e)
@@ -289,19 +394,13 @@ public partial class DiffView : UserControl
     private void ApplyTableFilter()
     {
         if (_lastTableDiff == null) return;
-        string mode = (TableFilterCombo.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "diff";
         string q = TableSearchBox.Text.Trim();
-
-        IEnumerable<TableDiffRow> seq = mode switch
+        IEnumerable<TableDiffRow> seq = _ribbonFilter switch
         {
             "diff" => _lastTableDiff.Rows.Where(r => r.IsDiff),
-            "changed" => _lastTableDiff.Rows.Where(r => r.Kind == "changed"),
-            "added" => _lastTableDiff.Rows.Where(r => r.Kind == "added"),
-            "removed" => _lastTableDiff.Rows.Where(r => r.Kind == "removed"),
             "same" => _lastTableDiff.Rows.Where(r => !r.IsDiff),
             _ => _lastTableDiff.Rows
         };
-
         if (!string.IsNullOrEmpty(q))
         {
             seq = seq.Where(r =>
@@ -313,18 +412,12 @@ public partial class DiffView : UserControl
 
         _visibleTableRows = seq.ToList();
         TableDiffList.ItemsSource = _visibleTableRows;
-        _tableDiffIndices = _visibleTableRows
-            .Select((r, i) => (r, i))
-            .Where(x => x.r.IsDiff)
-            .Select(x => x.i)
-            .ToList();
+        _tableDiffIndices = _visibleTableRows.Select((r, i) => (r, i)).Where(x => x.r.IsDiff).Select(x => x.i).ToList();
         _tableDiffCursor = -1;
-        TableNavText.Text = _tableDiffIndices.Count > 0 ? $"共 {_tableDiffIndices.Count} 条差异" : "无差异";
+        GlobalDiffBadge.Text = _tableDiffIndices.Count > 0 ? $"≠ {_tableDiffIndices.Count} 处表格差异" : "✅ 表格一致";
         CellDiffDetailList.ItemsSource = null;
+        RedrawTableMinimap();
     }
-
-    private void OnNextTableDiffClick(object sender, RoutedEventArgs e) => JumpTableDiff(1);
-    private void OnPrevTableDiffClick(object sender, RoutedEventArgs e) => JumpTableDiff(-1);
 
     private void JumpTableDiff(int delta)
     {
@@ -335,7 +428,7 @@ public partial class DiffView : UserControl
         int idx = _tableDiffIndices[_tableDiffCursor];
         TableDiffList.SelectedIndex = idx;
         TableDiffList.ScrollIntoView(_visibleTableRows[idx]);
-        TableNavText.Text = $"差异 {_tableDiffCursor + 1} / {_tableDiffIndices.Count}";
+        GlobalDiffBadge.Text = $"差异 {_tableDiffCursor + 1} / {_tableDiffIndices.Count}";
     }
 
     private void OnTableRowSelected(object sender, SelectionChangedEventArgs e)
@@ -376,11 +469,10 @@ public partial class DiffView : UserControl
         var paths = ExtractDroppedPaths(e);
         if (paths == null || paths.Length == 0 || !File.Exists(paths[0])) return;
         e.Handled = true;
-        if (TableDiffService.IsTableFile(paths[0])) { OnDiffDrop(sender, e); return; }
+        if (TableDiffService.IsTableFile(paths[0]) || IsBinaryFile(paths[0])) { OnDiffDrop(sender, e); return; }
         LeftFileBox.Text = paths[0];
         if (paths.Length >= 2 && File.Exists(paths[1])) RightFileBox.Text = paths[1];
         if (File.Exists(RightFileBox.Text.Trim())) OnRunTextDiffClick(sender, e);
-        else TextDiffStatus.Text = $"已放入左侧文件：{Path.GetFileName(paths[0])}，再拖入右侧文件即可自动对比。";
     }
 
     private void OnRightFileDrop(object sender, System.Windows.DragEventArgs e)
@@ -388,10 +480,9 @@ public partial class DiffView : UserControl
         var paths = ExtractDroppedPaths(e);
         if (paths == null || paths.Length == 0 || !File.Exists(paths[0])) return;
         e.Handled = true;
-        if (TableDiffService.IsTableFile(paths[0])) { OnDiffDrop(sender, e); return; }
+        if (TableDiffService.IsTableFile(paths[0]) || IsBinaryFile(paths[0])) { OnDiffDrop(sender, e); return; }
         RightFileBox.Text = paths[0];
         if (File.Exists(LeftFileBox.Text.Trim())) OnRunTextDiffClick(sender, e);
-        else TextDiffStatus.Text = $"已放入右侧文件：{Path.GetFileName(paths[0])}，再拖入左侧文件即可自动对比。";
     }
 
     private void OnPickLeftFileClick(object sender, RoutedEventArgs e)
@@ -404,13 +495,6 @@ public partial class DiffView : UserControl
     {
         var dlg = new Microsoft.Win32.OpenFileDialog { Title = "选择右侧对比文件" };
         if (dlg.ShowDialog() == true) RightFileBox.Text = dlg.FileName;
-    }
-
-    private void OnSwapTextFilesClick(object sender, RoutedEventArgs e)
-    {
-        (LeftFileBox.Text, RightFileBox.Text) = (RightFileBox.Text, LeftFileBox.Text);
-        if (File.Exists(LeftFileBox.Text.Trim()) && File.Exists(RightFileBox.Text.Trim()))
-            OnRunTextDiffClick(sender, e);
     }
 
     private void OnDiffOptionChanged(object sender, RoutedEventArgs e)
@@ -428,26 +512,17 @@ public partial class DiffView : UserControl
             System.Windows.MessageBox.Show("请先选择或拖入两个有效文件。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
-
-        // Guard against binary table files being opened as raw text!
         if (TableDiffService.IsTableFile(l) || TableDiffService.IsTableFile(r))
         {
-            TableLeftBox.Text = l;
-            TableRightBox.Text = r;
-            DiffTabs.SelectedIndex = 0;
-            OnRunTableDiffClick(sender, e);
-            return;
+            TableLeftBox.Text = l; TableRightBox.Text = r; DiffTabs.SelectedIndex = 0; OnRunTableDiffClick(sender, e); return;
         }
-
         if (IsBinaryFile(l) || IsBinaryFile(r))
         {
-            HexLeftBox.Text = l;
-            HexRightBox.Text = r;
-            DiffTabs.SelectedIndex = 3;
-            OnRunHexDiffClick(sender, e);
-            return;
+            HexLeftBox.Text = l; HexRightBox.Text = r; DiffTabs.SelectedIndex = 3; OnRunHexDiffClick(sender, e); return;
         }
 
+        TextLeftMeta.Text = FormatFileMeta(l);
+        TextRightMeta.Text = FormatFileMeta(r);
         bool ignoreWs = IgnoreWsCheck.IsChecked == true;
         bool ignoreCase = IgnoreCaseCheck.IsChecked == true;
         TextDiffStatus.Text = "正在计算双栏行级差异...";
@@ -460,21 +535,12 @@ public partial class DiffView : UserControl
             RefreshDiffHistoryCombo();
             TextDiffStatus.Text = $"对比完成：修改 ≠{changed} 处 · 新增 +{added} 行 · 删除 -{removed} 行 · 总计 {_allTextRows.Count} 行";
         }
-        catch (Exception ex)
-        {
-            TextDiffStatus.Text = $"对比失败：{ex.Message}";
-        }
-    }
-
-    private void OnTextFilterChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (IsLoaded) ApplyTextFilter();
+        catch (Exception ex) { TextDiffStatus.Text = $"对比失败：{ex.Message}"; }
     }
 
     private void ApplyTextFilter()
     {
-        string mode = (TextFilterCombo.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "all";
-        _visibleTextRows = mode switch
+        _visibleTextRows = _ribbonFilter switch
         {
             "diff" => _allTextRows.Where(r => r.IsDiff).ToList(),
             "same" => _allTextRows.Where(r => !r.IsDiff).ToList(),
@@ -483,11 +549,9 @@ public partial class DiffView : UserControl
         TextDiffList.ItemsSource = _visibleTextRows;
         _diffRowIndices = _visibleTextRows.Select((r, idx) => (r, idx)).Where(x => x.r.IsDiff).Select(x => x.idx).ToList();
         _currentDiffCursor = -1;
-        DiffNavText.Text = _diffRowIndices.Count > 0 ? $"共 {_diffRowIndices.Count} 处差异" : "无差异";
+        GlobalDiffBadge.Text = _diffRowIndices.Count > 0 ? $"≠ {_diffRowIndices.Count} 处文本差异" : "✅ 文本一致";
+        RedrawTextMinimap();
     }
-
-    private void OnNextDiffClick(object sender, RoutedEventArgs e) => JumpDiff(1);
-    private void OnPrevDiffClick(object sender, RoutedEventArgs e) => JumpDiff(-1);
 
     private void JumpDiff(int delta)
     {
@@ -498,7 +562,7 @@ public partial class DiffView : UserControl
         int rowIndex = _diffRowIndices[_currentDiffCursor];
         TextDiffList.SelectedIndex = rowIndex;
         TextDiffList.ScrollIntoView(_visibleTextRows[rowIndex]);
-        DiffNavText.Text = $"差异 {_currentDiffCursor + 1} / {_diffRowIndices.Count}";
+        GlobalDiffBadge.Text = $"差异 {_currentDiffCursor + 1} / {_diffRowIndices.Count}";
     }
 
     private void OnMergeLeftToRightClick(object sender, RoutedEventArgs e) => MergeSelectedLine(leftToRight: true);
@@ -513,7 +577,6 @@ public partial class DiffView : UserControl
         }
         string targetPath = leftToRight ? RightFileBox.Text.Trim() : LeftFileBox.Text.Trim();
         if (!File.Exists(targetPath)) return;
-
         try
         {
             var lines = File.ReadAllLines(targetPath).ToList();
@@ -531,10 +594,7 @@ public partial class DiffView : UserControl
             File.WriteAllLines(targetPath, lines, new UTF8Encoding(false));
             OnRunTextDiffClick(this, new RoutedEventArgs());
         }
-        catch (Exception ex)
-        {
-            System.Windows.MessageBox.Show($"合并写入失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
-        }
+        catch (Exception ex) { System.Windows.MessageBox.Show($"合并写入失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error); }
     }
 
     private void OnExportHtmlReportClick(object sender, RoutedEventArgs e)
@@ -598,7 +658,6 @@ public partial class DiffView : UserControl
             System.Windows.MessageBox.Show("请先选择或拖入两个有效文件夹。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
-
         FolderDiffStatus.Text = "正在比对双目录文件哈希...";
         try
         {
@@ -609,28 +668,20 @@ public partial class DiffView : UserControl
             int diffCount = _allFolderItems.Count(i => i.Kind != "same");
             FolderDiffStatus.Text = $"扫描完成：共 {_allFolderItems.Count} 个文件，其中 {diffCount} 项存在差异或单侧独有。";
         }
-        catch (Exception ex)
-        {
-            FolderDiffStatus.Text = $"扫描失败：{ex.Message}";
-        }
-    }
-
-    private void OnFolderFilterChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (IsLoaded) ApplyFolderFilter();
+        catch (Exception ex) { FolderDiffStatus.Text = $"扫描失败：{ex.Message}"; }
     }
 
     private void ApplyFolderFilter()
     {
-        string mode = (FolderFilterCombo.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "all";
-        FolderDiffList.ItemsSource = mode switch
+        var list = _ribbonFilter switch
         {
             "diff" => _allFolderItems.Where(i => i.Kind != "same").ToList(),
-            "left" => _allFolderItems.Where(i => i.Kind == "left").ToList(),
-            "right" => _allFolderItems.Where(i => i.Kind == "right").ToList(),
             "same" => _allFolderItems.Where(i => i.Kind == "same").ToList(),
             _ => _allFolderItems
         };
+        FolderDiffList.ItemsSource = list;
+        int diffCount = _allFolderItems.Count(i => i.Kind != "same");
+        GlobalDiffBadge.Text = diffCount > 0 ? $"≠ {diffCount} 项目录差异" : "✅ 目录一致";
     }
 
     private void OnFolderDiffDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
@@ -641,20 +692,17 @@ public partial class DiffView : UserControl
         if (TableDiffService.IsTableFile(item.LeftFullPath))
         {
             TableLeftBox.Text = item.LeftFullPath; TableRightBox.Text = item.RightFullPath;
-            DiffTabs.SelectedIndex = 0;
-            OnRunTableDiffClick(sender, e);
+            DiffTabs.SelectedIndex = 0; OnRunTableDiffClick(sender, e);
         }
         else if (IsBinaryFile(item.LeftFullPath))
         {
             HexLeftBox.Text = item.LeftFullPath; HexRightBox.Text = item.RightFullPath;
-            DiffTabs.SelectedIndex = 3;
-            OnRunHexDiffClick(sender, e);
+            DiffTabs.SelectedIndex = 3; OnRunHexDiffClick(sender, e);
         }
         else
         {
             LeftFileBox.Text = item.LeftFullPath; RightFileBox.Text = item.RightFullPath;
-            DiffTabs.SelectedIndex = 1;
-            OnRunTextDiffClick(sender, e);
+            DiffTabs.SelectedIndex = 1; OnRunTextDiffClick(sender, e);
         }
     }
 
@@ -716,20 +764,12 @@ public partial class DiffView : UserControl
         string r = HexRightBox.Text.Trim();
         if (!File.Exists(l) || !File.Exists(r))
         {
-            l = LeftFileBox.Text.Trim();
-            r = RightFileBox.Text.Trim();
-            if (File.Exists(l)) HexLeftBox.Text = l;
-            if (File.Exists(r)) HexRightBox.Text = r;
-        }
-        if (!File.Exists(l) || !File.Exists(r))
-        {
             System.Windows.MessageBox.Show("请先选择或拖入左右两个文件。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
-        var lfi = new FileInfo(l);
-        var rfi = new FileInfo(r);
-        HexMetaText.Text = $"左: {lfi.LastWriteTime:yyyy/MM/dd HH:mm} ({FileEntryItem.FormatBytes(lfi.Length)})  |  右: {rfi.LastWriteTime:yyyy/MM/dd HH:mm} ({FileEntryItem.FormatBytes(rfi.Length)})";
+        HexLeftMeta.Text = FormatFileMeta(l);
+        HexRightMeta.Text = FormatFileMeta(r);
         HexDiffStatus.Text = "正在进行十六进制字节比对...";
         try
         {
@@ -740,30 +780,23 @@ public partial class DiffView : UserControl
             int diffRows = _allHexRows.Count(x => x.IsDiff);
             HexDiffStatus.Text = $"比对完成：共 {_allHexRows.Count} 行（每行 16 字节），其中 {diffRows} 行存在字节差异。";
         }
-        catch (Exception ex)
-        {
-            HexDiffStatus.Text = $"十六进制比对失败：{ex.Message}";
-        }
-    }
-
-    private void OnHexFilterChanged(object sender, RoutedEventArgs e)
-    {
-        if (IsLoaded) ApplyHexFilter();
+        catch (Exception ex) { HexDiffStatus.Text = $"十六进制比对失败：{ex.Message}"; }
     }
 
     private void ApplyHexFilter()
     {
-        _visibleHexRows = HexDiffOnlyCheck.IsChecked == true
-            ? _allHexRows.Where(r => r.IsDiff).ToList()
-            : _allHexRows;
+        _visibleHexRows = _ribbonFilter switch
+        {
+            "diff" => _allHexRows.Where(r => r.IsDiff).ToList(),
+            "same" => _allHexRows.Where(r => !r.IsDiff).ToList(),
+            _ => _allHexRows
+        };
         HexDiffList.ItemsSource = _visibleHexRows;
         _hexDiffIndices = _visibleHexRows.Select((r, i) => (r, i)).Where(x => x.r.IsDiff).Select(x => x.i).ToList();
         _hexDiffCursor = -1;
-        HexNavText.Text = _hexDiffIndices.Count > 0 ? $"共 {_hexDiffIndices.Count} 处字节差异" : "完全一致";
+        GlobalDiffBadge.Text = _hexDiffIndices.Count > 0 ? $"≠ {_hexDiffIndices.Count} 处字节差异" : "✅ 字节一致";
+        RedrawHexMinimap();
     }
-
-    private void OnNextHexDiffClick(object sender, RoutedEventArgs e) => JumpHexDiff(1);
-    private void OnPrevHexDiffClick(object sender, RoutedEventArgs e) => JumpHexDiff(-1);
 
     private void JumpHexDiff(int delta)
     {
@@ -774,6 +807,6 @@ public partial class DiffView : UserControl
         int idx = _hexDiffIndices[_hexDiffCursor];
         HexDiffList.SelectedIndex = idx;
         HexDiffList.ScrollIntoView(_visibleHexRows[idx]);
-        HexNavText.Text = $"差异 {_hexDiffCursor + 1} / {_hexDiffIndices.Count}";
+        GlobalDiffBadge.Text = $"差异 {_hexDiffCursor + 1} / {_hexDiffIndices.Count}";
     }
 }

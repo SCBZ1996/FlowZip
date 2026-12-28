@@ -5,143 +5,182 @@
              AllowDrop="True"
              PreviewDragOver="OnDiffDragOver"
              Drop="OnDiffDrop">
-    <Grid Margin="16,12">
+    <UserControl.Resources>
+        <!-- BC5-Style Compact Ribbon Button -->
+        <Style x:Key="BcRibbonBtn" TargetType="Button" BasedOn="{StaticResource GhostButton}">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Padding" Value="10,5"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Margin" Value="0,0,4,0"/>
+        </Style>
+        <Style x:Key="BcRibbonBtnActive" TargetType="Button" BasedOn="{StaticResource AccentButton}">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Padding" Value="10,5"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Margin" Value="0,0,4,0"/>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="14,10">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,10">
-            <StackPanel DockPanel.Dock="Left">
-                <TextBlock Text="⚖️ 专业文件与表格对比（Beyond Compare 5 风格）" Foreground="{StaticResource TextPrimaryBrush}" FontSize="18" FontWeight="SemiBold"/>
-                <TextBlock Text="自动识别格式：拖入 .xlsx/.csv 自动进入表格主键对比 · 拖入代码/文本进入双栏对比 · 拖入二进制/.bytes 进入十六进制对比 · 拖入文件夹进入目录同步" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,3,0,0"/>
-            </StackPanel>
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Text="🕒 历史:" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                <ComboBox x:Name="DiffHistoryCombo" Width="270" Height="30" Margin="0,0,6,0" SelectionChanged="OnDiffHistorySelected" ToolTip="选择历史对比会话一键复现"/>
-                <Button Style="{StaticResource GhostButton}" Content="清空" Padding="8,4" Click="OnClearDiffHistoryClick" ToolTip="清空对比历史记录"/>
-            </StackPanel>
-        </DockPanel>
+        <!-- BC5 Top Unified Session Ribbon -->
+        <Border Grid.Row="0" Background="#CC111827" BorderBrush="{StaticResource GlassBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="12,8" Margin="0,0,0,10">
+            <DockPanel LastChildFill="False">
+                <!-- Left: BC5 Iconic Filter & Jump Controls -->
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="⚖️ Beyond Compare 视图" Foreground="{StaticResource AccentCyanBrush}" FontWeight="Bold" FontSize="13" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                    <Border Background="#1AFFFFFF" CornerRadius="8" Padding="3" Margin="0,0,10,0">
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="BtnFilterAll" Style="{StaticResource BcRibbonBtn}" Content="⊞ 全部" Click="OnRibbonFilterAllClick" Margin="0,0,2,0"/>
+                            <Button x:Name="BtnFilterDiff" Style="{StaticResource BcRibbonBtnActive}" Content="≠ 差别" Click="OnRibbonFilterDiffClick" Margin="0,0,2,0"/>
+                            <Button x:Name="BtnFilterSame" Style="{StaticResource BcRibbonBtn}" Content="= 相同" Click="OnRibbonFilterSameClick" Margin="0"/>
+                        </StackPanel>
+                    </Border>
+                    <Button Style="{StaticResource BcRibbonBtn}" Content="⬇ 下一个差异" Click="OnRibbonNextDiffClick"/>
+                    <Button Style="{StaticResource BcRibbonBtn}" Content="⬆ 上一个差异" Click="OnRibbonPrevDiffClick"/>
+                    <Button Style="{StaticResource BcRibbonBtn}" Content="⇄ 交换" Click="OnRibbonSwapClick"/>
+                    <Button Style="{StaticResource BcRibbonBtn}" Content="↻ 重载" Click="OnRibbonReloadClick"/>
+                    <TextBlock x:Name="GlobalDiffBadge" Text="" Foreground="#FCD34D" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                </StackPanel>
 
-        <TabControl x:Name="DiffTabs" Grid.Row="1">
-            <!-- 0. Beyond Compare Style Table / Excel Compare (.xlsx / .csv / .tsv) -->
+                <!-- Right: Saved / Recent Sessions History -->
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="🕒 历史:" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <ComboBox x:Name="DiffHistoryCombo" Width="250" Height="28" Margin="0,0,5,0" SelectionChanged="OnDiffHistorySelected" ToolTip="选择历史对比会话一键复现"/>
+                    <Button Style="{StaticResource BcRibbonBtn}" Content="清空" Click="OnClearDiffHistoryClick" Margin="0"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <TabControl x:Name="DiffTabs" Grid.Row="1" SelectionChanged="OnActiveTabChanged">
+            <!-- 0. BC5 Table / Excel Compare (.xlsx / .csv / .tsv) -->
             <TabItem Header="📊 表格 / Excel 对比">
-                <Grid Margin="10">
+                <Grid Margin="8">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="6"/>
-                        <RowDefinition Height="165"/>
+                        <RowDefinition Height="160"/>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
-                    <!-- Left / Right Table Pickers -->
+                    <!-- BC5 Dual-Pane File Path + Metadata Strip -->
                     <Grid Grid.Row="0" Margin="0,0,0,8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="10"/>
                             <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBox x:Name="TableLeftBox" Grid.Column="0" Style="{StaticResource ModernTextBox}" Margin="0,0,6,0" AllowDrop="True" PreviewDragOver="OnDiffDragOver" PreviewDrop="OnTableLeftDrop" ToolTip="左侧表格 (.xlsx/.csv/.tsv，可直接拖入)"/>
-                        <Button Grid.Column="1" Style="{StaticResource ModernButton}" Content="左表格" Click="OnPickTableLeftClick" Margin="0,0,6,0"/>
-                        <Button Grid.Column="2" Style="{StaticResource GhostButton}" Content="⇄" Click="OnSwapTableFilesClick" Margin="0,0,6,0" ToolTip="交换左右表格"/>
-                        <TextBox x:Name="TableRightBox" Grid.Column="3" Style="{StaticResource ModernTextBox}" Margin="0,0,6,0" AllowDrop="True" PreviewDragOver="OnDiffDragOver" PreviewDrop="OnTableRightDrop" ToolTip="右侧表格 (.xlsx/.csv/.tsv，可直接拖入)"/>
-                        <StackPanel Grid.Column="4" Orientation="Horizontal">
-                            <Button Style="{StaticResource ModernButton}" Content="右表格" Click="OnPickTableRightClick" Margin="0,0,6,0"/>
-                            <Button Style="{StaticResource AccentButton}" Content="⚡ 对比表格" Click="OnRunTableDiffClick"/>
-                        </StackPanel>
+                        <Border Grid.Column="0" Background="#99121826" BorderBrush="#26334A" BorderThickness="1" CornerRadius="8" Padding="8,6">
+                            <StackPanel>
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="📂" Padding="7,3" Margin="6,0,0,0" Click="OnPickTableLeftClick" ToolTip="选择左侧表格"/>
+                                    <TextBox x:Name="TableLeftBox" Style="{StaticResource ModernTextBox}" Height="28" FontSize="12" AllowDrop="True" PreviewDragOver="OnDiffDragOver" PreviewDrop="OnTableLeftDrop" ToolTip="左侧表格 (.xlsx/.csv/.tsv，可直接拖入)"/>
+                                </DockPanel>
+                                <TextBlock x:Name="TableLeftMeta" Text="左侧基准表格（拖入 .xlsx / .csv / .tsv）" Foreground="#8EA3C0" FontSize="11" Margin="2,4,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="2" Background="#99121826" BorderBrush="#26334A" BorderThickness="1" CornerRadius="8" Padding="8,6">
+                            <StackPanel>
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource AccentButton}" Content="⚡" Padding="9,3" Margin="6,0,0,0" Click="OnRunTableDiffClick" ToolTip="开始比对"/>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="📂" Padding="7,3" Margin="6,0,0,0" Click="OnPickTableRightClick" ToolTip="选择右侧表格"/>
+                                    <TextBox x:Name="TableRightBox" Style="{StaticResource ModernTextBox}" Height="28" FontSize="12" AllowDrop="True" PreviewDragOver="OnDiffDragOver" PreviewDrop="OnTableRightDrop" ToolTip="右侧表格 (.xlsx/.csv/.tsv，可直接拖入)"/>
+                                </DockPanel>
+                                <TextBlock x:Name="TableRightMeta" Text="右侧对比表格（拖入 .xlsx / .csv / .tsv）" Foreground="#8EA3C0" FontSize="11" Margin="2,4,0,0"/>
+                            </StackPanel>
+                        </Border>
                     </Grid>
 
-                    <!-- Beyond Compare Table Toolbar -->
-                    <DockPanel Grid.Row="1" LastChildFill="False" Margin="0,0,0,8">
+                    <!-- Table Rules & Search Strip -->
+                    <DockPanel Grid.Row="1" LastChildFill="False" Margin="0,0,0,6">
                         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="Sheet:" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                            <ComboBox x:Name="TableSheetCombo" Width="130" Height="28" Margin="0,0,8,0" SelectionChanged="OnTableSheetChanged"/>
-                            <ComboBox x:Name="TableAlignCombo" Width="132" Height="28" Margin="0,0,8,0" SelectionChanged="OnTableOptionChanged">
+                            <ComboBox x:Name="TableSheetCombo" Width="128" Height="27" Margin="0,0,8,0" SelectionChanged="OnTableSheetChanged"/>
+                            <ComboBox x:Name="TableAlignCombo" Width="134" Height="27" Margin="0,0,8,0" SelectionChanged="OnTableOptionChanged">
                                 <ComboBoxItem Content="🔑 第1列主键对齐" Tag="key" IsSelected="True"/>
                                 <ComboBoxItem Content="🔢 按行号逐行对齐" Tag="row"/>
                             </ComboBox>
-                            <ComboBox x:Name="TableFilterCombo" Width="108" Height="28" Margin="0,0,8,0" SelectionChanged="OnTableFilterChanged">
-                                <ComboBoxItem Content="显示全部" Tag="all"/>
-                                <ComboBoxItem Content="仅显示差异" Tag="diff" IsSelected="True"/>
-                                <ComboBoxItem Content="仅修改行" Tag="changed"/>
-                                <ComboBoxItem Content="仅右侧新增" Tag="added"/>
-                                <ComboBoxItem Content="仅左侧独有" Tag="removed"/>
-                                <ComboBoxItem Content="仅完全一致" Tag="same"/>
-                            </ComboBox>
-                            <CheckBox x:Name="TableIgnoreWsCheck" Content="忽略首尾空白" VerticalAlignment="Center" Margin="0,0,8,0" Checked="OnTableOptionChanged" Unchecked="OnTableOptionChanged"/>
+                            <CheckBox x:Name="TableIgnoreWsCheck" Content="忽略首尾空白" VerticalAlignment="Center" Margin="0,0,10,0" Checked="OnTableOptionChanged" Unchecked="OnTableOptionChanged"/>
                             <CheckBox x:Name="TableIgnoreCaseCheck" Content="忽略大小写" VerticalAlignment="Center" Margin="0,0,8,0" Checked="OnTableOptionChanged" Unchecked="OnTableOptionChanged"/>
-                            <Button Style="{StaticResource GhostButton}" Content="⬆ 上一差异" Padding="7,3" Click="OnPrevTableDiffClick" Margin="0,0,4,0"/>
-                            <Button Style="{StaticResource GhostButton}" Content="⬇ 下一差异" Padding="7,3" Click="OnNextTableDiffClick" Margin="0,0,6,0"/>
-                            <TextBlock x:Name="TableNavText" Text="" Foreground="{StaticResource AccentCyanBrush}" FontSize="12" VerticalAlignment="Center"/>
                         </StackPanel>
-
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBox x:Name="TableSearchBox" Style="{StaticResource ModernTextBox}" Width="145" Height="28" Margin="0,0,8,0" TextChanged="OnTableSearchChanged" ToolTip="按主键或单元格内容筛选"/>
-                            <Button Style="{StaticResource GhostButton}" Content="📄 导出CSV" Padding="8,4" Click="OnExportTableCsvClick" Margin="0,0,4,0"/>
-                            <Button Style="{StaticResource ModernButton}" Content="💾 导出HTML" Padding="8,4" Click="OnExportTableHtmlClick"/>
+                            <TextBox x:Name="TableSearchBox" Style="{StaticResource ModernTextBox}" Width="165" Height="27" Margin="0,0,8,0" TextChanged="OnTableSearchChanged" ToolTip="按主键/列名/内容实时过滤"/>
+                            <Button Style="{StaticResource GhostButton}" Content="📄 CSV" Padding="8,3" Click="OnExportTableCsvClick" Margin="0,0,4,0"/>
+                            <Button Style="{StaticResource ModernButton}" Content="💾 HTML报告" Padding="8,3" Click="OnExportTableHtmlClick"/>
                         </StackPanel>
                     </DockPanel>
 
-                    <!-- Main Synchronized Table Diff List -->
-                    <ListView x:Name="TableDiffList" Grid.Row="2" Background="#45080D18" BorderThickness="1" BorderBrush="{StaticResource BorderSubtleBrush}"
-                              VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
-                              SelectionChanged="OnTableRowSelected" ItemContainerStyle="{StaticResource DarkListViewItem}">
-                        <ListView.View>
-                            <GridView ColumnHeaderContainerStyle="{StaticResource DarkGridViewColumnHeader}">
-                                <GridViewColumn Header="状态" Width="82">
-                                    <GridViewColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <Border Background="{Binding RowBgHex}" CornerRadius="5" Padding="6,2">
-                                                <TextBlock Text="{Binding StatusBadge}" Foreground="{Binding StatusColorHex}" FontWeight="Bold" FontSize="11.5"/>
-                                            </Border>
-                                        </DataTemplate>
-                                    </GridViewColumn.CellTemplate>
-                                </GridViewColumn>
-                                <GridViewColumn Header="主键 / ID" Width="175" DisplayMemberBinding="{Binding KeyText}"/>
-                                <GridViewColumn Header="左行" Width="52" DisplayMemberBinding="{Binding LeftRowNo}"/>
-                                <GridViewColumn Header="右行" Width="52" DisplayMemberBinding="{Binding RightRowNo}"/>
-                                <GridViewColumn Header="差异列摘要" Width="210" DisplayMemberBinding="{Binding DiffColumnsSummary}"/>
-                                <GridViewColumn Header="左侧差异内容预览" Width="245" DisplayMemberBinding="{Binding LeftPreview}"/>
-                                <GridViewColumn Header="右侧差异内容预览" Width="245" DisplayMemberBinding="{Binding RightPreview}"/>
-                            </GridView>
-                        </ListView.View>
-                    </ListView>
+                    <!-- BC5 Overview Minimap (Left Edge) + Synchronized Table Diff Grid -->
+                    <Grid Grid.Row="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Background="#161C29" BorderBrush="#26334A" BorderThickness="1,1,0,1" Cursor="Hand" MouseLeftButtonDown="OnTableMinimapClick" ToolTip="差异位置缩略图（点击快速跳转）">
+                            <Canvas x:Name="TableMinimapCanvas" ClipToBounds="True" SizeChanged="OnTableMinimapSizeChanged"/>
+                        </Border>
+                        <ListView x:Name="TableDiffList" Grid.Column="1" Background="#121620" BorderThickness="1" BorderBrush="#26334A"
+                                  VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                                  SelectionChanged="OnTableRowSelected" ItemContainerStyle="{StaticResource DarkListViewItem}">
+                            <ListView.View>
+                                <GridView ColumnHeaderContainerStyle="{StaticResource DarkGridViewColumnHeader}">
+                                    <GridViewColumn Header="状态" Width="80">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{Binding RowBgHex}" CornerRadius="4" Padding="6,1.5">
+                                                    <TextBlock Text="{Binding StatusBadge}" Foreground="{Binding StatusColorHex}" FontWeight="Bold" FontSize="11.5"/>
+                                                </Border>
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Header="主键 / ID" Width="165" DisplayMemberBinding="{Binding KeyText}"/>
+                                    <GridViewColumn Header="左行" Width="50" DisplayMemberBinding="{Binding LeftRowNo}"/>
+                                    <GridViewColumn Header="右行" Width="50" DisplayMemberBinding="{Binding RightRowNo}"/>
+                                    <GridViewColumn Header="差异列摘要" Width="210" DisplayMemberBinding="{Binding DiffColumnsSummary}"/>
+                                    <GridViewColumn Header="左侧差异值" Width="250" DisplayMemberBinding="{Binding LeftPreview}"/>
+                                    <GridViewColumn Header="右侧差异值" Width="250" DisplayMemberBinding="{Binding RightPreview}"/>
+                                </GridView>
+                            </ListView.View>
+                        </ListView>
+                    </Grid>
 
                     <GridSplitter Grid.Row="3" Height="6" HorizontalAlignment="Stretch" Background="Transparent" Cursor="SizeNS"/>
 
-                    <!-- Beyond Compare Bottom Cell-by-Cell Detail Inspector -->
-                    <Border Grid.Row="4" Background="#550B1120" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="10" Padding="10,8">
+                    <!-- BC5 Bottom Cell-by-Cell Detail Pane -->
+                    <Border Grid.Row="4" Background="#121620" BorderBrush="#26334A" BorderThickness="1" CornerRadius="8" Padding="10,6">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="*"/>
                             </Grid.RowDefinitions>
-                            <TextBlock x:Name="CellInspectorTitle" Grid.Row="0" Text="🔎 选中行逐列差异明细（点击上方任意差异行查看该行所有变动单元格的完整左右对照）"
-                                       Foreground="{StaticResource AccentCyanBrush}" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                            <TextBlock x:Name="CellInspectorTitle" Grid.Row="0" Text="🔎 选中行逐列差异明细（点击上方任意差异行，并排查看该行每个变动单元格）"
+                                       Foreground="{StaticResource AccentCyanBrush}" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,5"/>
                             <ListView x:Name="CellDiffDetailList" Grid.Row="1" Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource DarkListViewItem}">
                                 <ListView.View>
                                     <GridView ColumnHeaderContainerStyle="{StaticResource DarkGridViewColumnHeader}">
                                         <GridViewColumn Header="差异列名" Width="150" DisplayMemberBinding="{Binding ColumnName}"/>
-                                        <GridViewColumn Header="状态" Width="76" DisplayMemberBinding="{Binding Status}"/>
-                                        <GridViewColumn Header="左侧完整值" Width="400" DisplayMemberBinding="{Binding LeftValue}"/>
-                                        <GridViewColumn Header="右侧完整值" Width="400" DisplayMemberBinding="{Binding RightValue}"/>
+                                        <GridViewColumn Header="状态" Width="74" DisplayMemberBinding="{Binding Status}"/>
+                                        <GridViewColumn Header="左侧完整值" Width="410" DisplayMemberBinding="{Binding LeftValue}"/>
+                                        <GridViewColumn Header="右侧完整值" Width="410" DisplayMemberBinding="{Binding RightValue}"/>
                                     </GridView>
                                 </ListView.View>
                             </ListView>
                         </Grid>
                     </Border>
 
-                    <TextBlock x:Name="TableDiffStatus" Grid.Row="5" Text="拖入或选择两个 .xlsx / .csv / .tsv 表格文件即可按主键精准比对（免装 Office，绝不乱码）。" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,8,0,0"/>
+                    <TextBlock x:Name="TableDiffStatus" Grid.Row="5" Text="拖入或选择两个 .xlsx / .csv / .tsv 表格文件即可按主键精准比对（免装 Office，绝不乱码）。" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5" Margin="0,6,0,0"/>
                 </Grid>
             </TabItem>
 
-            <!-- 1. Side-by-Side Text / Code Compare -->
+            <!-- 1. BC5 Side-by-Side Text / Code Compare -->
             <TabItem Header="📄 双栏文本 / 代码对比">
-                <Grid Margin="10">
+                <Grid Margin="8">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
@@ -149,93 +188,103 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
+                    <!-- Dual Path + Metadata Strip -->
                     <Grid Grid.Row="0" Margin="0,0,0,8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="10"/>
                             <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBox x:Name="LeftFileBox" Grid.Column="0" Style="{StaticResource ModernTextBox}" Margin="0,0,6,0" AllowDrop="True" PreviewDragOver="OnDiffDragOver" PreviewDrop="OnLeftFileDrop" ToolTip="左侧基准文件（可直接拖入）"/>
-                        <Button Grid.Column="1" Style="{StaticResource ModernButton}" Content="左文件" Click="OnPickLeftFileClick" Margin="0,0,6,0"/>
-                        <Button Grid.Column="2" Style="{StaticResource GhostButton}" Content="⇄" Click="OnSwapTextFilesClick" Margin="0,0,6,0" ToolTip="交换左右文件"/>
-                        <TextBox x:Name="RightFileBox" Grid.Column="3" Style="{StaticResource ModernTextBox}" Margin="0,0,6,0" AllowDrop="True" PreviewDragOver="OnDiffDragOver" PreviewDrop="OnRightFileDrop" ToolTip="右侧对比文件（可直接拖入）"/>
-                        <StackPanel Grid.Column="4" Orientation="Horizontal">
-                            <Button Style="{StaticResource ModernButton}" Content="右文件" Click="OnPickRightFileClick" Margin="0,0,6,0"/>
-                            <Button Style="{StaticResource AccentButton}" Content="⚡ 对比" Click="OnRunTextDiffClick"/>
-                        </StackPanel>
+                        <Border Grid.Column="0" Background="#99121826" BorderBrush="#26334A" BorderThickness="1" CornerRadius="8" Padding="8,6">
+                            <StackPanel>
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="📂" Padding="7,3" Margin="6,0,0,0" Click="OnPickLeftFileClick"/>
+                                    <TextBox x:Name="LeftFileBox" Style="{StaticResource ModernTextBox}" Height="28" FontSize="12" AllowDrop="True" PreviewDragOver="OnDiffDragOver" PreviewDrop="OnLeftFileDrop"/>
+                                </DockPanel>
+                                <TextBlock x:Name="TextLeftMeta" Text="左侧基准文件" Foreground="#8EA3C0" FontSize="11" Margin="2,4,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="2" Background="#99121826" BorderBrush="#26334A" BorderThickness="1" CornerRadius="8" Padding="8,6">
+                            <StackPanel>
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource AccentButton}" Content="⚡" Padding="9,3" Margin="6,0,0,0" Click="OnRunTextDiffClick"/>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="📂" Padding="7,3" Margin="6,0,0,0" Click="OnPickRightFileClick"/>
+                                    <TextBox x:Name="RightFileBox" Style="{StaticResource ModernTextBox}" Height="28" FontSize="12" AllowDrop="True" PreviewDragOver="OnDiffDragOver" PreviewDrop="OnRightFileDrop"/>
+                                </DockPanel>
+                                <TextBlock x:Name="TextRightMeta" Text="右侧对比文件" Foreground="#8EA3C0" FontSize="11" Margin="2,4,0,0"/>
+                            </StackPanel>
+                        </Border>
                     </Grid>
 
-                    <DockPanel Grid.Row="1" LastChildFill="False" Margin="0,0,0,8">
+                    <DockPanel Grid.Row="1" LastChildFill="False" Margin="0,0,0,6">
                         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                            <ComboBox x:Name="TextFilterCombo" Width="114" Height="28" Margin="0,0,10,0" SelectionChanged="OnTextFilterChanged">
-                                <ComboBoxItem Content="显示全部" Tag="all" IsSelected="True"/>
-                                <ComboBoxItem Content="仅显示差异" Tag="diff"/>
-                                <ComboBoxItem Content="仅显示相同" Tag="same"/>
-                            </ComboBox>
-                            <CheckBox x:Name="IgnoreWsCheck" Content="忽略空白" VerticalAlignment="Center" Margin="0,0,10,0" Checked="OnDiffOptionChanged" Unchecked="OnDiffOptionChanged"/>
+                            <CheckBox x:Name="IgnoreWsCheck" Content="忽略空白" VerticalAlignment="Center" Margin="0,0,12,0" Checked="OnDiffOptionChanged" Unchecked="OnDiffOptionChanged"/>
                             <CheckBox x:Name="IgnoreCaseCheck" Content="忽略大小写" VerticalAlignment="Center" Margin="0,0,12,0" Checked="OnDiffOptionChanged" Unchecked="OnDiffOptionChanged"/>
-                            <Button Style="{StaticResource GhostButton}" Content="⬆ 上一差异" Padding="8,3" Click="OnPrevDiffClick" Margin="0,0,4,0"/>
-                            <Button Style="{StaticResource GhostButton}" Content="⬇ 下一差异" Padding="8,3" Click="OnNextDiffClick" Margin="0,0,8,0"/>
-                            <TextBlock x:Name="DiffNavText" Text="" Foreground="{StaticResource AccentCyanBrush}" FontSize="12" VerticalAlignment="Center"/>
                         </StackPanel>
-
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button Style="{StaticResource GhostButton}" Content="→ 合并到右" Padding="8,3" Click="OnMergeLeftToRightClick" Margin="0,0,4,0"/>
                             <Button Style="{StaticResource GhostButton}" Content="← 合并到左" Padding="8,3" Click="OnMergeRightToLeftClick" Margin="0,0,6,0"/>
-                            <Button Style="{StaticResource ModernButton}" Content="💾 导出 HTML 报告" Padding="9,4" Click="OnExportHtmlReportClick"/>
+                            <Button Style="{StaticResource ModernButton}" Content="💾 导出 HTML" Padding="8,3" Click="OnExportHtmlReportClick"/>
                         </StackPanel>
                     </DockPanel>
 
-                    <ListView x:Name="TextDiffList" Grid.Row="2" Background="#45080D18" BorderThickness="1" BorderBrush="{StaticResource BorderSubtleBrush}"
-                              FontFamily="Consolas" FontSize="12.5" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
-                              HorizontalContentAlignment="Stretch">
-                        <ListView.ItemContainerStyle>
-                            <Style TargetType="ListViewItem">
-                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                                <Setter Property="Padding" Value="0"/>
-                                <Setter Property="Margin" Value="0"/>
-                                <Setter Property="Background" Value="Transparent"/>
-                            </Style>
-                        </ListView.ItemContainerStyle>
-                        <ListView.ItemTemplate>
-                            <DataTemplate>
-                                <Grid Margin="0,0.5">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="42"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="26"/>
-                                        <ColumnDefinition Width="42"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <Border Grid.Column="0" Background="{Binding LeftBgHex}" Padding="4,2">
-                                        <TextBlock Text="{Binding LeftLineNo}" Foreground="#64748B" TextAlignment="Right"/>
-                                    </Border>
-                                    <Border Grid.Column="1" Background="{Binding LeftBgHex}" Padding="6,2" BorderBrush="#18FFFFFF" BorderThickness="0,0,1,0">
-                                        <TextBlock Text="{Binding LeftText}" Foreground="#F1F5F9" TextTrimming="None"/>
-                                    </Border>
-                                    <Border Grid.Column="2" Background="#220F172A" Padding="2,2">
-                                        <TextBlock Text="{Binding Marker}" Foreground="{Binding MarkerColorHex}" FontWeight="Bold" TextAlignment="Center"/>
-                                    </Border>
-                                    <Border Grid.Column="3" Background="{Binding RightBgHex}" Padding="4,2">
-                                        <TextBlock Text="{Binding RightLineNo}" Foreground="#64748B" TextAlignment="Right"/>
-                                    </Border>
-                                    <Border Grid.Column="4" Background="{Binding RightBgHex}" Padding="6,2">
-                                        <TextBlock Text="{Binding RightText}" Foreground="#F1F5F9" TextTrimming="None"/>
-                                    </Border>
-                                </Grid>
-                            </DataTemplate>
-                        </ListView.ItemTemplate>
-                    </ListView>
+                    <Grid Grid.Row="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Background="#161C29" BorderBrush="#26334A" BorderThickness="1,1,0,1" Cursor="Hand" MouseLeftButtonDown="OnTextMinimapClick" ToolTip="差异缩略图（点击快速跳转）">
+                            <Canvas x:Name="TextMinimapCanvas" ClipToBounds="True" SizeChanged="OnTextMinimapSizeChanged"/>
+                        </Border>
+                        <ListView x:Name="TextDiffList" Grid.Column="1" Background="#121620" BorderThickness="1" BorderBrush="#26334A"
+                                  FontFamily="Consolas" FontSize="12.5" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                                  HorizontalContentAlignment="Stretch">
+                            <ListView.ItemContainerStyle>
+                                <Style TargetType="ListViewItem">
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                    <Setter Property="Padding" Value="0"/>
+                                    <Setter Property="Margin" Value="0"/>
+                                    <Setter Property="Background" Value="Transparent"/>
+                                </Style>
+                            </ListView.ItemContainerStyle>
+                            <ListView.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,0.5">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="44"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="24"/>
+                                            <ColumnDefinition Width="44"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.Column="0" Background="{Binding LeftBgHex}" Padding="4,2">
+                                            <TextBlock Text="{Binding LeftLineNo}" Foreground="#64748B" TextAlignment="Right"/>
+                                        </Border>
+                                        <Border Grid.Column="1" Background="{Binding LeftBgHex}" Padding="6,2" BorderBrush="#26334A" BorderThickness="0,0,1,0">
+                                            <TextBlock Text="{Binding LeftText}" Foreground="#E2E8F0" TextTrimming="None"/>
+                                        </Border>
+                                        <Border Grid.Column="2" Background="#182032" Padding="2,2">
+                                            <TextBlock Text="{Binding Marker}" Foreground="{Binding MarkerColorHex}" FontWeight="Bold" TextAlignment="Center"/>
+                                        </Border>
+                                        <Border Grid.Column="3" Background="{Binding RightBgHex}" Padding="4,2">
+                                            <TextBlock Text="{Binding RightLineNo}" Foreground="#64748B" TextAlignment="Right"/>
+                                        </Border>
+                                        <Border Grid.Column="4" Background="{Binding RightBgHex}" Padding="6,2">
+                                            <TextBlock Text="{Binding RightText}" Foreground="#E2E8F0" TextTrimming="None"/>
+                                        </Border>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+                    </Grid>
 
-                    <TextBlock x:Name="TextDiffStatus" Grid.Row="3" Text="拖入或选择两个文本/代码文件即可左右并排对比（拖入 .xlsx/.csv 会自动切换至专业表格对比）。" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,8,0,0"/>
+                    <TextBlock x:Name="TextDiffStatus" Grid.Row="3" Text="拖入或选择两个文本/代码文件即可左右并排对比。" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5" Margin="0,6,0,0"/>
                 </Grid>
             </TabItem>
 
-            <!-- 2. Folder Compare & Bidirectional Sync -->
+            <!-- 2. BC5 Folder Compare & Bidirectional Sync -->
             <TabItem Header="📁 双目录对比与同步">
-                <Grid Margin="10">
+                <Grid Margin="8">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
@@ -246,37 +295,33 @@
                     <Grid Grid.Row="0" Margin="0,0,0,8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="10"/>
                             <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBox x:Name="LeftDirBox" Grid.Column="0" Style="{StaticResource ModernTextBox}" Margin="0,0,6,0" AllowDrop="True" PreviewDragOver="OnDiffDragOver" PreviewDrop="OnLeftDirDrop" ToolTip="左侧基准目录（可直接拖入文件夹）"/>
-                        <Button Grid.Column="1" Style="{StaticResource ModernButton}" Content="左目录" Click="OnPickLeftDirClick" Margin="0,0,12,0"/>
-                        <TextBox x:Name="RightDirBox" Grid.Column="2" Style="{StaticResource ModernTextBox}" Margin="0,0,6,0" AllowDrop="True" PreviewDragOver="OnDiffDragOver" PreviewDrop="OnRightDirDrop" ToolTip="右侧对比目录（可直接拖入文件夹）"/>
-                        <StackPanel Grid.Column="3" Orientation="Horizontal">
-                            <Button Style="{StaticResource ModernButton}" Content="右目录" Click="OnPickRightDirClick" Margin="0,0,6,0"/>
-                            <Button Style="{StaticResource AccentButton}" Content="⚡ 扫描差异" Click="OnRunFolderDiffClick"/>
-                        </StackPanel>
+                        <Border Grid.Column="0" Background="#99121826" BorderBrush="#26334A" BorderThickness="1" CornerRadius="8" Padding="8,6">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="📂" Padding="7,3" Margin="6,0,0,0" Click="OnPickLeftDirClick"/>
+                                <TextBox x:Name="LeftDirBox" Style="{StaticResource ModernTextBox}" Height="28" FontSize="12" AllowDrop="True" PreviewDragOver="OnDiffDragOver" PreviewDrop="OnLeftDirDrop"/>
+                            </DockPanel>
+                        </Border>
+                        <Border Grid.Column="2" Background="#99121826" BorderBrush="#26334A" BorderThickness="1" CornerRadius="8" Padding="8,6">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource AccentButton}" Content="⚡" Padding="9,3" Margin="6,0,0,0" Click="OnRunFolderDiffClick"/>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="📂" Padding="7,3" Margin="6,0,0,0" Click="OnPickRightDirClick"/>
+                                <TextBox x:Name="RightDirBox" Style="{StaticResource ModernTextBox}" Height="28" FontSize="12" AllowDrop="True" PreviewDragOver="OnDiffDragOver" PreviewDrop="OnRightDirDrop"/>
+                            </DockPanel>
+                        </Border>
                     </Grid>
 
-                    <DockPanel Grid.Row="1" LastChildFill="False" Margin="0,0,0,8">
-                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                            <ComboBox x:Name="FolderFilterCombo" Width="120" Height="28" Margin="0,0,10,0" SelectionChanged="OnFolderFilterChanged">
-                                <ComboBoxItem Content="显示全部" Tag="all" IsSelected="True"/>
-                                <ComboBoxItem Content="仅差异与独有" Tag="diff"/>
-                                <ComboBoxItem Content="仅左侧存在" Tag="left"/>
-                                <ComboBoxItem Content="仅右侧存在" Tag="right"/>
-                                <ComboBoxItem Content="仅完全一致" Tag="same"/>
-                            </ComboBox>
-                            <TextBlock Text="💡 双击「内容不同」的文件自动按类型打开表格/文本/十六进制对比" Foreground="{StaticResource AccentCyanBrush}" FontSize="12" VerticalAlignment="Center"/>
-                        </StackPanel>
+                    <DockPanel Grid.Row="1" LastChildFill="False" Margin="0,0,0,6">
+                        <TextBlock DockPanel.Dock="Left" Text="💡 双击「内容不同」的文件将自动进入表格 / 文本 / 十六进制专业对比" Foreground="{StaticResource AccentCyanBrush}" FontSize="12" VerticalAlignment="Center"/>
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Button Style="{StaticResource ModernButton}" Content="→ 同步选中到右侧" Padding="9,4" Click="OnSyncLeftToRightClick" Margin="0,0,6,0"/>
-                            <Button Style="{StaticResource ModernButton}" Content="← 同步选中到左侧" Padding="9,4" Click="OnSyncRightToLeftClick"/>
+                            <Button Style="{StaticResource ModernButton}" Content="→ 同步选中到右侧" Padding="9,3" Click="OnSyncLeftToRightClick" Margin="0,0,6,0"/>
+                            <Button Style="{StaticResource ModernButton}" Content="← 同步选中到左侧" Padding="9,3" Click="OnSyncRightToLeftClick"/>
                         </StackPanel>
                     </DockPanel>
 
-                    <ListView x:Name="FolderDiffList" Grid.Row="2" Background="#45080D18" BorderThickness="1" BorderBrush="{StaticResource BorderSubtleBrush}"
+                    <ListView x:Name="FolderDiffList" Grid.Row="2" Background="#121620" BorderThickness="1" BorderBrush="#26334A"
                               SelectionMode="Extended" ItemContainerStyle="{StaticResource DarkListViewItem}" MouseDoubleClick="OnFolderDiffDoubleClick">
                         <ListView.View>
                             <GridView ColumnHeaderContainerStyle="{StaticResource DarkGridViewColumnHeader}">
@@ -290,71 +335,95 @@
                         </ListView.View>
                     </ListView>
 
-                    <TextBlock x:Name="FolderDiffStatus" Grid.Row="3" Text="拖入或选择两个文件夹后点击扫描差异（按 SHA256 精确校验内容一致性）。" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,8,0,0"/>
+                    <TextBlock x:Name="FolderDiffStatus" Grid.Row="3" Text="拖入或选择两个文件夹后点击扫描差异（SHA256 精确校验）。" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5" Margin="0,6,0,0"/>
                 </Grid>
             </TabItem>
 
-            <!-- 3. Binary / Hex Compare (Beyond Compare 5 Red/Dark Style) -->
+            <!-- 3. BC5 Binary / Hex Compare (Authentic Dark Crimson Diff Style + Left Minimap) -->
             <TabItem Header="🔢 十六进制对比 (Hex)">
-                <Grid Margin="10">
+                <Grid Margin="8">
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
+                    <!-- Dual Path + Timestamp/Bytes Strip (BC5 Exact Layout) -->
                     <Grid Grid.Row="0" Margin="0,0,0,8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="10"/>
                             <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBox x:Name="HexLeftBox" Grid.Column="0" Style="{StaticResource ModernTextBox}" Margin="0,0,6,0" AllowDrop="True" PreviewDragOver="OnDiffDragOver" PreviewDrop="OnHexLeftDrop" ToolTip="左侧二进制文件（可直接拖入）"/>
-                        <Button Grid.Column="1" Style="{StaticResource ModernButton}" Content="左文件" Click="OnPickHexLeftClick" Margin="0,0,10,0"/>
-                        <TextBox x:Name="HexRightBox" Grid.Column="2" Style="{StaticResource ModernTextBox}" Margin="0,0,6,0" AllowDrop="True" PreviewDragOver="OnDiffDragOver" PreviewDrop="OnHexRightDrop" ToolTip="右侧二进制文件（可直接拖入）"/>
-                        <StackPanel Grid.Column="3" Orientation="Horizontal">
-                            <Button Style="{StaticResource ModernButton}" Content="右文件" Click="OnPickHexRightClick" Margin="0,0,6,0"/>
-                            <Button Style="{StaticResource AccentButton}" Content="🔍 开始比对" Click="OnRunHexDiffClick"/>
-                        </StackPanel>
+                        <Border Grid.Column="0" Background="#99121826" BorderBrush="#26334A" BorderThickness="1" CornerRadius="8" Padding="8,6">
+                            <StackPanel>
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="📂" Padding="7,3" Margin="6,0,0,0" Click="OnPickHexLeftClick"/>
+                                    <TextBox x:Name="HexLeftBox" Style="{StaticResource ModernTextBox}" Height="28" FontSize="12" AllowDrop="True" PreviewDragOver="OnDiffDragOver" PreviewDrop="OnHexLeftDrop"/>
+                                </DockPanel>
+                                <TextBlock x:Name="HexLeftMeta" Text="左侧二进制文件（支持 .bytes / .dll / .exe）" Foreground="#8EA3C0" FontSize="11" Margin="2,4,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="2" Background="#99121826" BorderBrush="#26334A" BorderThickness="1" CornerRadius="8" Padding="8,6">
+                            <StackPanel>
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource AccentButton}" Content="⚡" Padding="9,3" Margin="6,0,0,0" Click="OnRunHexDiffClick"/>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="📂" Padding="7,3" Margin="6,0,0,0" Click="OnPickHexRightClick"/>
+                                    <TextBox x:Name="HexRightBox" Style="{StaticResource ModernTextBox}" Height="28" FontSize="12" AllowDrop="True" PreviewDragOver="OnDiffDragOver" PreviewDrop="OnHexRightDrop"/>
+                                </DockPanel>
+                                <TextBlock x:Name="HexRightMeta" Text="右侧二进制文件（支持 .bytes / .dll / .exe）" Foreground="#8EA3C0" FontSize="11" Margin="2,4,0,0"/>
+                            </StackPanel>
+                        </Border>
                     </Grid>
 
-                    <DockPanel Grid.Row="1" LastChildFill="False" Margin="0,0,0,8">
-                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                            <CheckBox x:Name="HexDiffOnlyCheck" Content="仅显示差异行" VerticalAlignment="Center" Margin="0,0,12,0" Checked="OnHexFilterChanged" Unchecked="OnHexFilterChanged"/>
-                            <Button Style="{StaticResource GhostButton}" Content="⬆ 上一差异" Padding="7,3" Click="OnPrevHexDiffClick" Margin="0,0,4,0"/>
-                            <Button Style="{StaticResource GhostButton}" Content="⬇ 下一差异" Padding="7,3" Click="OnNextHexDiffClick" Margin="0,0,8,0"/>
-                            <TextBlock x:Name="HexNavText" Text="" Foreground="{StaticResource AccentCyanBrush}" FontSize="12" VerticalAlignment="Center"/>
-                        </StackPanel>
-                        <TextBlock x:Name="HexMetaText" DockPanel.Dock="Right" Text="支持 .bytes / .dll / .exe / 任意二进制文件逐字节对照" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" VerticalAlignment="Center"/>
-                    </DockPanel>
+                    <!-- BC5 Left Red Minimap + Dual Split Hex/ASCII View -->
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Background="#161C29" BorderBrush="#26334A" BorderThickness="1,1,0,1" Cursor="Hand" MouseLeftButtonDown="OnHexMinimapClick" ToolTip="字节差异缩略图（点击快速跳转）">
+                            <Canvas x:Name="HexMinimapCanvas" ClipToBounds="True" SizeChanged="OnHexMinimapSizeChanged"/>
+                        </Border>
+                        <ListView x:Name="HexDiffList" Grid.Column="1" Background="#121620" BorderThickness="1" BorderBrush="#26334A"
+                                  FontFamily="Consolas" FontSize="12" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                                  HorizontalContentAlignment="Stretch">
+                            <ListView.ItemContainerStyle>
+                                <Style TargetType="ListViewItem">
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                    <Setter Property="Padding" Value="0"/>
+                                    <Setter Property="Margin" Value="0"/>
+                                    <Setter Property="Background" Value="Transparent"/>
+                                </Style>
+                            </ListView.ItemContainerStyle>
+                            <ListView.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{Binding RowBgHex}" Padding="4,1.5">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="72"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="128"/>
+                                                <ColumnDefinition Width="10"/>
+                                                <ColumnDefinition Width="72"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="128"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="{Binding OffsetHex}" Foreground="#64748B"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding LeftHex}" Foreground="{Binding TextColorHex}"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding LeftAscii}" Foreground="{Binding TextColorHex}" Opacity="0.82"/>
+                                            <Border Grid.Column="3" Width="1" Background="#2C3A52" HorizontalAlignment="Center"/>
+                                            <TextBlock Grid.Column="4" Text="{Binding OffsetHex}" Foreground="#64748B"/>
+                                            <TextBlock Grid.Column="5" Text="{Binding RightHex}" Foreground="{Binding TextColorHex}"/>
+                                            <TextBlock Grid.Column="6" Text="{Binding RightAscii}" Foreground="{Binding TextColorHex}" Opacity="0.82"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+                    </Grid>
 
-                    <ListView x:Name="HexDiffList" Grid.Row="2" Background="#45080D18" BorderThickness="1" BorderBrush="{StaticResource BorderSubtleBrush}"
-                              FontFamily="Consolas" FontSize="12" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
-                        <ListView.ItemTemplate>
-                            <DataTemplate>
-                                <Border Background="{Binding RowBgHex}" Padding="4,2">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="78"/>
-                                            <ColumnDefinition Width="360"/>
-                                            <ColumnDefinition Width="135"/>
-                                            <ColumnDefinition Width="360"/>
-                                            <ColumnDefinition Width="135"/>
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Grid.Column="0" Text="{Binding OffsetHex}" Foreground="#38BDF8"/>
-                                        <TextBlock Grid.Column="1" Text="{Binding LeftHex}" Foreground="#F1F5F9"/>
-                                        <TextBlock Grid.Column="2" Text="{Binding LeftAscii}" Foreground="#94A3B8" Margin="0,0,10,0"/>
-                                        <TextBlock Grid.Column="3" Text="{Binding RightHex}" Foreground="#F1F5F9"/>
-                                        <TextBlock Grid.Column="4" Text="{Binding RightAscii}" Foreground="#94A3B8"/>
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ListView.ItemTemplate>
-                    </ListView>
-
-                    <TextBlock x:Name="HexDiffStatus" Grid.Row="3" Text="拖入或选择左右两个二进制文件后点击「开始比对」。" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,8,0,0"/>
+                    <TextBlock x:Name="HexDiffStatus" Grid.Row="2" Text="拖入或选择左右两个二进制文件即可逐字节红底高亮对照。" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5" Margin="0,6,0,0"/>
                 </Grid>
             </TabItem>
         </TabControl>
