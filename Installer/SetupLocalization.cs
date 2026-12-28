@@ -226,4 +226,34 @@ public static class SetupLocalization
         if (ui.StartsWith("ar")) return Packs.First(p => p.Code == "ar-SA");
         return Packs.First(p => p.Code == "en-US");
     }
+
+    public static List<SetupLanguageChoice> GetSelectableChoices()
+    {
+        var detected = DetectSystemLanguage();
+        string autoLabel = detected.Code switch
+        {
+            "zh-CN" => "自动识别",
+            "zh-TW" => "自動識別",
+            "ja-JP" => "自動認識",
+            "ko-KR" => "자동 감지",
+            "de-DE" => "Automatisch",
+            "fr-FR" => "Automatique",
+            "es-ES" => "Automático",
+            "pt-BR" => "Automático",
+            "ru-RU" => "Авто",
+            "it-IT" => "Automatico",
+            "ar-SA" => "تلقائي",
+            _ => "Auto Detect"
+        };
+
+        var list = new List<SetupLanguageChoice> { new("auto", autoLabel, detected) };
+        foreach (var p in Packs)
+            list.Add(new SetupLanguageChoice(p.Code, p.DisplayName, p));
+        return list;
+    }
+}
+
+public record SetupLanguageChoice(string Code, string DisplayName, SetupLanguagePack Pack)
+{
+    public override string ToString() => DisplayName;
 }

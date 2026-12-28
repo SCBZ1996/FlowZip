@@ -22,7 +22,7 @@ public partial class SetupWindow : Window
 
     private string _installedExePath = string.Empty;
     private SetupLanguagePack _lang = SetupLocalization.DetectSystemLanguage();
-    private bool _userPickedLanguage;
+    private string _selectedLangCode = "auto";
 
     public SetupWindow()
     {
@@ -33,8 +33,9 @@ public partial class SetupWindow : Window
             ? @"D:\Program Files\FlowZip"
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "FlowZip");
 
-        LangComboBox.ItemsSource = SetupLocalization.Packs;
-        LangComboBox.SelectedItem = _lang;
+        var choices = SetupLocalization.GetSelectableChoices();
+        LangComboBox.ItemsSource = choices;
+        LangComboBox.SelectedIndex = 0; // Default: 自动识别 (Auto Detect)
         ApplyLanguage(_lang);
     }
 
@@ -59,11 +60,11 @@ public partial class SetupWindow : Window
 
     private void OnLanguageChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (LangComboBox.SelectedItem is SetupLanguagePack pack)
+        if (LangComboBox.SelectedItem is SetupLanguageChoice choice)
         {
-            if (IsLoaded) _userPickedLanguage = true;
-            _lang = pack;
-            ApplyLanguage(pack);
+            _selectedLangCode = choice.Code;
+            _lang = choice.Pack;
+            ApplyLanguage(_lang);
         }
     }
 
@@ -98,16 +99,16 @@ public partial class SetupWindow : Window
             string freeText = string.Format(_lang.FreeSpaceFmt, freeGb);
             var driveIcon = new System.Windows.Shapes.Path
             {
-                Width = 14,
-                Height = 14,
+                Width = 15,
+                Height = 15,
                 Stretch = System.Windows.Media.Stretch.Uniform,
                 Stroke = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x93, 0xB8, 0xE6)),
-                StrokeThickness = 1.6,
+                StrokeThickness = 1.65,
                 StrokeStartLineCap = System.Windows.Media.PenLineCap.Round,
                 StrokeEndLineCap = System.Windows.Media.PenLineCap.Round,
                 StrokeLineJoin = System.Windows.Media.PenLineJoin.Round,
                 VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 6, 0),
+                Margin = new Thickness(0, 0, 7, 0),
                 Data = System.Windows.Media.Geometry.Parse("M3,6 L21,6 L21,18 L3,18 Z M3,13 L21,13 M7,15.5 L8.5,15.5 M11,15.5 L12.5,15.5")
             };
             var contentPanel = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
@@ -121,9 +122,9 @@ public partial class SetupWindow : Window
             {
                 Style = (Style)FindResource("GlassBtn"),
                 Content = contentPanel,
-                Padding = new Thickness(11, 5, 12, 5),
-                Margin = new Thickness(0, 0, 8, 4),
-                FontSize = 12,
+                Padding = new Thickness(13, 6, 14, 6),
+                Margin = new Thickness(0, 0, 9, 4),
+                FontSize = 13.5,
                 Tag = root
             };
             btn.Click += (s, _) =>
@@ -199,7 +200,7 @@ public partial class SetupWindow : Window
             StatusText.Text = p.Msg;
         });
 
-        string langToSave = _userPickedLanguage ? lang.Code : "auto";
+        string langToSave = _selectedLangCode;
         try
         {
             await Task.Run(() => RunInstall(targetDir, createDesktop, createStart, regContext, regAssoc, lang, langToSave, progress));
